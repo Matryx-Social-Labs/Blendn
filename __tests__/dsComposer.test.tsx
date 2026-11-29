@@ -97,7 +97,9 @@ describe('<Composer>', () => {
   })
 
   it.each([
-    ['muted', 'Muted. The host has muted you in this room.'],
+    // SCRUM-1458: a mute by nobody named, by the host, by the room's filter (`muteLock`).
+    ['muted', 'Muted. You are muted in this room.'],
+    ['hostmuted', 'Muted. The host has muted you in this room.'],
     ['automuted', 'Muted. You are muted in this room. Your messages have been flagged for policy violations.'],
     ['closed', 'This chat has closed. Event chats stay open for 24 hours after the event ends.'],
     // R2-D2: the two CHAT_CLOSED reasons the server words apart.
@@ -114,7 +116,7 @@ describe('<Composer>', () => {
   it('a lock that arrives while you are in the room is announced', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
     await render(composer())
-    await screen.rerender(composer({ state: 'muted' }))
+    await screen.rerender(composer({ state: 'hostmuted' }))
     expect(announce).toHaveBeenCalledWith('Muted. The host has muted you in this room.')
   })
 

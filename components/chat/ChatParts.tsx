@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { COLOR, EASING, FONT_FAMILY, ICON, RADIUS, SIZE, SPACE, MAX_FONT_SCALE } from '../../lib/design/tokens'
 import { useReducedMotion } from '../../lib/motion'
 import { compactCount } from '../../lib/format'
+import type { MuteState } from '../../lib/useComposerLock'
 import { BUBBLE, plural } from '../ds/chatShared'
 import { PresenceDot } from '../ds/MonoFamily'
 import { NewPill } from '../ds/NewPill'
@@ -110,16 +111,22 @@ export function NewestChip({ count, bottom, onPress }: { count: number; bottom: 
 }
 const CHIP = SIZE.control - SPACE.sm
 
-const JUST_MUTED = 'Just now · the host muted you'
+/** Who muted you, as the composer's mute says it (`muteLock`): the host and the filter by name, anyone else by nobody's. */
+const JUST_MUTED: Record<MuteState, string> = {
+  hostmuted: 'Just now · the host muted you',
+  automuted: 'Just now · the room’s filter muted you',
+  muted: 'Just now · you were muted',
+}
 
 /** A mute that arrived while you were here (R2-D2 #06): one line over the flipped composer. */
-export function JustMutedLine() {
+export function JustMutedLine({ state }: { state: MuteState }) {
   const bold = useBoldText()
-  useAnnounced(JUST_MUTED)
+  const line = JUST_MUTED[state]
+  useAnnounced(line)
   return (
     <View style={styles.justMuted} accessible accessibilityLiveRegion="polite">
       <Icon name="mic-off" size={ICON.inline} color={COLOR.textTertiary} />
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.caption} style={[font('caption', bold), styles.tertiary]}>{JUST_MUTED}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.caption} style={[font('caption', bold), styles.tertiary, styles.justMutedText]}>{line}</Text>
     </View>
   )
 }
@@ -217,6 +224,8 @@ const styles = StyleSheet.create({
   },
   chipContents: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
   justMuted: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm, paddingBottom: SPACE.sm },
+  // The filter's line is the longest: it wraps inside the row at the largest text, centred, rather than running off it.
+  justMutedText: { flexShrink: 1, textAlign: 'center' },
   skeleton: { gap: SPACE.lg, justifyContent: 'flex-end', flexGrow: 1 },
   skeletonRow: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm },
   reverse: { flexDirection: 'row-reverse' },

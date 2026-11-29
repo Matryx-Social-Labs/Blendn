@@ -151,8 +151,11 @@ export interface ServerToClientEvents {
   /** `moderation` + `userId` arrive on a moderation hide, so the sender can keep a placeholder. */
   "chat:messageDeleted": (data: { chatGroupId: string; messageId: string; moderation?: boolean; userId?: string }) => void
   "chat:memberBanned": (data: { chatGroupId: string; userId: string; banned: boolean }) => void
-  /** An organiser (or the pipeline) muted or unmuted a member; `reason` is the server's sentence. */
-  "chat:memberMuted": (data: { chatGroupId: string; userId: string; muted: boolean; reason?: string }) => void
+  /**
+   * A host, staff or the room's filter muted or unmuted a member. `mutedBy` (`host`, `auto`, `staff`) rides only your own
+   * copy of your mute; `reason` is the server's log line ("Muted by admin"), never shown to a guest.
+   */
+  "chat:memberMuted": (data: { chatGroupId: string; userId: string; muted: boolean; reason?: string; mutedBy?: string }) => void
   /** Somebody left the room themselves. `userId` is the room's handle for them. */
   "chat:memberLeft": (data: { chatGroupId: string; userId: string }) => void
   /**

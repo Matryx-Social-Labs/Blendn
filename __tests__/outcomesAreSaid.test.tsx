@@ -128,7 +128,7 @@ describe('the follow-up’s outcomes, said', () => {
   })
 
   it('a mute that arrives while you are in the chat', async () => {
-    await render(<JustMutedLine />)
+    await render(<JustMutedLine state="hostmuted" />)
     expect(said()).toEqual(['Just now · the host muted you'])
   })
 
