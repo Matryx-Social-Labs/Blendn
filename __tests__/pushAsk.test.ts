@@ -1,6 +1,7 @@
 /** The in-context push ask (Flow 9 · 9.7): once per moment, only a phone that can still be asked, never after a no. */
 const mockPerm = jest.fn()
-jest.mock('expo-notifications', () => ({ getPermissionsAsync: () => mockPerm() }))
+const mockRequest = jest.fn()
+jest.mock('expo-notifications', () => ({ getPermissionsAsync: () => mockPerm(), requestPermissionsAsync: () => mockRequest() }))
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('../lib/apiClient', () => ({ TokenStorage: { getUser: jest.fn(async () => ({ id: 'me' })) } }))
 jest.mock('../lib/notifications', () => ({ initializePushNotifications: jest.fn(async () => 'token') }))
@@ -16,6 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import type { ReactElement } from 'react'
+import { Platform } from 'react-native'
 
 import { TokenStorage } from '../lib/apiClient'
 import { initializePushNotifications } from '../lib/notifications'
@@ -23,6 +25,7 @@ import { ASK_COPY, askPushInContext, askSamples } from '../lib/pushAsk'
 import { clearPushDeclined, hasDeclinedPush, markPushDeclined } from '../lib/pushDecline'
 import { isSheetOpen, showSheet, type ActionSheet } from '../lib/sheet'
 import { forgetPushPermission } from '../lib/pushStatus'
+import { PUSH_BLOCKED_SHEET } from '../lib/settingsSheets'
 
 beforeEach(async () => {
   // The permission is read once a session (RC drive D1): each test is a new one.
@@ -189,6 +192,26 @@ describe('the ask at the first check-in (SCRUM-1200)', () => {
     expect(await AsyncStorage.getItem('blendn.pushAsk.checkin.me')).toBeNull()
     ;(isSheetOpen as jest.Mock).mockReturnValue(false)
     expect(await askPushInContext('checkin')).toBe(true)
+  })
+
+  /*
+   * SCRUM-1567, the hold's Android state (app data cleared, then POST_NOTIFICATIONS refused for good): the phone reads as
+   * never asked, so the ask shows; its yes is answered with no dialog, and now says so (`turnOnPush`). Negative control:
+   * the yes as it was (register only) shows nothing after Turn on.
+   */
+  it('Android, the phone refused for good with no record of it: Turn on opens the "Notifications are off" sheet', async () => {
+    Object.defineProperty(Platform, 'OS', { get: () => 'android', configurable: true })
+    try {
+      mockPerm.mockResolvedValue({ status: 'denied', canAskAgain: true, granted: false })
+      mockRequest.mockResolvedValue({ status: 'denied', canAskAgain: false, granted: false })
+      expect(await askPushInContext('checkin', 'Rooftop Sundowner')).toBe(true)
+      ;(sheet().actions.find((a) => a.label === 'Turn on notifications') as { then: () => void }).then()
+      await new Promise((r) => setImmediate(r))
+      expect((showSheet as jest.Mock).mock.calls[1][0]).toBe(PUSH_BLOCKED_SHEET)
+      expect(initializePushNotifications).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true })
+    }
   })
 
   it('a swipe-away is a Not now, on every ask (advisor pick 2026-11-29)', async () => {

@@ -1,8 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 
 import { initializePushNotifications } from './notifications'
 import { clearPushDeclined, hasDeclinedPush, markPushDeclined } from './pushDecline'
-import { readPushPermission } from './pushStatus'
+import { notePushPermission, readPushPermission } from './pushStatus'
+import { PUSH_BLOCKED_SHEET } from './settingsSheets'
 import { showSheet } from './sheet'
 
 /** Flow 9's ask, the moment it earns its place: you just joined, and "We're here" is a push. */
@@ -16,6 +19,34 @@ export async function mayAskForPush(): Promise<boolean> {
   // Android 13+ reads a never-asked app as denied (notifications are off until POST_NOTIFICATIONS is granted) while the OS can
   // still show its dialog: that is "not asked yet" there. On iOS denied is the person's answer (Android drive, SCRUM-1002).
   return permission.status === 'undetermined' || (Platform.OS === 'android' && permission.status === 'denied')
+}
+
+/** Whether this install has asked the phone itself (Android): kept with the app's data, as Expo's record of a refusal is. */
+const OS_ASKED_KEY = 'blendn.push.osAsked'
+
+/**
+ * A yes to push ("Turn on notifications" at every ask, the Settings switch): any earlier no is cleared, and the phone is
+ * asked. It never does nothing (SCRUM-1567, advisor pick B 2026-11-29).
+ *
+ * iOS: registration asks, as it always has. Android asks here, ahead of registration, which stops at a device with no
+ * push. Android records "refused for good" only when it is asked, with the app's data; once that is gone, a phone that
+ * refused for good reads as never asked, and answers the request with no dialog. That is "refused for good, and this
+ * install never asked" (this flag goes with the same data): the "Notifications are off" sheet says so and opens Settings.
+ * Refused for good after this install asked before is the person's own second "Don't allow", and it stands.
+ */
+export async function turnOnPush(userId: string): Promise<void> {
+  await clearPushDeclined(userId)
+  if (Platform.OS !== 'android') {
+    await initializePushNotifications()
+    return
+  }
+  // An unreadable flag reads as asked: no sheet on a guess. Written before the request, so one cut off mid-dialog counts.
+  const askedBefore = await AsyncStorage.getItem(OS_ASKED_KEY).then((v) => v === '1', () => true)
+  await AsyncStorage.setItem(OS_ASKED_KEY, '1').catch(() => {})
+  const answer = await Notifications.requestPermissionsAsync()
+  notePushPermission(answer)
+  if (answer.granted) await initializePushNotifications()
+  else if (!answer.canAskAgain && !askedBefore) showSheet(PUSH_BLOCKED_SHEET)
 }
 
 /**
@@ -36,7 +67,7 @@ export async function askCrewPush(userId: string): Promise<void> {
       {
         label: 'Turn on notifications',
         variant: 'primary',
-        then: () => void clearPushDeclined(userId).then(() => initializePushNotifications()).catch(() => {}),
+        then: () => void turnOnPush(userId).catch(() => {}),
       },
       { label: 'Not now', cancel: true },
     ],
