@@ -193,6 +193,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
    * Banter agree; `outOfRoom` is history refused as a non-member.
    */
   const [outOfRoom, setOutOfRoom] = useState(false)
+  /* An event's room that needs a check-in at the event (D-064): refused with CHECK_IN_REQUIRED, open once you check in. */
+  const [checkInRequired, setCheckInRequired] = useState(false)
   /*
    * An event's room before it opens, to someone entitled (RSVP'd or saved): the server's `opensAt` on its NOT_OPEN_YET
    * refusal (D-7). The opener may hand it over (the Room's chat button) so the countdown is there from the first frame;
@@ -257,6 +259,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
           ? { kind: 'gone', event: eventKnown }
           : notLive
             ? { kind: 'not_live', reason: endedReason, venueName: roomInfo.title ?? null, dayEndsAt: roomInfo.dayEndsAt ?? null }
+            : checkInRequired
+            ? { kind: 'check_in' }
             : notOpen
               ? { kind: 'notopen', opensAt: notOpen }
               : left
@@ -397,9 +401,10 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
         if (!result.success && result.errorCode === 'USER_BANNED') return setRemovedLine(result.error || null)
         if (!result.success && result.errorCode === 'NOT_FOUND' && eventRoom) return setGone(true)
         /* Refused as somebody not in the room: the left state, not "Couldn't load" — Try again would be refused for ever. */
-        const refused = result.success ? null : roomRefusalState(result.errorCode)
+        const refused = result.success ? null : roomRefusalState(result.errorCode, result.reasonCode)
         if (refused) {
           if (refused === 'left') markRoomLeft(roomId)
+          else if (refused === 'check_in') setCheckInRequired(true)
           else if (refused === 'out') setOutOfRoom(true)
           else setNotLive(true)
           return
@@ -409,6 +414,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
         // Served: whatever this screen said about the room being closed or gone, it is open.
         setClosedLine(null)
         setOutOfRoom(false)
+        setCheckInRequired(false)
         setRemovedLine(undefined)
         setGone(false)
         setNotOpen(null)
@@ -611,9 +617,10 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
       if (place !== 'links') composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode, result.success ? null : result.mutedBy)
       const closed = !result.success && roomKind ? roomClosedLine(roomKind, result.errorCode) : null
       if (closed) setClosedLine(closed)
-      const sendRefused = result.success ? null : roomRefusalState(result.errorCode)
+      const sendRefused = result.success ? null : roomRefusalState(result.errorCode, result.reasonCode)
       if (sendRefused === 'left') markRoomLeft(roomId)
       else if (sendRefused === 'not_live') setNotLive(true)
+      else if (sendRefused === 'check_in') setCheckInRequired(true)
       const outcome = sendOutcome(result)
       if (outcome.kind === 'failed') {
         // H.error once, on the answer; the bubble stays, marked.
@@ -705,9 +712,10 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
       return setMessage(message.message_id, (m) => ({ ...m, reactions: tally }))
     }
     setMessage(message.message_id, (m) => ({ ...m, reactions: before }))
-    const reactRefused = roomRefusalState(result.errorCode)
+    const reactRefused = roomRefusalState(result.errorCode, result.reasonCode)
     if (reactRefused === 'left') markRoomLeft(roomId)
     else if (reactRefused === 'not_live') setNotLive(true)
+    else if (reactRefused === 'check_in') return setCheckInRequired(true)
     else if (lockFor(result.errorCode, undefined, result.reasonCode)) composer.apply(result.errorCode, undefined, result.error, result.reasonCode, result.mutedBy)
     // A mute is the composer's to say, by `mutedBy`: the server's sentence on an older server blamed the host for a staff mute.
     if (result.errorCode !== 'USER_MUTED') showToast(userMessage(result, "Couldn’t add your reaction. Try again."), 'error', { haptic: 'error' })
@@ -722,6 +730,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     if (!result.success) {
       const closed = roomKind ? roomClosedLine(roomKind, result.errorCode) : null
       if (closed) return setClosedLine(closed)
+      if (roomRefusalState(result.errorCode, result.reasonCode) === 'check_in') return setCheckInRequired(true)
       showToast(result.errorCode === 'NOT_FOUND' ? 'Check in at the event to join its room.' : userMessage(result, "Couldn’t rejoin this room. Try again."), 'error', { haptic: 'error' })
       return
     }
@@ -732,22 +741,6 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     setLoading(true)
     showToast("You’re back in the room", 'success')
     void loadMessages(true)
-  }
-
-  /* "RSVP to this event to join the chat" with I'm going (ROUND3 C3): H.primary, then H.success on the answer. */
-  const [rsvping, setRsvping] = useState(false)
-  const imGoing = async () => {
-    const eventId = roomInfo.eventId
-    if (!eventId || rsvping) return
-    H.primary()
-    setRsvping(true)
-    const result = await apiClient.rsvpToEvent(eventId, 'going')
-    setRsvping(false)
-    if (!result.success) {
-      return showToast(userMessage(result, "Couldn’t save your RSVP. Try again."), 'error', { haptic: 'error' })
-    }
-    H.success()
-    composer.setLock(null)
   }
 
   /* A Go Live ended: only this room's re-reads, and answers NOT_LIVE (L2). */
@@ -840,11 +833,12 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
       }),
     [loadMessagesRef, roomEventIdRef]
   )
-  // Not live here: going live again (anywhere in the app) is the way back in (M3).
+  // Not live here: going live again (anywhere in the app) is the way back in (M3). Needing a check-in: checking in is (D-064).
+  const waitingForCheckIn = notLive || checkInRequired
   useEffect(() => {
-    if (!notLive) return
+    if (!waitingForCheckIn) return
     return subscribeCheckInChanged(() => void loadMessagesRef.current(true))
-  }, [notLive, loadMessagesRef])
+  }, [waitingForCheckIn, loadMessagesRef])
 
   /* Opened from the place, the place is underneath; from the Banter or a link, the place is opened (M4). */
   const goLiveAgain = () => {
@@ -1064,6 +1058,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
             opensIn={notOpenIn}
             opening={opening}
             onOpenRoom={() => void openRoom()}
+            onSeeEvent={roomEventId ? () => router.replace({ pathname: '/event/[id]', params: { id: roomEventId } } as never) : undefined}
           />
         ) : (
           <>
@@ -1195,7 +1190,6 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
                 reason={lock?.reason}
                 countdown={composer.countdown}
                 warning={warning}
-                action={lock?.state === 'notcheckedin' && roomInfo.eventId ? { label: 'I’m going', onPress: () => void imGoing(), loading: rsvping } : undefined}
                 reply={replyingTo ? { name: replyingTo.sender_name, text: replyingTo.message_text } : null}
                 onCancelReply={() => setReplyingTo(null)}
                 placeholder="Say something to the room"

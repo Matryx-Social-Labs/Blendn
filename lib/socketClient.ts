@@ -191,7 +191,8 @@ export interface ServerToClientEvents {
   "live:ended": (data: { eventId: string; reason: string }) => void
   /** Your board post was taken down (blendn-admin lib/board-takedown.ts): to the author alone, never the post's words. */
   "board:postRemoved": (data: { eventId: string; postId: string }) => void
-  error: (data: { message: string; code?: string }) => void
+  /** `reasonCode`: why, when `code` must stay what older builds read (CHECK_IN_REQUIRED, D-064). */
+  error: (data: { message: string; code?: string; reasonCode?: string }) => void
   connected: (data: { userId: string }) => void
 }
 
@@ -684,6 +685,8 @@ function setupSocketHandlers(sock: TypedSocket): void {
   })
 
   sock.on("error", (data) => {
+    // A room refused for want of a check-in (D-064) is the product working: no error, and never asked again.
+    if (data.reasonCode === "CHECK_IN_REQUIRED") return Logger.info("socket", "Room needs a check-in", { code: data.code, reasonCode: data.reasonCode })
     Logger.error("socket", "Server error", { message: data.message, code: data.code })
     // Only a join the server could not check; FORBIDDEN is a refusal and is never asked again.
     if (data.code === "SERVER_ERROR") scheduleJoinRetry()

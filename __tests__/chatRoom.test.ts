@@ -324,7 +324,7 @@ describe('the send button does not pretend the message is still in flight', () =
 
   it('locks only for a reason it can name, in the server’s words', () => {
     const src = COMPOSER()
-    for (const state of ['muted', 'hostmuted', 'automuted', 'closed', 'ratelimited', 'notcheckedin', 'notopen', 'hidden']) {
+    for (const state of ['muted', 'hostmuted', 'automuted', 'closed', 'ratelimited', 'notopen', 'hidden']) {
       expect(src).toMatch(new RegExp(`${state}: \\{\\s*icon: '`))
     }
     expect(src).toContain('const body = reason ?? fallback')
@@ -341,7 +341,7 @@ describe('the send button does not pretend the message is still in flight', () =
     const lock = LOCK()
     // A mute's state is whose it was (`muteLock`, SCRUM-1458).
     expect(lock).toMatch(/case 'USER_MUTED':\s*return muteLock\(mutedBy\)/)
-    for (const [code, state] of [['CHAT_LOCKED', 'closed'], ['NOT_CHECKED_IN', 'notcheckedin'], ['RATE_LIMITED', 'ratelimited']]) {
+    for (const [code, state] of [['CHAT_LOCKED', 'closed'], ['RATE_LIMITED', 'ratelimited']]) {
       expect(lock).toMatch(new RegExp(`case '${code}':[\\s\\S]*?state: '${state}'`))
     }
     // A rate limit lifts on its own; the server says when, and the clock counts it down.
