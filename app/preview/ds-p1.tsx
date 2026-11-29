@@ -329,7 +329,7 @@ function RadioCards() {
   const [named, setNamed] = useState(false)
   const pair = (a: object, b: object) => (
     <>
-      <RadioCard title="Anonymous" hint="Nobody here sees your name or photo." avatar={<Avatar kind="creature" pseudonym="Night Cat" size={56} />} onPress={noop} {...a} />
+      <RadioCard title="Nickname" hint="Nobody here sees your name or photo." avatar={<Avatar kind="creature" pseudonym="Night Cat" size={56} />} onPress={noop} {...a} />
       <RadioCard title="Named" hint="People here see your name and photo." avatar={<Avatar kind="photo" uri={PHOTO} name="Asha" size={56} />} onPress={noop} {...b} />
     </>
   )

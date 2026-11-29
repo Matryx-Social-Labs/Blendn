@@ -28,7 +28,7 @@ beforeEach(() => {
 })
 
 const card = (props: Partial<React.ComponentProps<typeof RadioCard>> = {}) => (
-  <RadioCard title="Anonymous" hint="Nobody here sees your name or photo." icon="user" onPress={jest.fn()} testID="r" {...props} />
+  <RadioCard title="Nickname" hint="Nobody here sees your name or photo." icon="user" onPress={jest.fn()} testID="r" {...props} />
 )
 
 describe('<RadioCard>', () => {
@@ -78,7 +78,7 @@ describe('<RadioCard>', () => {
 
   it('is a radio button that reads its title and consequence', async () => {
     await render(card({ selected: true }))
-    const radio = screen.getByRole('radio', { name: 'Anonymous, Nobody here sees your name or photo.' })
+    const radio = screen.getByRole('radio', { name: 'Nickname, Nobody here sees your name or photo.' })
     expect(radio.props.accessibilityState).toMatchObject({ checked: true })
   })
 
@@ -99,7 +99,7 @@ describe('<RadioCard>', () => {
     await fireEvent.press(screen.getByTestId('r'))
     expect(onPress).toHaveBeenCalledTimes(1)
     expect(select).toHaveBeenCalledTimes(1)
-    const box = screen.getByRole('checkbox', { name: 'Anonymous, Nobody here sees your name or photo.' })
+    const box = screen.getByRole('checkbox', { name: 'Nickname, Nobody here sees your name or photo.' })
     expect(box.props.accessibilityState).toMatchObject({ checked: true })
     expect(screen.queryByRole('radio')).toBeNull()
   })
@@ -214,8 +214,8 @@ describe('<RadioCard layout="lead"> (Flow 4 `.rc`, SCRUM-1025)', () => {
     expect(screen.getByTestId('r-detail').props).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail', children: 'Quiet Lynx' })
     // The card's width, so a long value ellipsizes at the card's edge.
     expect(StyleSheet.flatten(screen.getByTestId('r-detail').props.style)).toMatchObject({ alignSelf: 'stretch' })
-    expect(StyleSheet.flatten(screen.getByText('Anonymous').props.style)).toMatchObject({ fontSize: 17, lineHeight: 22, marginTop: 8 })
-    expect(screen.getByRole('radio', { name: 'Anonymous, Quiet Lynx, That’s all people here see, plus what you have in common.' })).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByText('Nickname').props.style)).toMatchObject({ fontSize: 17, lineHeight: 22, marginTop: 8 })
+    expect(screen.getByRole('radio', { name: 'Nickname, Quiet Lynx, That’s all people here see, plus what you have in common.' })).toBeTruthy()
   })
 
   it('selected: the sentence goes white at 80% on the fill, and the check sits 12 in', async () => {
@@ -241,7 +241,7 @@ describe('<RadioCard layout="lead"> (Flow 4 `.rc`, SCRUM-1025)', () => {
     const onPress = jest.fn()
     const go = jest.fn()
     await render(lead({ disabled: true, hint: 'Add a photo to your profile first.', onPress, action: { label: 'Add a photo', onPress: go } }))
-    const radio = screen.getByRole('radio', { name: 'Anonymous, Quiet Lynx, Add a photo to your profile first.' })
+    const radio = screen.getByRole('radio', { name: 'Nickname, Quiet Lynx, Add a photo to your profile first.' })
     expect(radio.props.accessibilityState).toMatchObject({ disabled: true })
     await fireEvent.press(screen.getByRole('link', { name: 'Add a photo' }))
     expect(go).toHaveBeenCalledTimes(1)

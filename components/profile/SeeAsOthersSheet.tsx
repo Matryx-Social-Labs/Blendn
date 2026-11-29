@@ -15,7 +15,7 @@ import { font, useBoldText } from '../ds/shared'
 import { SkeletonCircle, SkeletonLine } from '../Skeleton'
 import { Icon, type IconName } from '../ui/Icon'
 
-const SIDES = ['Anonymous', 'Shown'] as const
+const SIDES = ['Nickname', 'Shown'] as const
 /** The person sheet's face (`PersonCard`), so the skeleton does not jump when the card lands. */
 const FACE = 72
 

@@ -81,7 +81,7 @@ export function shouldWarnBeforePublicCheckIn(input: {
 export const PUBLIC_CHECKIN_WARNING = {
   title: 'Everyone here will see your name and photo',
   body:
-    "You chose to enter events as yourself. In this room, that means your real name and your first photo, to everyone who is here — not just people you match with.\n\nYou can switch to anonymous at any time from the banner at the top.",
+    "You chose to enter events as yourself. In this room, that means your real name and your first photo, to everyone who is here — not just people you match with.\n\nYou can switch to your nickname at any time from the banner at the top.",
   confirm: 'Enter as myself',
-  cancel: 'Stay anonymous',
+  cancel: 'Keep my nickname',
 } as const

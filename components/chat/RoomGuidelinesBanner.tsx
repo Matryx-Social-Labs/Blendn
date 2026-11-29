@@ -72,7 +72,7 @@ export function RoomGuidelinesBanner({ userId, chatRoomId }: { userId?: string; 
     <View style={styles.root} testID="room-guidelines-banner" accessibilityRole="summary">
       <Icon name="shield" size={ICON.control} />
       <View style={styles.copy}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} textBreakStrategy="balanced" style={[font('meta', bold), styles.ink, styles.centre]}>This room is anonymous. Be kind, keep it safe — people here are real.</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} textBreakStrategy="balanced" style={[font('meta', bold), styles.ink, styles.centre]}>Everyone here goes by a nickname. Be kind, keep it safe — people here are real.</Text>
         <Pressable
           onPress={openPrivacy}
           hitSlop={(minTarget() - TYPE.meta.lineHeight) / 2}

@@ -145,7 +145,7 @@ describe('at AX XXXL (fontScale 3.571)', () => {
         <ChatHeader
           title="Tumbling Moose"
           leading={<View />}
-          subtitle={<RevealLine seen={false} text="Both anonymous" />}
+          subtitle={<RevealLine seen={false} text="Nicknames only" />}
           onBack={jest.fn()}
           onMore={jest.fn()}
           moreLabel="More"
@@ -154,7 +154,7 @@ describe('at AX XXXL (fontScale 3.571)', () => {
         <SayHi line="Say hi to Tumbling Moose." onPress={jest.fn()} />
       </View>
     )
-    expect(screen.getByText('Both anonymous').props.maxFontSizeMultiplier).toBe(CONTROL_FONT_CAP)
+    expect(screen.getByText('Nicknames only').props.maxFontSizeMultiplier).toBe(CONTROL_FONT_CAP)
     expect(screen.getByText('You both waved').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.heading)
     expect(screen.getByText('Say hi to Tumbling Moose.').props.numberOfLines).toBeUndefined()
     expect(clipped(screen.toJSON())).toEqual([])

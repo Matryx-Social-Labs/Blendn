@@ -64,7 +64,7 @@ export function revealView(state: ConversationRevealState, friendOffered = false
   if (state.theyRevealed) return { bar: friendOffered ? 'both' : null, line: { seen: true, text: 'Names swapped' } }
   if (state.youRevealed) return { bar: 'mine', line: { seen: false, text: 'Waiting for them' } }
   if (state.revealRequested) return { bar: 'theirs', line: { seen: false, text: 'Wants to swap' } }
-  return { bar: 'none', line: { seen: false, text: 'Both anonymous' } }
+  return { bar: 'none', line: { seen: false, text: 'Nicknames only' } }
 }
 
 /**

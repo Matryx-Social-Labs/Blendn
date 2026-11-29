@@ -88,7 +88,7 @@ export default function ProfilePreview() {
               <ProfileGallery photos={PHOTOS.slice(1)} columnWidth={columnWidth} />
             </ProfileSection>
           ) : (
-            <ProfileSection title="Still anonymous">
+            <ProfileSection title="Nickname only">
               <ProfileBio text="Cosmic Panda has not revealed who they are yet. Message them, and either of you can reveal when you want to." />
             </ProfileSection>
           )}
@@ -105,7 +105,7 @@ export default function ProfilePreview() {
         accessibilityRole="button"
         accessibilityLabel="Toggle revealed state"
       >
-        <Text style={styles.toggleLabel}>{revealed ? 'REVEALED' : 'ANONYMOUS'}</Text>
+        <Text style={styles.toggleLabel}>{revealed ? 'REVEALED' : 'NICKNAME'}</Text>
       </Pressable>
     </View>
   )

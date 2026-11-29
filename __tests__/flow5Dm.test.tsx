@@ -166,7 +166,7 @@ describe('Swap names (identity model; board swap-names/, advisor pick A)', () =>
     api.revealInConversation.mockResolvedValue({ success: true, data: { revealed: true, mutual: false } } as never)
     const success = jest.spyOn(H, 'success').mockImplementation(() => {})
     await open()
-    expect(screen.getByText('Both anonymous')).toBeTruthy()
+    expect(screen.getByText('Nicknames only')).toBeTruthy()
     expect(screen.queryByLabelText('Ask them')).toBeNull()
     api.getConversation.mockResolvedValue({ success: true, data: { ...anonymous, youRevealed: true } } as never)
     await act(async () => fireEvent.press(screen.getByLabelText('Swap names')))
@@ -288,7 +288,7 @@ describe('the reveal panel folds away (drive: it stayed over the thread on Andro
     await flush()
     expect(screen.queryByLabelText('Swap names')).toBeNull()
     // The header still says where things stand.
-    expect(screen.getByText('Both anonymous')).toBeTruthy()
+    expect(screen.getByText('Nicknames only')).toBeTruthy()
   })
 
   it('a scroll folds it when the finger lifts', async () => {

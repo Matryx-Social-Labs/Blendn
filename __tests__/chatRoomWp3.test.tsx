@@ -199,7 +199,7 @@ describe('a warning before contact details (C2, 5.10)', () => {
     const field = screen.getByLabelText('Message')
     expect(screen.queryByTestId('room-composer-warning')).toBeNull()
     await fireEvent.changeText(field, 'call me on 9876543210')
-    expect(screen.getByText(/This looks like a phone number\. This room is anonymous/)).toBeTruthy()
+    expect(screen.getByText(/This looks like a phone number\. Everyone here goes by a nickname/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Send' }).props.accessibilityState).toMatchObject({ disabled: false })
     await fireEvent.changeText(field, 'see you there')
     expect(screen.queryByTestId('room-composer-warning')).toBeNull()

@@ -149,7 +149,7 @@ export function contextLine(
  * across rooms). Every person sheet, the lens page and See as others draw this line, so this is the one gate.
  */
 export function metaLine(shown: boolean, age: number | null | undefined, here?: string | null): string {
-  return [shown ? 'Shown to you' : 'Anonymous', shown ? age : null, here].filter((x) => x != null && x !== '').join(' · ')
+  return [shown ? 'Shown to you' : 'Nickname only', shown ? age : null, here].filter((x) => x != null && x !== '').join(' · ')
 }
 
 /** Past three hours the minute is not information, and a climbing counter reads as a meter (`timeHereLabel`'s cap). */

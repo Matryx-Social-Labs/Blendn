@@ -250,7 +250,7 @@ it('saved as Named, it tells the waiting check-in "revealed", so a failed reveal
 })
 
 it.each([
-  ['saved as Anonymous', { success: true }],
+  ['saved as Nickname', { success: true }],
   ['a Named save the server refused', { success: false }],
 ])('%s says only "closed": the failed reveal is still news', async (_case, answer) => {
   api.setMatchPreferences.mockResolvedValue(answer as never)
@@ -290,7 +290,7 @@ describe('the redesigned cards', () => {
     Object.assign(mockParams, { askIntent: undefined })
     await render(<EventPreferences />)
     expect(screen.queryByText('Do this at future events too')).toBeNull()
-    expect(screen.getByRole('radio', { name: /^Anonymous/ }).props.accessibilityState).toMatchObject({ checked: true })
+    expect(screen.getByRole('radio', { name: /^Nickname/ }).props.accessibilityState).toMatchObject({ checked: true })
 
     await fireEvent.press(await screen.findByRole('radio', { name: /^Named/ }))
     expect(screen.getByRole('radio', { name: /^Named/ }).props.accessibilityState).toMatchObject({ checked: true })
@@ -307,7 +307,7 @@ describe('the redesigned cards', () => {
     const named = await screen.findByRole('radio', { name: /Add a photo to your profile first/ })
     expect(named.props.accessibilityState).toMatchObject({ disabled: true })
     await fireEvent.press(named)
-    expect(screen.getByRole('radio', { name: /^Anonymous/ }).props.accessibilityState).toMatchObject({ checked: true })
+    expect(screen.getByRole('radio', { name: /^Nickname/ }).props.accessibilityState).toMatchObject({ checked: true })
   })
 
   // Flow 4 audit D-1 (SCRUM-1045): the blocked card was a dead end; now it leads to the photos and back.
@@ -394,7 +394,7 @@ describe('at AX XXXL (TG-03)', () => {
   beforeEach(() => atScale(AX_XXXL))
   afterEach(resetScale)
 
-  it('the two cards stack, so "Anonymous" is never broken mid-word in a half-width card (drive, SCRUM-1025)', async () => {
+  it('the two cards stack, so "Nickname" is never broken mid-word in a half-width card (drive, SCRUM-1025)', async () => {
     delete mockParams.askIntent
     await render(<EventPreferences />)
     const { StyleSheet } = jest.requireActual('react-native')
@@ -440,10 +440,10 @@ describe('the board’s cards (Flow 4 `prefs`, SCRUM-1025)', () => {
 
   beforeEach(() => Object.assign(mockParams, { askIntent: undefined, pseudonym: 'Quiet Lynx' }))
 
-  it('Anonymous shows the room’s pseudonym in its own slot, under the creature the room draws for it', async () => {
+  it('Nickname shows the room’s pseudonym in its own slot, under the creature the room draws for it', async () => {
     await render(<EventPreferences />)
     expect(detail('anonymous').props.children).toBe('Quiet Lynx')
-    expect(screen.getByRole('radio', { name: /^Anonymous, Quiet Lynx, That’s all people here see, plus what you have in common\.$/ })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /^Nickname, Quiet Lynx, That’s all people here see, plus what you have in common\.$/ })).toBeTruthy()
     expect(screen.getByTestId('avatar-creature').props.pseudonym).toBe('Quiet Lynx')
   })
 

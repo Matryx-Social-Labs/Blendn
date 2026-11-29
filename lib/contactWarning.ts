@@ -98,7 +98,7 @@ export function findContactKinds(content: string): ContactKind[] {
 export type WarningAudience = 'anonymous' | 'crew' | 'dm'
 
 const WHAT_HAPPENS: Record<WarningAudience, string> = {
-  anonymous: 'This room is anonymous — a message with contact details is removed before anyone sees it.',
+  anonymous: 'Everyone here goes by a nickname — a message with contact details is removed before anyone sees it.',
   crew: 'A message with contact details is removed before anyone else sees it.',
   dm: 'It will send. Nobody reads messages here unless somebody reports one.',
 }

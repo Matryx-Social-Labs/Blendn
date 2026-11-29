@@ -77,7 +77,7 @@ it('links to the published page', () => {
 it('shows on the first open of a room', async () => {
   await openRoom('u_me', 'room_a')
   expect(screen.getByTestId(BANNER)).toBeTruthy()
-  expect(screen.getByText('This room is anonymous. Be kind, keep it safe — people here are real.')).toBeTruthy()
+  expect(screen.getByText('Everyone here goes by a nickname. Be kind, keep it safe — people here are real.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Community guidelines' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy()
 })
@@ -118,7 +118,7 @@ describe('the AI-moderation notice', () => {
 
 it('is centred, the copy unchanged (owner override of room #04)', async () => {
   await openRoom('u_me', 'room_a')
-  const sentence = screen.getByText('This room is anonymous. Be kind, keep it safe — people here are real.')
+  const sentence = screen.getByText('Everyone here goes by a nickname. Be kind, keep it safe — people here are real.')
   expect(StyleSheet.flatten(sentence.props.style).textAlign).toBe('center')
   expect(StyleSheet.flatten(screen.getByTestId(BANNER).props.style).alignItems).toBe('center')
 })

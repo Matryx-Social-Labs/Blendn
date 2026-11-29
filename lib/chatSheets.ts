@@ -60,7 +60,7 @@ export function linkSheet(url: string, surface: 'room' | 'dm'): Sheet {
     title: `Open ${host}?`,
     message:
       surface === 'room'
-        ? 'This link leaves Blend’n and opens in your browser. Blend’n never fetches a preview: the site would see your address from an anonymous room.'
+        ? 'This link leaves Blend’n and opens in your browser. Blend’n never fetches a preview: the site would see your address from a room where you go by a nickname.'
         : 'This link leaves Blend’n and opens in your browser. Blend’n never fetches a preview, so nobody learns your address from it.',
     actions: [
       {

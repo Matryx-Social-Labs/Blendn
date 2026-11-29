@@ -145,14 +145,14 @@ export function MomentMatch({ you, them, name, tonight, opener, onSayHi, onClose
   })
   const sparkStyle = useAnimatedStyle(() => ({ opacity: spark.get() }))
 
-  const why = `You and ${name} · anonymous chat open`
+  const why = `You and ${name} can talk one to one`
   const answer = tonight?.answer?.trim() || null
   const said = tonight
     ? ` Start with tonight’s question: ${tonight.question}${answer ? ` ${name} said: ${answer}` : ''}`
     : opener
       ? ` Try: ${opener}`
       : ''
-  const label = `You both waved. You and ${name}, anonymous chat open.${said}`
+  const label = `You both waved. You and ${name} can talk one to one.${said}`
   const secondary = contrast ? COLOR.textPrimary : COLOR.textSecondary
 
   return (

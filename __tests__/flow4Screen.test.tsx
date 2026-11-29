@@ -502,7 +502,7 @@ describe('the Match, the Recap, the room’s error', () => {
     mockSetRoom(ready({ match: { person: person('p1'), name: 'Night Cat', you: 'Quiet Otter', conversationId: 'c1', at: Date.now() } }))
     await drawRoom()
     expect(screen.getByText('You both waved', HIDDEN)).toBeTruthy()
-    expect(screen.getByText('You and Night Cat · anonymous chat open', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('You and Night Cat can talk one to one', HIDDEN)).toBeTruthy()
   })
 
   it('the night is over: That’s a wrap, never a check-out', async () => {

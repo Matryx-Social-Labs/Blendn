@@ -32,7 +32,7 @@ describe('<SystemNotice>', () => {
     await render(
       <SystemNotice
         icon="shield"
-        text="This room is anonymous. Be kind, keep it safe — people here are real."
+        text="Everyone here goes by a nickname. Be kind, keep it safe — people here are real."
         action={{ label: 'Community guidelines', onPress }}
         testID="n"
       />

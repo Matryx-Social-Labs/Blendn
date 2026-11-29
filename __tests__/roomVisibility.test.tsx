@@ -61,7 +61,7 @@ describe('the visibility line (ds VisibilityBanner)', () => {
   it('only ever describes you, never anyone else', async () => {
     for (const [state, name] of [['named', 'Sam'], ['anon', 'Cosmic Panda'], ['anon', undefined], ['hidden', undefined], ['blocked', undefined]] as const) {
       const s = await text(state, name)
-      const line = s.getByText(/^You’re/).props.children as string
+      const line = s.getByText(/^You(’re| go)/).props.children as string
       expect(line).not.toMatch(/\b\d+\s+(people|others|revealed)\b/i)
     }
   })
@@ -69,14 +69,14 @@ describe('the visibility line (ds VisibilityBanner)', () => {
   it('names the pseudonym when anonymous, and still says something before it is known', async () => {
     expect((await text('anon', 'Cosmic Panda')).getByText(/as Cosmic Panda/)).toBeTruthy()
     const s = await text('anon')
-    expect(s.getByText(/^You’re anonymous in this room/)).toBeTruthy()
+    expect(s.getByText(/^You go by a nickname in this room/)).toBeTruthy()
     expect(s.queryByText(/undefined|null/)).toBeNull()
   })
 
   it('says what is visible when named, and offers the opposite state, both ways', async () => {
     const named = await text('named', 'Sam')
     expect(named.getByText(/with your photo/)).toBeTruthy()
-    expect(named.getByRole('button', { name: 'Go anonymous' })).toBeTruthy()
+    expect(named.getByRole('button', { name: 'Use my nickname' })).toBeTruthy()
     expect((await text('anon', 'Night Cat')).getByRole('button', { name: 'Show who you are' })).toBeTruthy()
   })
 
@@ -130,8 +130,8 @@ describe('the warning copy', () => {
   })
 
   it('offers staying anonymous as a real choice, not a dismissal', () => {
-    // "Cancel" reads as "go back"; "Stay anonymous" reads as a decision. On a
+    // "Cancel" reads as "go back"; "Keep my nickname" reads as a decision. On a
     // consent dialog the difference is whether the safe option looks like one.
-    expect(PUBLIC_CHECKIN_WARNING.cancel).toMatch(/anonymous/i)
+    expect(PUBLIC_CHECKIN_WARNING.cancel).toMatch(/nickname/i)
   })
 })

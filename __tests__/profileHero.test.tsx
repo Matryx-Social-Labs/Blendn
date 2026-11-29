@@ -37,7 +37,7 @@ describe('the hero stage', () => {
   it('draws the creature, and says anonymous, when there is no photo and they have not revealed', async () => {
     await render(stage({ anonymous: true }))
     expect(screen.getByTestId('hero-creature')).toBeTruthy()
-    expect(screen.getByText('Anonymous until you both reveal')).toBeTruthy()
+    expect(screen.getByText('Nickname until you both reveal')).toBeTruthy()
   })
 
   // D31: a profile is rose, and the brand set put ember and violet behind the creature. Negative control: no `tint` fails.
@@ -51,7 +51,7 @@ describe('the hero stage', () => {
   it('draws the creature without the note for a friend with no photos', async () => {
     await render(stage())
     expect(screen.getByTestId('hero-creature')).toBeTruthy()
-    expect(screen.queryByText('Anonymous until you both reveal')).toBeNull()
+    expect(screen.queryByText('Nickname until you both reveal')).toBeNull()
   })
 
   it('draws one blurred still, never the pager, from the server’s derivative', async () => {

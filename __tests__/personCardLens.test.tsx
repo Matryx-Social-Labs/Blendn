@@ -52,11 +52,11 @@ const draw = (person: PersonCardPerson, props: Partial<React.ComponentProps<type
 const tree = () => JSON.stringify(screen.toJSON())
 
 describe('the sheet, through the work lens', () => {
-  it('reads context, name, Anonymous and age, the lead, the question and answer, In common, then the actions', async () => {
+  it('reads context, name, Nickname only and age, the lead, the question and answer, In common, then the actions', async () => {
     await draw(bison())
     const t = tree()
     const at = (x: string) => t.indexOf(x)
-    const seq = ['In the room at Junction', 'Gentle Bison', 'Anonymous', 'Product design', 'Here to hire', 'What are you working on?', 'A map of every quiet café', 'In common', 'Cycling', 'Wave', 'Message']
+    const seq = ['In the room at Junction', 'Gentle Bison', 'Nickname only', 'Product design', 'Here to hire', 'What are you working on?', 'A map of every quiet café', 'In common', 'Cycling', 'Wave', 'Message']
     const idx = seq.map(at)
     expect(idx.every((i) => i >= 0)).toBe(true)
     expect([...idx].sort((a, b) => a - b)).toEqual(idx)
@@ -126,7 +126,7 @@ describe('anonymity on the sheet', () => {
   it('shows a creature and the pseudonym, never the photo or a real name, while anonymous', async () => {
     await draw(bison())
     expect(tree()).not.toContain('"uri"')
-    expect(screen.getByText('Anonymous')).toBeTruthy()
+    expect(screen.getByText('Nickname only')).toBeTruthy()
   })
 })
 
@@ -143,10 +143,10 @@ describe('state 1 A (SCRUM-1042): a venue night, anonymous, nothing in common', 
   it('the time here joins the meta line, and the openers are chips over the actions', async () => {
     const onOpener = jest.fn()
     await draw(owl(), { onOpener })
-    expect(screen.getByText('Anonymous · Here 40 min')).toBeTruthy()
+    expect(screen.getByText('Nickname only · Here 40 min')).toBeTruthy()
     expect(screen.getByText('Nothing in common yet. Start with tonight:')).toBeTruthy()
     const t = tree()
-    const seq = ['At Counter Kitchen', 'Fierce Owl', 'Anonymous · Here 40 min', 'First time here?', 'What’s good here?', 'Who are you here with?', 'Wave', 'Message']
+    const seq = ['At Counter Kitchen', 'Fierce Owl', 'Nickname only · Here 40 min', 'First time here?', 'What’s good here?', 'Who are you here with?', 'Wave', 'Message']
     const idx = seq.map((x) => t.indexOf(x))
     expect(idx.every((i) => i >= 0)).toBe(true)
     expect([...idx].sort((a, b) => a - b)).toEqual(idx)

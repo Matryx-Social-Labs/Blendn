@@ -75,7 +75,7 @@ export function RevealBar({
   const quiet = contrast ? COLOR.textPrimary : COLOR.textSecondary
   /** What each side's eye line says: one word while anonymous (it can only shrink), a short phrase once there is news. */
   const word = (mine: boolean) =>
-    state === 'both' ? 'seen' : mine && state === 'mine' ? 'tapped' : !mine && state === 'theirs' ? 'wants to swap' : 'anonymous'
+    state === 'both' ? 'seen' : mine && state === 'mine' ? 'tapped' : !mine && state === 'theirs' ? 'wants to swap' : 'nickname'
   // Your side with no pseudonym of its own reads "You", never "You · You".
   const yourName = you.name === YOU ? null : you.name
 
@@ -118,7 +118,7 @@ export function RevealBar({
     const w = word(mine)
     return (
       <View testID={id && `${id}-eye`} style={styles.eye}>
-        <Icon name={w === 'seen' ? 'eye' : w === 'tapped' ? 'check' : w === 'anonymous' ? 'eye-off' : 'arrow-left-right'} size={ICON.inline} color={quiet} />
+        <Icon name={w === 'seen' ? 'eye' : w === 'tapped' ? 'check' : w === 'nickname' ? 'eye-off' : 'arrow-left-right'} size={ICON.inline} color={quiet} />
         {/* One word shrinks and ends in "…" rather than run past the card at 1.3× / 360 dp (rc7 D8); a phrase may wrap. */}
         <Text numberOfLines={w.includes(' ') ? 2 : 1} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('caption', bold), styles.shrink, { color: quiet }]}>
           {w}

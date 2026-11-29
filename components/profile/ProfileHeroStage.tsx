@@ -56,7 +56,7 @@ export type ProfileHeroStageProps = {
   subtitle?: string | null
   /** Seeds the creature when there is no photo; the room's `markSeed`, never a user id. */
   seed: string
-  /** The hero says "Anonymous until you both reveal" (an unrevealed profile). */
+  /** The hero says "Nickname until you both reveal" (an unrevealed profile). */
   anonymous?: boolean
   /** A tap on a photo, with where it was, so the viewer can travel from it (DS #33). */
   onPressPhoto?: (index: number, from: Rect | null) => void
@@ -123,7 +123,7 @@ export function ProfileHeroStage({ width, height: fitted, scrollY, photos, blurr
                 <ScrimPill testID="hero-anonymous">
                   <Icon name="eye-off" size={ICON.inline} color={COLOR.textPrimary} />
                   <Text style={[font('caption', bold), styles.ink]} maxFontSizeMultiplier={CONTROL_FONT_CAP}>
-                    Anonymous until you both reveal
+                    Nickname until you both reveal
                   </Text>
                 </ScrimPill>
               </View>
