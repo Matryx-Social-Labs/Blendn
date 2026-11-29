@@ -52,7 +52,7 @@ jest.mock('../components/Toast', () => ({ useToast: () => ({ showToast: mockToas
 jest.mock('../lib/logger', () => ({ Logger: { debug: jest.fn(), warn: jest.fn(), error: jest.fn(), info: jest.fn() } }))
 jest.mock('../lib/apiClient', () => ({ apiClient: { queuedRequest: jest.fn() } }))
 jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }), currentUserId: () => 'u1' }))
-jest.mock('../lib/sheet', () => ({ showSheet: jest.fn() }))
+jest.mock('../lib/sheet', () => ({ showSheet: jest.fn(), useSheetOpen: () => false }))
 
 /* eslint-disable import/first */
 import OfferScreen from '../app/offer/[id]'
