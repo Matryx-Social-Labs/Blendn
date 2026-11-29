@@ -270,6 +270,7 @@ Made for seo task 09 (Jira SCRUM-1259). Ops uploads them when it submits; nobody
 
 - **Where the files are:** not in git. They are on the ops Mac in `~/.blendn-qa/launch/lanes/seo/screenshots/out/` and are deleted once ops has uploaded them.
 - **Order:** the same on both stores. The first three carry the message: find tonight, check in, the room.
+- **Shot 5 is held, not uploaded:** the app's card says "Anonymous" (SCRUM-1577). Re-shoot it after that ticket. Until then ops uploads six per store, in this order: 01, 02, 03, 04, 06, 07. The two shot-5 files are in `out/held-not-for-upload/`.
 - **What is in them:** the real app (client `dev` at `b6f35e75`, with no Plus and no Dating) on the iOS simulator and the Android emulator, against staging, on 2026-11-29.
   - **The events are made up for the shots:** three events with invented titles and places in Indiranagar, deleted afterwards. Their covers are the gradient art from www.blendn.app.
   - **The people are QA accounts.** Each appears under the nickname and creature the app gives it.
@@ -279,11 +280,11 @@ Made for seo task 09 (Jira SCRUM-1259). Ops uploads them when it submits; nobody
 
 | Store | Images | Size (px) | Format |
 |---|---|---|---|
-| App Store, 6.9" iPhone | 7 | 1320 x 2868 | PNG, RGB, no alpha |
-| Google Play, phone | 7 | 1080 x 1920 | PNG, RGB |
+| App Store, 6.9" iPhone | 6 to upload (7 made; shot 5 held) | 1320 x 2868 | PNG, RGB, no alpha |
+| Google Play, phone | 6 to upload (7 made; shot 5 held) | 1080 x 1920 | PNG, RGB |
 | Google Play feature graphic | 1 | 1024 x 500 | PNG, RGB |
 
-**Captions**, one per image in order, then the feature graphic's line:
+**Captions**, one per image in order, then the feature graphic's line. Caption 5 stays here for the re-shoot:
 
 ```text screenshot-captions
 Find tonight’s gigs, club nights and pub quizzes
@@ -302,7 +303,7 @@ Meet the people at the event you’re already at.
 | 2 | `appstore-02-checkin.png` / `play-02-checkin.png` | An event page before check-in: cover, title, time, place, "6 here now", the Hold to Blend’n control | "Check in at the event and its room opens to you" |
 | 3 | `appstore-03-room.png` / `play-03-room.png` | The room's chat: nicknames and creatures, one long line, your own line | "In the room you go by a nickname the app gives you" |
 | 4 | `appstore-04-event.png` / `play-04-event.png` | The event page after check-in: "The room is open", the host, the description | Play: "every event on Blend’n has its own room" |
-| 5 | `appstore-05-wave.png` / `play-05-wave.png` | A person's card from the room: "You both waved", Say hi | "Wave at someone. If they wave back, you can talk one to one" |
+| 5 | `appstore-05-wave.png` / `play-05-wave.png`: **held, not uploaded:** the app's card says 'Anonymous' (SCRUM-1577); re-shoot after that ticket | A person's card from the room: "You both waved", Say hi | "Wave at someone. If they wave back, you can talk one to one" |
 | 6 | `appstore-06-crews.png` / `play-06-crews.png` | Crews here: two crews by name, count and tags, each with Wave | "Bring Your Crew" |
 | 7 | `appstore-07-report-block.png` / `play-07-report-block.png` | The Report or block sheet on a person's card | "Report or block anyone from their profile" |
 | F | `play-feature-graphic.png` | The white Blend’n lockup and one line | The first line of the description |
