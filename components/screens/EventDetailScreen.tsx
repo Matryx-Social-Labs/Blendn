@@ -191,7 +191,10 @@ interface EventDetailData {
   media?: { id: string; url: string; type: string; thumbnail_url?: string | null; thumbnailUrl?: string | null; order?: number | null }[]
   /** The public claim page, for a curated event nobody has claimed. See `claimUrlFrom`. */
   claim_url?: string | null
-  /** The room would refuse you until you check in here (`chatGroup.checkInRequired`, D-064). An older server: false. */
+  /**
+   * The room would refuse you until you check in here (D-064): `chatGroup.checkInRequired`, or no room yet (`chatGroup:
+   * null`; its door answers a stranger 404, and the first check-in makes the room). Absent (an older cache entry): false.
+   */
   room_needs_check_in?: boolean
   /** `cancelled` draws the banner, the struck date and the quiet "Cancelled" button. */
   status?: string
@@ -372,7 +375,7 @@ export default function EventDetail() {
       amenities: Array.isArray(d.amenities) ? (d.amenities as EventAmenity[]) : [],
       details: (d.details ?? undefined) as ServerEventDetails | undefined,
       claim_url: claimUrlFrom(d.claim),
-      room_needs_check_in: d.chatGroup?.checkInRequired === true,
+      room_needs_check_in: d.chatGroup === null || d.chatGroup?.checkInRequired === true,
       status: d.status,
       visibility: d.visibility,
       min_age: d.minAge ?? null,
@@ -950,7 +953,8 @@ export default function EventDetail() {
    * Going or saved is not the room any more (D-064): the event says when its room would refuse you, and then nothing here
    * offers it (no "Room opens", no Open the room, no room card in the Lobby slot); the line says how in instead.
    */
-  const roomNeedsCheckIn = event?.room_needs_check_in === true && !isCheckedIn
+  // Never to somebody with a check-in of their own here (open or checked out): the room is theirs, or theirs to make.
+  const roomNeedsCheckIn = event?.room_needs_check_in === true && !attended && !isCheckedIn
   const checkInLine = roomNeedsCheckIn && !cancelled && !isEnded && (rsvpStatus === 'going' || userInterested)
   const roomLine =
     event && !roomNeedsCheckIn && !cancelled && !hasStarted && roomOpens !== null && (rsvpStatus === 'going' || userInterested)

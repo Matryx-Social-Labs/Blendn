@@ -305,8 +305,9 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
   /** Whether the history read said anything about writing: a server older than SV-5 does not, and the door is asked instead. */
   const historySaidWrite = useRef(false)
   // Older server only: an event's room asks its own door for `write` / `status`, once the history has been read and not
-  // for somebody out of the room (that door is `askEventDoor`'s). `limit: 1`: the lock is wanted, not the history.
-  const lockReadable = !loading && !outOfRoom
+  // for somebody out of the room (that door is `askEventDoor`'s), nor for one it refuses until a check-in (D-064). `limit: 1`:
+  // the lock is wanted, not the history.
+  const lockReadable = !loading && !outOfRoom && !checkInRequired
   useEffect(() => {
     if (!chatRoomId || !lockReadable || !roomEventId || historySaidWrite.current) return
     let live = true
@@ -407,7 +408,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
           setCheckInRequired(refused === 'check_in')
           if (refused === 'left') markRoomLeft(roomId)
           else if (refused === 'out') setOutOfRoom(true)
-          else setNotLive(true)
+          else if (refused === 'not_live') setNotLive(true)
           return
         }
         if (!result.success || !result.data) return setLoadError(true)

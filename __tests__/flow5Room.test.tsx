@@ -576,6 +576,24 @@ describe('an event’s room that needs a check-in (D-064)', () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e1' } })
   })
 
+  it('opened from the event page: See the event goes back to it', async () => {
+    mockParams = { id: 'g1', eventId: 'e1', from: 'event' }
+    api.getChatMessages.mockResolvedValue(needsCheckIn as never)
+    await open()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See the event' })))
+    expect(router.back).toHaveBeenCalled()
+    expect(router.replace).not.toHaveBeenCalled()
+  })
+
+  it('a bare link to a room the list leaves out (no event known): the line and Back', async () => {
+    api.getChatGroups.mockResolvedValue({ success: true, data: { groups: [] } } as never)
+    api.getChatMessages.mockResolvedValue(needsCheckIn as never)
+    await open()
+    expect(screen.getByText(LINE)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'See the event' })).toBeNull()
+    expect(within(screen.getByTestId('room-check-in')).getByRole('button', { name: 'Back' })).toBeTruthy()
+  })
+
   it('opens as soon as you check in, with no restart', async () => {
     api.getChatMessages.mockResolvedValueOnce(needsCheckIn as never).mockResolvedValue(page([theirs]) as never)
     await open()

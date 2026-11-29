@@ -1111,6 +1111,7 @@ export interface EventApiItem {
     subtitle?: string | null
     icon?: string | null
   }>
+  /** Null while the event has no room yet: its first check-in makes it (serving 00p-2). */
   chatGroup?: {
     id: string
     name: string
@@ -1119,7 +1120,7 @@ export interface EventApiItem {
     memberCount?: number
     /** The room would refuse you until you check in at the event (D-064, serving 00p-2). Absent from an older server: false. */
     checkInRequired?: boolean
-  }
+  } | null
   stats?: {
     /** Came: everybody who checked in, left or not ("attended"). Never "here now". */
     checkInCount?: number

@@ -892,6 +892,46 @@ describe('the room needs a check-in (D-064)', () => {
     expect(lobbyNeedsCheckIn()).toBe(true)
   })
 
+  it('checked in (a read the check-in has not refreshed yet): no line, and the Lobby may offer the room', async () => {
+    api.getEvent.mockResolvedValue(detail({ startTime: hours(-1), endTime: hours(2), ...room(true) }, { rsvpStatus: 'going', isCheckedIn: true }) as never)
+    await open()
+    await screen.findByTestId('scene-guide')
+    expect(screen.queryByTestId('scene-room-check-in')).toBeNull()
+    expect(lobbyNeedsCheckIn()).toBe(false)
+  })
+
+  /*
+   * Serving 00p-2 (contract change 2026-11-29 16:30Z): an event with no room yet (`chatGroup: null`, nobody has checked in)
+   * answers a guest with no check-in 404 at its door, so there is no `checkInRequired` to read: the same line, no door call.
+   */
+  it('no room yet, no check-in of your own: the line, no Open the room, and the door is never asked', async () => {
+    api.getEvent.mockResolvedValue(detail({ ...insideTheDoors, chatGroup: null }, { rsvpStatus: 'going' }) as never)
+    await open()
+    const dock = await screen.findByTestId('scene-dock')
+    expect(screen.getByTestId('scene-room-check-in')).toBeTruthy()
+    expect(within(dock).queryByRole('button', { name: 'Open the room' })).toBeNull()
+    expect(lobbyNeedsCheckIn()).toBe(true)
+    expect(api.getEventChat).not.toHaveBeenCalled()
+  })
+
+  it('no room yet, but your own check-in (it makes the room): no line, and the Lobby’s room card asks the door (control)', async () => {
+    api.getEvent.mockResolvedValue(detail({ startTime: hours(-1), endTime: hours(2), chatGroup: null }, { rsvpStatus: 'going', isCheckedIn: true, checkInStatus: 'checked_in' }) as never)
+    api.getEventChat.mockResolvedValue({ success: true, data: { chatGroupId: 'g1' } } as never)
+    await open()
+    await screen.findByTestId('scene-guide')
+    expect(screen.queryByTestId('scene-room-check-in')).toBeNull()
+    expect(lobbyNeedsCheckIn()).toBe(false)
+    await act(async () => mockLobbyProps.mock.calls.at(-1)?.[0]?.onOpenRoom())
+    expect(api.getEventChat).toHaveBeenCalledWith('e1')
+  })
+
+  it('a cancelled night: no line', async () => {
+    api.getEvent.mockResolvedValue(detail({ ...twoDaysOut, status: 'cancelled', ...room(true) }, { rsvpStatus: 'going' }) as never)
+    await open()
+    await screen.findByTestId('scene-cancelled')
+    expect(screen.queryByTestId('scene-room-check-in')).toBeNull()
+  })
+
   it.each([
     ['false', false],
     ['missing (an older server)', undefined],
