@@ -6,7 +6,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, Dimensions, Keyboard } from 'react-native'
 
 import { DoorCodeSheet } from '../components/blendn/DoorCodeSheet'
 import { RoomYouCard } from '../components/blendn/RoomSections'
@@ -323,5 +323,65 @@ describe('in the room', () => {
   it('a GPS arrival’s line is unchanged', async () => {
     await render(card(false))
     expect(screen.queryByText(/The host sees this name/, HIDDEN)).toBeNull()
+  })
+})
+
+/**
+ * SCRUM-1517 (gate 13): at the largest text sizes the sheet with the keyboard up is taller than any phone, and the hint and
+ * the refusal were cut to one line under Check in. Pick (Fable advisor, 2026-11-29): at an accessibility size the sheet opens
+ * with the keyboard down and lowers it on each answer, so the title, the event line, the field and the whole sentence show
+ * at rest; a tap on the field brings the keyboard back. The default size keeps the boards' keyboard (gA-entry, gA-far).
+ */
+describe('at the largest text sizes (SCRUM-1517)', () => {
+  const window = Dimensions.get('window')
+  const atScale = (fontScale: number) => Dimensions.set({ window: { ...window, fontScale }, screen: { ...window, fontScale } })
+  afterEach(() => atScale(window.fontScale))
+  const FAR = 'You need to be at the venue to use the door code.'
+  const model = (error?: string, tries = 0) => ({
+    error,
+    locked: false,
+    tries,
+    code: '7KQM4P',
+    busy: false,
+    submit: jest.fn(),
+    clearError: jest.fn(),
+    tryGps: jest.fn(),
+    close: jest.fn(),
+  })
+  const sheet = (error?: string, tries = 0) => <DoorCodeSheet door={model(error, tries)} eventLine="Neon Nights at Toit · Toit" testID="door" />
+
+  it.each([
+    [2, false],
+    [1.5, false],
+    [1, true],
+  ])('at font scale %s the field takes the keyboard on opening: %s', async (fontScale, focused) => {
+    atScale(fontScale)
+    await render(sheet())
+    expect(field().props.autoFocus).toBe(focused)
+  })
+
+  it('an answer lowers the keyboard, once per answer, so the whole sentence shows; the sentence has no line cap', async () => {
+    atScale(2)
+    const dismiss = jest.spyOn(Keyboard, 'dismiss')
+    const view = await render(sheet())
+    expect(dismiss).not.toHaveBeenCalled()
+    await view.rerender(sheet(FAR, 1))
+    expect(dismiss).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(FAR, HIDDEN).props.numberOfLines).toBeUndefined()
+    // Still said once, starting "Error.", and still the field's hint (§8).
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(`Error. ${FAR}`)
+    expect(field().props.accessibilityHint).toBe(FAR)
+    // The same answer again is lowered again (a keyboard raised to retype).
+    await view.rerender(sheet(FAR, 2))
+    expect(dismiss).toHaveBeenCalledTimes(2)
+  })
+
+  it('at the default size an answer leaves the keyboard up, as gA-wrong and gA-far draw it', async () => {
+    atScale(1)
+    const dismiss = jest.spyOn(Keyboard, 'dismiss')
+    const view = await render(sheet())
+    await view.rerender(sheet(FAR, 1))
+    expect(screen.getByText(FAR, HIDDEN)).toBeTruthy()
+    expect(dismiss).not.toHaveBeenCalled()
   })
 })
