@@ -86,6 +86,7 @@ export function EventLobbyPreview({
   here,
   saved,
   rsvp,
+  roomNeedsCheckIn,
   onOpenRoom,
 }: {
   eventId: string
@@ -94,12 +95,14 @@ export function EventLobbyPreview({
   /** Your standing as the server holds it (never an optimistic flip, or the re-read races the write): a change reads again. */
   saved: boolean
   rsvp: string | null
+  /** The event's room would refuse you until you check in there (D-064): the slot stays the Lobby, never the room. */
+  roomNeedsCheckIn: boolean
   onOpenRoom: () => void
 }) {
   const bold = useBoldText()
   const preview = usePreview(eventId, saved, rsvp)
   if (!preview) return null
-  const view = previewView(preview)
+  const view = previewView(preview, roomNeedsCheckIn)
   if (view === 'roomOpen') return <RoomOpenCard here={here} onPress={onOpenRoom} />
 
   const line = countLine(preview.counts)

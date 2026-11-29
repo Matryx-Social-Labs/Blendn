@@ -135,14 +135,6 @@ describe('<Composer>', () => {
     expect(screen.getByLabelText('This chat has closed. This chat has closed.')).toBeTruthy()
   })
 
-  it('not checked in: the server’s RSVP sentence and the I’m going chip', async () => {
-    const onPress = jest.fn()
-    await render(composer({ state: 'notcheckedin', action: { label: 'I’m going', onPress } }))
-    expect(screen.getByLabelText('RSVP to this event to join the chat')).toBeTruthy()
-    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }))
-    expect(onPress).toHaveBeenCalledTimes(1)
-  })
-
   it.each(['left', 'ended', 'banned'] as const)('%s: draws nothing (one line in the feed says so)', async (state) => {
     await render(composer({ state }))
     expect(screen.queryByTestId('c')).toBeNull()

@@ -100,4 +100,15 @@ describe('roomRefusalState: the room by code, never by sentence', () => {
   ])('%s → %s', (code, state) => {
     expect(roomRefusalState(code as string | undefined)).toBe(state)
   })
+
+  // D-064 (SCRUM-1550): an event's room needs a check-in there. The server's 403 keeps FORBIDDEN and says why in reasonCode.
+  it('FORBIDDEN with CHECK_IN_REQUIRED → check_in, whichever refusal carried it', () => {
+    expect(roomRefusalState('FORBIDDEN', 'CHECK_IN_REQUIRED')).toBe('check_in')
+  })
+
+  it('a plain FORBIDDEN, or another reason, stays out (an older server)', () => {
+    expect(roomRefusalState('FORBIDDEN', null)).toBe('out')
+    expect(roomRefusalState('FORBIDDEN', 'SOMETHING_NEW')).toBe('out')
+    expect(roomRefusalState('LEFT_ROOM', 'CHECK_IN_REQUIRED')).toBe('left')
+  })
 })

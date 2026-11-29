@@ -73,6 +73,7 @@ import { clipFirst, feedPlaylist } from '../../lib/feedMedia'
 import { highlightEntities } from '../../lib/entityHighlight'
 import { calendarDate, eventClock } from '../../lib/time'
 import { eventRoomDoor } from '../../lib/eventRoomDoor'
+import { CHECK_IN_LINE } from '../../lib/placeRoom'
 import { doorWords, heroPillLabel, pillWords } from '../../lib/scarcity'
 import { roomOpensAt } from '../../lib/preEventRoom'
 import { usePreEventRoom } from '../../lib/usePreEventRoom'
@@ -190,6 +191,11 @@ interface EventDetailData {
   media?: { id: string; url: string; type: string; thumbnail_url?: string | null; thumbnailUrl?: string | null; order?: number | null }[]
   /** The public claim page, for a curated event nobody has claimed. See `claimUrlFrom`. */
   claim_url?: string | null
+  /**
+   * The room would refuse you until you check in here (D-064): `chatGroup.checkInRequired`, or no room yet (`chatGroup:
+   * null`; its door answers a stranger 404, and the first check-in makes the room). Absent (an older cache entry): false.
+   */
+  room_needs_check_in?: boolean
   /** `cancelled` draws the banner, the struck date and the quiet "Cancelled" button. */
   status?: string
   /** `public`, `unlisted` or `private`: whether, and how much of it, may be put in a link (`lib/shareLinks.ts`). */
@@ -369,6 +375,7 @@ export default function EventDetail() {
       amenities: Array.isArray(d.amenities) ? (d.amenities as EventAmenity[]) : [],
       details: (d.details ?? undefined) as ServerEventDetails | undefined,
       claim_url: claimUrlFrom(d.claim),
+      room_needs_check_in: d.chatGroup === null || d.chatGroup?.checkInRequired === true,
       status: d.status,
       visibility: d.visibility,
       min_age: d.minAge ?? null,
@@ -942,8 +949,15 @@ export default function EventDetail() {
   const heardOfIt = (rsvpStatus !== null && rsvpStatus !== 'not_going') || userInterested
   // Before the doors, to somebody going or saved: "Room opens Sat 24 Oct 9 PM", then the dock's "The room is open".
   const roomOpens = roomOpensAt(event?.start_time)
+  /*
+   * Going or saved is not the room any more (D-064): the event says when its room would refuse you, and then nothing here
+   * offers it (no "Room opens", no Open the room, no room card in the Lobby slot); the line says how in instead.
+   */
+  // Never to somebody with a check-in of their own here (open or checked out): the room is theirs, or theirs to make.
+  const roomNeedsCheckIn = event?.room_needs_check_in === true && !attended && !isCheckedIn
+  const checkInLine = roomNeedsCheckIn && !cancelled && !isEnded && (rsvpStatus === 'going' || userInterested)
   const roomLine =
-    event && !cancelled && !hasStarted && roomOpens !== null && (rsvpStatus === 'going' || userInterested)
+    event && !roomNeedsCheckIn && !cancelled && !hasStarted && roomOpens !== null && (rsvpStatus === 'going' || userInterested)
       ? roomOpensIn
         ? { open: false as const, when: `${calendarDate(roomOpens, { weekday: true, timeZone: tz, now })} ${eventClock(roomOpens, tz)}` }
         : { open: true as const }
@@ -1075,6 +1089,7 @@ export default function EventDetail() {
                 {cancelled ? <BannerPresence><Banner kind="offline" text="Cancelled. The organizer called this one off. Your RSVP is released." testID="scene-cancelled" /></BannerPresence> : null}
                 {waitlisted && !cancelled ? <BannerPresence><Banner kind="paused" text="On the waitlist. You’ll be first in line in the order you joined." testID="scene-waitlisted" /></BannerPresence> : null}
                 {roomLine && !roomLine.open ? <BannerPresence key="room-opens"><Banner kind="info" icon="clock" text="Room opens" mono={roomLine.when} testID="scene-room-opens" /></BannerPresence> : null}
+                {checkInLine ? <BannerPresence key="room-check-in"><Banner kind="info" icon="map-pin" text={CHECK_IN_LINE} testID="scene-room-check-in" /></BannerPresence> : null}
                 {changeRows.length > 0 ? <SceneChangedLines lines={changeRows} changedAt={event?.change?.changedAt} testID="scene-changed" /> : null}
               </View>
 
@@ -1128,7 +1143,7 @@ export default function EventDetail() {
                 */}
                 {event && BOARD_ENABLED && !cancelled ? (
                   <FadeInUp delay={SECTION_DELAY[1]}>
-                    <EventLobbyPreview eventId={event.id} timeZone={tz} here={hereNow ?? detailHere} saved={savedHeld} rsvp={rsvpStatus} onOpenRoom={() => void openRoom()} />
+                    <EventLobbyPreview eventId={event.id} timeZone={tz} here={hereNow ?? detailHere} saved={savedHeld} rsvp={rsvpStatus} roomNeedsCheckIn={roomNeedsCheckIn} onOpenRoom={() => void openRoom()} />
                   </FadeInUp>
                 ) : null}
 

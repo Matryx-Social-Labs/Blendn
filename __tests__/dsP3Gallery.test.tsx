@@ -39,7 +39,6 @@ describe('the gallery, app/preview/ds-p3', () => {
       'ds-contextmenu-0',
       'ds-composer-empty',
       'ds-composer-muted',
-      'ds-composer-notcheckedin',
       'ds-systemline',
       'ds-systemnotice-info',
       'ds-broadcast-sponsored-video',

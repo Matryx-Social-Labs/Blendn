@@ -342,8 +342,9 @@ export type LobbyPreview = {
 
 /** What the event page's Lobby slot shows. */
 export type PreviewView = 'gate' | 'empty' | 'posts' | 'readOnly' | 'roomOpen'
-export function previewView(p: Pick<LobbyPreview, 'state' | 'phase' | 'canRead' | 'counts'>): PreviewView {
-  if (p.phase === 'live' && p.counts.all === 0) return 'roomOpen'
+/** `roomNeedsCheckIn`: the event says its room would refuse this person (D-064), so the slot stays the Lobby. */
+export function previewView(p: Pick<LobbyPreview, 'state' | 'phase' | 'canRead' | 'counts'>, roomNeedsCheckIn = false): PreviewView {
+  if (p.phase === 'live' && p.counts.all === 0 && !roomNeedsCheckIn) return 'roomOpen'
   if (!p.canRead) return 'gate'
   if (p.state === 'read_only') return 'readOnly'
   return p.counts.all === 0 ? 'empty' : 'posts'

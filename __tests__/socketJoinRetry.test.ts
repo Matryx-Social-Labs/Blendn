@@ -49,6 +49,7 @@ type SocketClient = typeof import('../lib/socketClient')
 const SERVER_ERROR = { message: 'Could not join right now. Try again.', code: 'SERVER_ERROR' }
 
 let client: SocketClient
+let logger: { error: jest.Mock; info: jest.Mock }
 let s: MockSocket
 
 beforeEach(async () => {
@@ -57,6 +58,7 @@ beforeEach(async () => {
   jest.spyOn(Math, 'random').mockReturnValue(0.999999)
   jest.isolateModules(() => {
     client = require('../lib/socketClient')
+    logger = require('../lib/logger').Logger
   })
   const pending = client.connect()
   await new Promise(setImmediate)
@@ -145,4 +147,18 @@ it('never asks again after a FORBIDDEN or any other code (control)', () => {
   s.fire('error', { message: 'no code' })
   jest.advanceTimersByTime(60_000)
   expect(s.emit).not.toHaveBeenCalled()
+})
+
+// D-064 (SCRUM-1550): a room refused for want of a check-in is the product working, not a server error for Sentry.
+it('a join refused with CHECK_IN_REQUIRED is no error and is never asked again', () => {
+  s.fire('error', { message: 'Check in at the venue to open the room.', code: 'FORBIDDEN', reasonCode: 'CHECK_IN_REQUIRED' })
+  expect(logger.error).not.toHaveBeenCalled()
+  expect(logger.info).toHaveBeenCalledWith('socket', expect.any(String), expect.objectContaining({ reasonCode: 'CHECK_IN_REQUIRED' }))
+  jest.advanceTimersByTime(60_000)
+  expect(joins()).toHaveLength(0)
+})
+
+it('any other server error is still an error (control)', () => {
+  s.fire('error', { message: 'Not authorized to join this chat', code: 'FORBIDDEN' })
+  expect(logger.error).toHaveBeenCalledWith('socket', 'Server error', expect.objectContaining({ code: 'FORBIDDEN' }))
 })

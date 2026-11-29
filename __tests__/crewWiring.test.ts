@@ -19,7 +19,7 @@ describe('crew and Blend rooms in the chat screen', () => {
     expect(chat).toContain('const kind = roomKind ?? toldKind')
     // …and not for somebody who left on their own: they can rejoin a Blend.
     expect(chat).toContain('kind && !left ? roomClosedLine(kind, result.errorCode)')
-    const forbidden = chat.indexOf('roomRefusalState(result.errorCode)')
+    const forbidden = chat.indexOf('roomRefusalState(result.errorCode, result.reasonCode)')
     expect(closed).toBeGreaterThan(-1)
     expect(forbidden).toBeGreaterThan(-1)
     expect(closed).toBeLessThan(forbidden)
