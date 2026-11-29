@@ -1,6 +1,7 @@
 /*
- * SCRUM-1458, through the real client against a scripted server: the word `mutedBy` (blendn-admin #1175) reaches the
- * composer's lock from both room reads and from a refused send or reaction (403 USER_MUTED). Absent or unknown: nobody named.
+ * SCRUM-1458, through the real client against a scripted server: a refused send or reaction (403 USER_MUTED) carries the
+ * server's word `mutedBy` (blendn-admin #1175) to the composer's lock. Absent or unknown: nobody named. (The room reads
+ * hand `write` through as sent; flow5Room.test.tsx renders all three sources in the room.)
  */
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -29,7 +30,7 @@ process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.test'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { apiClient, TokenStorage } = require('../lib/apiClient') as typeof import('../lib/apiClient')
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { lockFor, lockFromDoor } = require('../lib/useComposerLock') as typeof import('../lib/useComposerLock')
+const { lockFor } = require('../lib/useComposerLock') as typeof import('../lib/useComposerLock')
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -59,20 +60,6 @@ const SENTENCE: Record<string, string> = {
 }
 
 describe.each(WORDS)('mutedBy %p', (mutedBy, state) => {
-  const write = { allowed: false, reason: 'muted', reasonCode: 'muted', message: null, ...(mutedBy && { mutedBy }) }
-
-  it('GET /events/:eventId/chat', async () => {
-    answer(() => json(200, { success: true, data: { chatGroupId: 'g1', status: 'active', write } }))
-    const read = await apiClient.getEventChat('e1', { limit: 1 })
-    expect(lockFromDoor(read.data)?.state).toBe(state)
-  })
-
-  it('GET /chat/groups/:id/messages', async () => {
-    answer(() => json(200, { success: true, data: { status: 'active', write, messages: [] } }))
-    const read = await apiClient.getChatMessages('g1', { limit: 1 })
-    expect(lockFromDoor(read.data)?.state).toBe(state)
-  })
-
   it.each([
     ['a send', () => apiClient.sendChatMessage('g1', 'hi')],
     ['a reaction', () => apiClient.reactToChatMessage('g1', 'm1', '❤️' as never)],
