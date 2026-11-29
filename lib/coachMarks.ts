@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useIsFocused } from 'expo-router'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { AppState } from 'react-native'
 
 import { Logger } from './logger'
+import { useSheetOpen } from './sheet'
 import { currentUserId, useAuth } from './useAuth'
 
 /**
@@ -18,7 +20,9 @@ import { currentUserId, useAuth } from './useAuth'
  *   a time: a new person is not taught three things in their first minute.
  * - Never before the screen says `ready`: what it points at is on screen, the
  *   data under it has loaded, and none of the screen's own sheets is open. The
- *   screen folds those into `ready`; there is no app-wide record of open sheets.
+ *   screen folds those into `ready`. The app-wide sheet (`lib/sheet`: the push
+ *   ask over the Room) and the phone's own dialog (the app is inactive under
+ *   the push permission) hide it here, for every screen (SCRUM-1200).
  * - Signed out, nothing.
  * - Leaving the screen (blur, unmount) ends it. Not ready for a moment only
  *   hides it: a sheet over it closes and it is back, still the same showing.
@@ -56,6 +60,13 @@ export const COACH_SEEN_DWELL_MS = 1000
 
 const storageKey = (id: CoachMarkId, userId: string) => `${id}_seen_${userId}`
 
+function subscribeAppState(listener: () => void) {
+  const sub = AppState.addEventListener('change', listener)
+  return () => sub.remove()
+}
+/** Unknown (a test, the first frame) counts as in front: only a known inactive or background hides a mark. */
+const appInFront = () => AppState.currentState !== 'inactive' && AppState.currentState !== 'background'
+
 function setPhase(key: string, phase: Phase) {
   if (phases.get(key) === phase) return
   phases.set(key, phase)
@@ -85,7 +96,10 @@ export function markCoachUsed(id: CoachMarkId) {
   persistSeen(key)
 }
 
-export function useCoachMark(id: CoachMarkId, { ready }: { ready: boolean }) {
+export function useCoachMark(id: CoachMarkId, { ready: screenReady }: { ready: boolean }) {
+  const sheetOpen = useSheetOpen()
+  const inFront = useSyncExternalStore(subscribeAppState, appInFront)
+  const ready = screenReady && !sheetOpen && inFront
   const { user } = useAuth()
   const focused = useIsFocused()
   const userId = user?.id ?? null

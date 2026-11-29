@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 
 import { initializePushNotifications } from './notifications'
-import { clearPushDeclined } from './pushDecline'
+import { clearPushDeclined, hasDeclinedPush, markPushDeclined } from './pushDecline'
 import { readPushPermission } from './pushStatus'
 import { showSheet } from './sheet'
 
@@ -20,9 +20,11 @@ export async function mayAskForPush(): Promise<boolean> {
 
 /**
  * After Join: the pre-permission ask, once the phone has not been asked. Turning it on is the
- * answer Settings gives (clear a "maybe later", register, which asks the OS); Not now asks nothing.
+ * answer Settings gives (clear a "maybe later", register, which asks the OS). It follows `lib/pushAsk`'s rule (SCRUM-1200):
+ * not after an earlier Not now, and its own Not now (the sheet's cancel) or a swipe away is one.
  */
 export async function askCrewPush(userId: string): Promise<void> {
+  if (await hasDeclinedPush(userId)) return
   if (!(await mayAskForPush())) return
   showSheet({
     kind: 'actions',
@@ -38,5 +40,6 @@ export async function askCrewPush(userId: string): Promise<void> {
       },
       { label: 'Not now', cancel: true },
     ],
+    onDismiss: () => void markPushDeclined(userId),
   })
 }

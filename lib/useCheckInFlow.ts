@@ -10,6 +10,7 @@ import { markCheckIn } from './checkInTiming'
 import { H } from './haptics'
 import { getCurrentLocation as getLocationFix, warmLocationFix, type CheckInLocation, type ShowTray, type TrayButton } from './locationFix'
 import { Logger } from './logger'
+import { askPushInContext } from './pushAsk'
 import { useAuth } from './useAuth'
 import { useLatest } from './useLatest'
 
@@ -48,6 +49,24 @@ async function reveal(eventId: string): Promise<boolean> {
     Logger.error('match', 'reveal from prompt failed', { error })
     return false
   }
+}
+
+/** How long the push ask waits for the event's name (cached for the page, so normally at once) before it names none. */
+export const ASK_TITLE_WAIT_MS = 1500
+
+/**
+ * The push ask after a fresh check-in (SCRUM-1200), its samples named for the event. Never later than the wait: on a slow
+ * network it would otherwise rise over whatever screen they had moved on to.
+ */
+async function askPushAtCheckIn(eventId: string): Promise<void> {
+  const title = await Promise.race([
+    apiClient.getEvent(eventId).then(
+      (r) => (r.success ? r.data?.title : undefined),
+      () => undefined
+    ),
+    new Promise<undefined>((resolve) => setTimeout(resolve, ASK_TITLE_WAIT_MS)),
+  ])
+  await askPushInContext('checkin', title)
 }
 
 /** The door-code sheet while it is open (gate 13, design/02a guest A): its last answer, whether entry is locked, and what its field and buttons do. */
@@ -394,11 +413,14 @@ export function useCheckInFlow({
           intent = await answered
         }
         // Only once the question is gone (a root toast draws under its full-screen modal on iOS), and not if it saved Named.
-        if (revealFailed && intent !== 'revealed') showToast(REVEAL_FAILED, 'error', { haptic: 'error' })
+        const toasted = revealFailed && intent !== 'revealed'
+        if (toasted) showToast(REVEAL_FAILED, 'error', { haptic: 'error' })
         // Closed for a link (or asked again): they went elsewhere, so the room is not pushed over it. Still checked in.
         if (intent === 'abandoned') return 'checkedIn'
         await onEnterRoom?.()
         enteringRoom = true
+        // Last, over the Room: never over the toast (its sheet would hide it), which leaves the ask to the next check-in.
+        if (!toasted) void askPushAtCheckIn(eventId).catch((error) => Logger.warn('notifications', 'check-in push ask failed', { error }))
         return 'checkedIn'
       }
     } catch (error) {

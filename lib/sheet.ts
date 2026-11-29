@@ -176,6 +176,9 @@ const subscribe = (listener: () => void) => {
 
 const snapshot = () => state
 
+/** Whether a sheet is on screen, as a hook: what must not be drawn under one (a coach mark) waits for it. */
+export const useSheetOpen = (): boolean => useSyncExternalStore(subscribe, isSheetOpen, isSheetOpen)
+
 /** For `SheetHost` only. `key` changes with every step, so step state resets. */
 export function useSheet(): State {
   return useSyncExternalStore(subscribe, snapshot, snapshot)

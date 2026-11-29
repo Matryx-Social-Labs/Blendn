@@ -9,7 +9,7 @@ jest.mock('../lib/pushDecline', () => ({
   markPushDeclined: jest.fn(async () => {}),
   hasDeclinedPush: jest.fn(async () => false),
 }))
-jest.mock('../lib/sheet', () => ({ showSheet: jest.fn() }))
+jest.mock('../lib/sheet', () => ({ showSheet: jest.fn(), isSheetOpen: jest.fn(() => false) }))
 jest.mock('../lib/logger', () => ({ Logger: { warn: jest.fn() } }))
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -21,7 +21,7 @@ import { TokenStorage } from '../lib/apiClient'
 import { initializePushNotifications } from '../lib/notifications'
 import { ASK_COPY, askPushInContext, askSamples } from '../lib/pushAsk'
 import { clearPushDeclined, hasDeclinedPush, markPushDeclined } from '../lib/pushDecline'
-import { showSheet, type ActionSheet } from '../lib/sheet'
+import { isSheetOpen, showSheet, type ActionSheet } from '../lib/sheet'
 import { forgetPushPermission } from '../lib/pushStatus'
 
 beforeEach(async () => {
@@ -31,6 +31,7 @@ beforeEach(async () => {
   await AsyncStorage.clear()
   ;(hasDeclinedPush as jest.Mock).mockReset().mockResolvedValue(false)
   ;(markPushDeclined as jest.Mock).mockReset().mockResolvedValue(undefined)
+  ;(isSheetOpen as jest.Mock).mockReset().mockReturnValue(false)
   mockPerm.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
 })
 
@@ -138,5 +139,61 @@ describe('the lock-screen ask (SCRUM-1006)', () => {
   it('the event detail passes the event’s title to its RSVP ask', () => {
     const src = readFileSync(join(__dirname, '..', 'components/screens/EventDetailScreen.tsx'), 'utf8')
     expect(src).toContain("askPushInContext('rsvp', planned.title)")
+  })
+})
+
+/*
+ * SCRUM-1200 (pilot 2026-11-28: 2 of 5 checked-in guests had no push token, so the host's announcement missed them): the first
+ * check-in asks too, once per account, even after an earlier soft Not now (memo step 3, advisor pick 2026-11-29). The phone's
+ * own no stays final.
+ */
+describe('the ask at the first check-in (SCRUM-1200)', () => {
+  it('asks a fresh account once, in the advisor’s words, the lock screen led by the host’s announcement', async () => {
+    expect(await askPushInContext('checkin', 'Rooftop Sundowner')).toBe(true)
+    expect(sheet().title).toBe('Want to hear from the host tonight?')
+    expect(sheet().message).toBe('The host’s updates, a wave back, your crew walking in. Change it any time in Settings.')
+    expect(sheet().hue).toBe('rose')
+    expect(samplesOf(sheet())).toEqual([
+      { title: '📢 Rooftop Sundowner', body: 'Last orders at 11. Cabs are at the gate.' },
+      { title: 'You both waved', body: 'Someone waved back.' },
+      { title: 'Your crew', body: 'Someone from your crew is here.' },
+    ])
+    // A second check-in does not ask again, whatever the first answer was.
+    ;(showSheet as jest.Mock).mockClear()
+    expect(await askPushInContext('checkin', 'Rooftop Sundowner')).toBe(false)
+    expect(showSheet).not.toHaveBeenCalled()
+  })
+
+  it('asks even after an earlier soft Not now (at Going, a wave or a crew join), where the other moments do not', async () => {
+    ;(hasDeclinedPush as jest.Mock).mockResolvedValue(true)
+    expect(await askPushInContext('rsvp')).toBe(false)
+    expect(await askPushInContext('like')).toBe(false)
+    expect(showSheet).not.toHaveBeenCalled()
+    expect(await askPushInContext('checkin')).toBe(true)
+    // Its own Not now is a no again: Settings or the bell's row is the way back.
+    ;(sheet().actions.find((a) => a.label === 'Not now') as { then: () => void }).then()
+    expect(markPushDeclined).toHaveBeenCalledWith('me')
+  })
+
+  it('never once the phone has said no (or yes), and the moment is not spent on it', async () => {
+    mockPerm.mockResolvedValue({ status: 'denied', canAskAgain: false })
+    expect(await askPushInContext('checkin')).toBe(false)
+    expect(showSheet).not.toHaveBeenCalled()
+    expect(await AsyncStorage.getItem('blendn.pushAsk.checkin.me')).toBeNull()
+  })
+
+  it('never over another sheet: it waits for the next check-in instead', async () => {
+    ;(isSheetOpen as jest.Mock).mockReturnValue(true)
+    expect(await askPushInContext('checkin')).toBe(false)
+    expect(showSheet).not.toHaveBeenCalled()
+    expect(await AsyncStorage.getItem('blendn.pushAsk.checkin.me')).toBeNull()
+    ;(isSheetOpen as jest.Mock).mockReturnValue(false)
+    expect(await askPushInContext('checkin')).toBe(true)
+  })
+
+  it('a swipe-away is a Not now, on every ask (advisor pick 2026-11-29)', async () => {
+    await askPushInContext('rsvp')
+    sheet().onDismiss?.()
+    expect(markPushDeclined).toHaveBeenCalledWith('me')
   })
 })

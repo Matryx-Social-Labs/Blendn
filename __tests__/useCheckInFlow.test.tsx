@@ -20,7 +20,8 @@ import { apiClient } from '../lib/apiClient'
 import { askIntentRoute, intentAnswered, revealOffer, submitCheckIn, type CheckInOutcome } from '../lib/checkIn'
 import { checkInRefusal } from '../lib/checkInRefusal'
 import { H } from '../lib/haptics'
-import { useCheckInFlow, type UseCheckInFlowOptions } from '../lib/useCheckInFlow'
+import { askPushInContext } from '../lib/pushAsk'
+import { ASK_TITLE_WAIT_MS, useCheckInFlow, type UseCheckInFlowOptions } from '../lib/useCheckInFlow'
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
 jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('react-native-reanimated'), __esModule: true, useReducedMotion: () => false }))
@@ -29,7 +30,13 @@ jest.mock('../lib/logger', () => ({
   Logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn(), journey: jest.fn() },
 }))
 jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', name: 'Sam Rao', image: null } }) }))
-jest.mock('../lib/apiClient', () => ({ apiClient: { setMatchPreferences: jest.fn(async () => ({ success: true })) } }))
+jest.mock('../lib/apiClient', () => ({
+  apiClient: {
+    setMatchPreferences: jest.fn(async () => ({ success: true })),
+    getEvent: jest.fn(async () => ({ success: true, data: { title: 'Neon Nights at Toit' } })),
+  },
+}))
+jest.mock('../lib/pushAsk', () => ({ askPushInContext: jest.fn(async () => true) }))
 jest.mock('../lib/locationFix', () => ({ warmLocationFix: jest.fn(async () => {}), getCurrentLocation: jest.fn(async () => ({ latitude: 12.97, longitude: 77.59, accuracy: 8 })) }))
 jest.mock('../lib/roomVisibilityStorage', () => ({}))
 const mockShowToast = jest.fn()
@@ -514,5 +521,124 @@ describe('a reveal the server did not take', () => {
     expect(await done).toBe('checkedIn')
     expect(mockShowToast).toHaveBeenCalledTimes(1)
     expect(props.onEnterRoom).not.toHaveBeenCalled()
+  })
+})
+
+/*
+ * SCRUM-1200: the pilot's guests who never tapped Going were never asked for push, so the host's announcement missed them.
+ * The first fresh check-in asks (`lib/pushAsk`, 'checkin'), last: after the reveal offer, "Why are you here tonight?" and the
+ * toast that says a reveal failed, over the Room, never during or over any of them.
+ */
+describe('the push ask after a fresh check-in (SCRUM-1200)', () => {
+  const ask = askPushInContext as jest.Mock
+  const settle = () => act(async () => {})
+  beforeEach(() => {
+    ask.mockClear()
+    mockShowToast.mockClear()
+    ;(apiClient.setMatchPreferences as jest.Mock).mockReset().mockResolvedValue({ success: true })
+    offer.mockResolvedValue({ title: 'Show who you are?', message: 'm', confirm: 'Show me', cancel: 'Not now' })
+  })
+
+  it('asks once the Room is entered, its samples named for the event (the pilot case: no Going, no questions)', async () => {
+    const { done } = await checkIn(fresh())
+    await advance(699)
+    expect(ask).not.toHaveBeenCalled()
+    await advance(1)
+    await done
+    await settle()
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(ask).toHaveBeenCalledWith('checkin', 'Neon Nights at Toit')
+    expect(props.onEnterRoom.mock.invocationCallOrder[0]).toBeLessThan(ask.mock.invocationCallOrder[0])
+  })
+
+  it('an event that will not say its name still asks, naming none', async () => {
+    ;(apiClient.getEvent as jest.Mock).mockRejectedValueOnce(new Error('offline'))
+    const { done } = await checkIn(fresh())
+    await advance(700)
+    await done
+    await settle()
+    expect(ask).toHaveBeenCalledWith('checkin', undefined)
+  })
+
+  it('an event slow to say its name is not waited on: the ask comes within the wait, naming none', async () => {
+    ;(apiClient.getEvent as jest.Mock).mockReturnValueOnce(new Promise(() => {}))
+    const { done } = await checkIn(fresh())
+    await advance(700)
+    await done
+    await settle()
+    expect(ask).not.toHaveBeenCalled()
+    await advance(ASK_TITLE_WAIT_MS)
+    await settle()
+    expect(ask).toHaveBeenCalledWith('checkin', undefined)
+  })
+
+  it('not while the reveal offer or "Why are you here tonight?" is up: only once both are answered', async () => {
+    const { done } = await checkIn(fresh({ revealSuggestion: true, askIntent: true }))
+    await advance(ASK_AT)
+    await advance(DURATION.base)
+    const [, , buttons] = props.showTray.mock.calls[0]
+    await settle()
+    expect(ask).not.toHaveBeenCalled()
+    await act(async () => buttons!.find((b) => b.label === 'Not now')!.onPress())
+    await advance(1000)
+    expect(router.push).toHaveBeenCalled()
+    expect(ask).not.toHaveBeenCalled()
+    await act(async () => intentAnswered())
+    await done
+    await settle()
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it('not over the toast that says the reveal failed: it waits for the next check-in', async () => {
+    ;(apiClient.setMatchPreferences as jest.Mock).mockResolvedValue({ success: false })
+    const { done } = await checkIn(fresh({ revealSuggestion: true }))
+    await advance(ASK_AT)
+    await advance(DURATION.base)
+    const [, , buttons] = props.showTray.mock.calls[0]
+    await act(async () => buttons!.find((b) => b.label === 'Show me')!.onPress())
+    await done
+    await settle()
+    expect(mockShowToast).toHaveBeenCalledTimes(1)
+    expect(props.onEnterRoom).toHaveBeenCalledTimes(1)
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('a failed reveal saved Named on the question: no toast, so the ask comes', async () => {
+    ;(apiClient.setMatchPreferences as jest.Mock).mockResolvedValue({ success: false })
+    const { done } = await checkIn(fresh({ revealSuggestion: true, askIntent: true }))
+    await advance(ASK_AT)
+    await advance(DURATION.base)
+    const [, , buttons] = props.showTray.mock.calls[0]
+    await act(async () => buttons!.find((b) => b.label === 'Show me')!.onPress())
+    await advance(1000)
+    await act(async () => intentAnswered('revealed'))
+    await done
+    await settle()
+    expect(mockShowToast).not.toHaveBeenCalled()
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it('not when they went elsewhere from the question (a link), nor on "you were already in", nor on a refusal', async () => {
+    const { done } = await checkIn(fresh({ askIntent: true }))
+    await fireEvent.press(screen.getByTestId('pour-skip', HIDDEN))
+    await advance(DURATION.base)
+    await act(async () => intentAnswered('abandoned'))
+    await done
+    await settle()
+    expect(ask).not.toHaveBeenCalled()
+
+    const already = {
+      kind: 'refused',
+      refusal: { title: 'Already checked in', message: 'You’re already in.', offerDirections: false },
+      errorCode: 'ALREADY_CHECKED_IN',
+      alreadyCheckedIn: true,
+    } as CheckInOutcome
+    await (await checkIn(already)).done
+    await settle()
+    expect(ask).not.toHaveBeenCalled()
+
+    await (await checkIn({ kind: 'refused', refusal: checkInRefusal('OUT_OF_RANGE', 'Too far'), errorCode: 'OUT_OF_RANGE', alreadyCheckedIn: false } as CheckInOutcome)).done
+    await settle()
+    expect(ask).not.toHaveBeenCalled()
   })
 })

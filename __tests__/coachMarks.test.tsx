@@ -11,6 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import React from 'react'
 import { act, renderHook } from '@testing-library/react-native'
+import { AppState } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -26,6 +27,7 @@ jest.mock('../lib/logger', () => ({ Logger: { debug: jest.fn(), info: jest.fn(),
 
 /* eslint-disable import/first */
 import { COACH_SEEN_DWELL_MS, markCoachUsed, useCoachMark, type CoachMarkId } from '../lib/coachMarks'
+import { closeSheet, showSheet } from '../lib/sheet'
 /* eslint-enable import/first */
 
 const PULSE: CoachMarkId = 'events_preview_hint'
@@ -55,6 +57,73 @@ beforeEach(async () => {
   await AsyncStorage.clear()
 })
 afterEach(() => jest.useRealTimers())
+
+/*
+ * SCRUM-1200: the push ask at the first check-in is a sheet over the Room, and its "Turn on notifications" brings the phone's
+ * own dialog. The Room's mark (room_reveal) would otherwise come up under either and be counted as seen unseen.
+ */
+describe('never under a sheet or the phone’s own dialog (SCRUM-1200)', () => {
+  // A plain value on the mock, not a getter: set it as the native module would.
+  const appState = AppState as { currentState: string }
+  let onAppState: (() => void) | null = null
+  beforeEach(() => {
+    appState.currentState = 'active'
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      onAppState = listener as () => void
+      return { remove: () => (onAppState = null) } as never
+    })
+  })
+  afterEach(() => {
+    closeSheet()
+    appState.currentState = 'active'
+  })
+  const setAppState = (next: string) =>
+    act(async () => {
+      appState.currentState = next
+      onAppState?.()
+    })
+
+  it('waits while an app-wide sheet is up, then shows; it is not spent under it', async () => {
+    const userId = signIn()
+    showSheet({ kind: 'actions', title: 'Want to hear from the host tonight?', actions: [] } as never)
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await act(async () => closeSheet())
+    expect(hook.result.current.visible).toBe(true)
+  })
+
+  it('a mark already showing hides when the sheet rises over it (the push ask over the Room), and is back after', async () => {
+    const userId = signIn()
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(true)
+    await act(async () => showSheet({ kind: 'actions', title: 'Want to hear from the host tonight?', actions: [] } as never))
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await act(async () => closeSheet())
+    expect(hook.result.current.visible).toBe(true)
+  })
+
+  it('not while the app is in the background', async () => {
+    signIn()
+    appState.currentState = 'background'
+    expect((await mount(OTHER)).result.current.visible).toBe(false)
+  })
+
+  it('hides under the phone’s own dialog (the app goes inactive), is not spent there, and is back once it is answered', async () => {
+    const userId = signIn()
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(true)
+    await setAppState('inactive')
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await setAppState('active')
+    expect(hook.result.current.visible).toBe(true)
+  })
+})
 
 describe('useCoachMark', () => {
   it('waits for ready, appears once, and is written as seen once it has stayed for the dwell', async () => {
@@ -209,3 +278,4 @@ describe('useCoachMark', () => {
     read.mockRestore()
   })
 })
+
