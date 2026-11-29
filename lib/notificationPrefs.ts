@@ -11,8 +11,8 @@ import type { IconName } from '../components/ui/Icon'
  * (`/me/offers`) and always shown. A DM, a room reply, an event's change and a report's outcome have no switch here by
  * design.
  *
- * A switch stops the push only: the bell still fills (the row is written regardless). Except Waves, whose bell row
- * goes too (the server writes none).
+ * A switch stops the push only: the bell still fills (the row is written regardless). Except Waves: switched off, the
+ * server writes no `wave` bell row either.
  */
 export const PREF_ROWS = [
   // Wave replaced Like and match (SCRUM-1042): the row says "Waves"; the server's key and the Android channel id stay `matches`.

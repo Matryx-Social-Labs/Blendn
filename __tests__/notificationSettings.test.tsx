@@ -114,6 +114,15 @@ describe('Waves (00p-2, SCRUM-1533)', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: WAVES }).props.accessibilityState.checked).toBe(false))
   })
 
+  it('puts Waves back, with a toast naming it, when its save fails', async () => {
+    kinds = { success: true, data: four }
+    serve({ success: false })
+    await render(<Screen />)
+    fireEvent.press(await screen.findByRole('switch', { name: WAVES }))
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Couldn’t save “Waves”. Try again.', 'error', { haptic: 'error' }))
+    expect(screen.getByRole('switch', { name: WAVES }).props.accessibilityState.checked).toBe(true)
+  })
+
   it('an older server without `waves`: the three switches as before, no Waves row, and no word about it in the foot', async () => {
     kinds = { success: true, data: { matches: true, crew: true, night: true } }
     await render(<Screen />)

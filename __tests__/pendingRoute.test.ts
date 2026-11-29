@@ -108,6 +108,24 @@ describe('pendingEventId', () => {
   })
 })
 
+// 00p-2: the tap itself, not just the target. Negative control: before this, the wave pushed `/chat/[id]`.
+describe('a wave push tapped', () => {
+  const wave = { type: 'group_message', kind: 'wave', chatGroupId: 'g1', eventId: 'e1', notificationId: 'n1' }
+
+  it('opens the Room on People once the app is ready', async () => {
+    setRouteReady(true)
+    navigateFromNotificationData(wave)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(mockPush).toHaveBeenCalledWith('/room')
+  })
+
+  it('on a cold start, waits and then opens the Room', () => {
+    navigateFromNotificationData(wave)
+    expect(mockPush).not.toHaveBeenCalled()
+    expect(takePendingRoute()).toBe('/room')
+  })
+})
+
 describe('a notification tapped while signed out', () => {
   it('waits for sign-in instead of navigating', () => {
     navigateFromNotificationData({ type: 'private_message', conversationId: 'c1' })
