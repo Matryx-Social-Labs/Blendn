@@ -4,8 +4,8 @@ import { Linking } from 'react-native'
 import { useToast } from '../components/Toast'
 import { apiClient } from './apiClient'
 import { Logger } from './logger'
-import { initializePushNotifications, removePushTokenFromProfile } from './notifications'
-import { clearPushDeclined } from './pushDecline'
+import { turnOnPush } from './crewPushAsk'
+import { removePushTokenFromProfile } from './notifications'
 import { useOsPush } from './pushStatus'
 import { PUSH_BLOCKED_SHEET } from './settingsSheets'
 import { showSheet } from './sheet'
@@ -108,8 +108,7 @@ export function usePushPreference() {
         if (!result.success) throw new Error(result.error || 'Failed to save setting')
         if (next) {
           // Turning it on answers a decline or the deferral onboarding sets (lib/pushDecline.ts). It may ask the phone for the first time; read its answer back either way.
-          void clearPushDeclined(userId)
-            .then(() => initializePushNotifications())
+          void turnOnPush(userId)
             .catch(() => {})
             .finally(() => void refreshOs())
         } else {

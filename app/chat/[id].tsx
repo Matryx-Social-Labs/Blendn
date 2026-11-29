@@ -1,10 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import React, { useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import { BrokenLink } from '../../components/chat/BrokenLink'
 import { RoomChat } from '../../components/chat/RoomChat'
-import { openRoomChat, tabsPath } from '../../lib/blendnOverlay'
+import { backToTabs, openRoomChat } from '../../lib/blendnOverlay'
 import { COLOR } from '../../lib/design/tokens'
 import { idParam } from '../../lib/routeParams'
 import { chatOpensInRoom, mayBeLiveRoom, resolveChatOpensInRoom } from '../../lib/roomTab'
@@ -43,10 +43,8 @@ export default function GroupChat() {
     if (!inRoom) return
     openRoomChat(returnTo)
     // The overlay is hosted by the tabs, under the root stack: back to them, on the tab you were on (Banter stays
-    // Banter; a dismiss-all would reach `index`, whose redirect is the Pulse), or it opens behind this route. A
-    // cold-start link has nothing under it: the tabs replace it.
-    if (router.canDismiss()) router.dismissTo(tabsPath())
-    else router.replace(tabsPath())
+    // Banter; a dismiss-all would reach `index`, whose redirect is the Pulse), or it opens behind this route.
+    backToTabs()
   }, [inRoom, returnTo])
   if (!id) return <BrokenLink />
   if (inRoom !== false) return <View style={{ flex: 1, backgroundColor: COLOR.ink }} />

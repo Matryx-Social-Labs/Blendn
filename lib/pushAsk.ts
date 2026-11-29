@@ -2,10 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createElement } from 'react'
 
 import { TokenStorage } from './apiClient'
-import { mayAskForPush } from './crewPushAsk'
+import { mayAskForPush, turnOnPush } from './crewPushAsk'
 import { Logger } from './logger'
-import { initializePushNotifications } from './notifications'
-import { clearPushDeclined, hasDeclinedPush, markPushDeclined } from './pushDecline'
+import { hasDeclinedPush, markPushDeclined } from './pushDecline'
 import { isSheetOpen, showSheet } from './sheet'
 import { LockScreenPreview, type SampleNotification } from '../components/ds/LockScreenPreview'
 import type { Hue } from '../components/ds/shared'
@@ -107,7 +106,7 @@ export async function askPushInContext(moment: AskMoment, eventTitle?: string): 
         {
           label: 'Turn on notifications',
           variant: 'primary',
-          then: () => void clearPushDeclined(user.id).then(() => initializePushNotifications()).catch(() => {}),
+          then: () => void turnOnPush(user.id).catch(() => {}),
         },
         // Not now is a no too: the next moment does not ask again.
         { label: 'Not now', variant: 'tertiary', then: () => void markPushDeclined(user.id) },

@@ -594,6 +594,48 @@ describe('an event’s room that needs a check-in (D-064)', () => {
     expect(within(screen.getByTestId('room-check-in')).getByRole('button', { name: 'Back' })).toBeTruthy()
   })
 
+  /*
+   * SCRUM-1560 (serving 00p-2b): a room opened by its link knows no event, so the refusal names it (a top-level
+   * `eventId`) and See the event goes there. Negative control: RoomChat not reading `result.eventId` leaves Back only.
+   * The test above (no `eventId`: a server older than 00p-2b) is today's behaviour, and stays.
+   */
+  it('a bare link whose refusal names the event: See the event opens that event', async () => {
+    api.getChatGroups.mockResolvedValue({ success: true, data: { groups: [] } } as never)
+    api.getChatMessages.mockResolvedValue({ ...needsCheckIn, eventId: 'e7' } as never)
+    await open()
+    expect(screen.getByText(LINE)).toBeTruthy()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See the event' })))
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e7' } })
+  })
+
+  it('the hold’s case, a rejoin refused with the event named: See the event opens it', async () => {
+    api.getChatGroups.mockResolvedValue({ success: true, data: { groups: [] } } as never)
+    api.getChatMessages.mockResolvedValue({ success: false, errorCode: 'LEFT_ROOM', error: 'You left this chat' } as never)
+    api.rejoinChatGroup.mockResolvedValue({ ...needsCheckIn, eventId: 'e7' } as never)
+    await open()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Rejoin' })))
+    await flush()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See the event' })))
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e7' } })
+  })
+
+  it('a send refused with the event named: See the event opens it', async () => {
+    api.getChatGroups.mockResolvedValue({ success: true, data: { groups: [] } } as never)
+    api.sendChatMessage.mockResolvedValue({ ...needsCheckIn, eventId: 'e7' } as never)
+    await open()
+    await send('hello')
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See the event' })))
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e7' } })
+  })
+
+  it('a refusal’s eventId that is not an id is not followed: Back, as before', async () => {
+    api.getChatGroups.mockResolvedValue({ success: true, data: { groups: [] } } as never)
+    api.getChatMessages.mockResolvedValue({ ...needsCheckIn, eventId: '../settings' } as never)
+    await open()
+    expect(screen.queryByRole('button', { name: 'See the event' })).toBeNull()
+    expect(within(screen.getByTestId('room-check-in')).getByRole('button', { name: 'Back' })).toBeTruthy()
+  })
+
   it('opens as soon as you check in, with no restart', async () => {
     api.getChatMessages.mockResolvedValueOnce(needsCheckIn as never).mockResolvedValue(page([theirs]) as never)
     await open()

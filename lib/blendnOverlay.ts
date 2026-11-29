@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useSyncExternalStore } from 'react'
 
 import type { RoomTab } from './roomTab'
@@ -100,6 +101,17 @@ export function setCurrentTab(name: string): void {
   currentTab = name
 }
 export const tabsPath = (): string => `/(tabs)/${currentTab}`
+
+/**
+ * What a route that opens the overlay does next (`/room`, `chat/[id]`): back to the tabs, on the tab you were on, or the
+ * Room opens behind whatever is pushed (SCRUM-1564: a wave's row opened it under Notifications). A cold link has nothing
+ * under it: the tabs replace it. `canGoBack` asks the navigator; `canDismiss` reads the router's copy of its state, which
+ * a route's first effect runs ahead of, so a route pushed straight over the tabs replaced itself with a second tabs screen.
+ */
+export function backToTabs(): void {
+  if (router.canGoBack()) router.dismissTo(tabsPath())
+  else router.replace(tabsPath())
+}
 
 /**
  * The live room's chat id, set by the Room once it knows it: `chat/[id]` for this id opens the Chat tab. It outlives the

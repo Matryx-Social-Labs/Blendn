@@ -196,6 +196,16 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
   /* An event's room that needs a check-in at the event (D-064): refused with CHECK_IN_REQUIRED, open once you check in. */
   const [checkInRequired, setCheckInRequired] = useState(false)
   /*
+   * The event that refusal names (serving 00p-2b, SCRUM-1560): a room opened by its link knows no event, and See the event
+   * needs one. A server older than 00p-2b names none: Back, as before.
+   */
+  const [refusedEventId, setRefusedEventId] = useState<string | null>(null)
+  const needsCheckIn = (refusal: { eventId?: string }) => {
+    setCheckInRequired(true)
+    const named = idParam(refusal.eventId)
+    if (named) setRefusedEventId(named)
+  }
+  /*
    * An event's room before it opens, to someone entitled (RSVP'd or saved): the server's `opensAt` on its NOT_OPEN_YET
    * refusal (D-7). The opener may hand it over (the Room's chat button) so the countdown is there from the first frame;
    * the server's answer below is what holds it. Never an error, and never shown to someone the server only refused.
@@ -296,7 +306,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     wasClosed.current = !!countingDown
   }, [countingDown])
   /** The event this room is, to ask its own door (`GET /events/:id/chat`), which knows when it opens. */
-  const roomEventId = eventRoom ? (roomInfo.eventId ?? idParam(params.eventId)) : null
+  const roomEventId = eventRoom ? (roomInfo.eventId ?? idParam(params.eventId) ?? refusedEventId) : null
   /*
    * A room muted for you or closed opens read-only (ROOM-05): an event's room asks its own door, which says so by
    * `write.reason`; before, the lock was learnt from a send it refused. There is no organizer lock (SCRUM-893).
@@ -405,7 +415,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
         const refused = result.success ? null : roomRefusalState(result.errorCode, result.reasonCode)
         if (refused) {
           // Whatever the read says now replaces a check-in the server asked for before (a stale one would outrank it).
-          setCheckInRequired(refused === 'check_in')
+          if (refused === 'check_in') needsCheckIn(result)
+          else setCheckInRequired(false)
           if (refused === 'left') markRoomLeft(roomId)
           else if (refused === 'out') setOutOfRoom(true)
           else if (refused === 'not_live') setNotLive(true)
@@ -622,7 +633,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
       const sendRefused = result.success ? null : roomRefusalState(result.errorCode, result.reasonCode)
       if (sendRefused === 'left') markRoomLeft(roomId)
       else if (sendRefused === 'not_live') setNotLive(true)
-      else if (sendRefused === 'check_in') setCheckInRequired(true)
+      else if (sendRefused === 'check_in') needsCheckIn(result)
       const outcome = sendOutcome(result)
       if (outcome.kind === 'failed') {
         // H.error once, on the answer; the bubble stays, marked.
@@ -717,7 +728,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     const reactRefused = roomRefusalState(result.errorCode, result.reasonCode)
     if (reactRefused === 'left') markRoomLeft(roomId)
     else if (reactRefused === 'not_live') setNotLive(true)
-    else if (reactRefused === 'check_in') setCheckInRequired(true)
+    else if (reactRefused === 'check_in') needsCheckIn(result)
     else if (lockFor(result.errorCode, undefined, result.reasonCode)) composer.apply(result.errorCode, undefined, result.error, result.reasonCode, result.mutedBy)
     // A mute is the composer's to say, by `mutedBy`: the server's sentence on an older server blamed the host for a staff mute.
     // Needing a check-in is the room's own state, which replaces the feed: no toast on top of it.
@@ -733,7 +744,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     if (!result.success) {
       const closed = roomKind ? roomClosedLine(roomKind, result.errorCode) : null
       if (closed) return setClosedLine(closed)
-      if (roomRefusalState(result.errorCode, result.reasonCode) === 'check_in') return setCheckInRequired(true)
+      if (roomRefusalState(result.errorCode, result.reasonCode) === 'check_in') return needsCheckIn(result)
       showToast(result.errorCode === 'NOT_FOUND' ? 'Check in at the event to join its room.' : userMessage(result, "Couldn’t rejoin this room. Try again."), 'error', { haptic: 'error' })
       return
     }
@@ -782,7 +793,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     // Not entitled (or an older server): no countdown, whatever a link's `opensAt` said (review LOW).
     setNotOpen(null)
     // The door needs a check-in (D-064): the line, which outranks "not in this room", rather than a Rejoin it refuses.
-    if (door && !door.success && roomRefusalState(door.errorCode, door.reasonCode) === 'check_in') setCheckInRequired(true)
+    if (door && !door.success && roomRefusalState(door.errorCode, door.reasonCode) === 'check_in') needsCheckIn(door)
     return 'out'
   }
   // Once per open, as soon as the event is known (the row may land after the refusal): a door that joins you is read

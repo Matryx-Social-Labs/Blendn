@@ -68,15 +68,15 @@ describe('wiring', () => {
     expect(layout).toMatch(/mayPromptAtStartUp\(userId\)\s*\.then\(\(prompt\) => initializePushNotifications\(\{ prompt \}\)\)/)
   })
 
+  // Every yes is `turnOnPush` (lib/crewPushAsk.ts), which clears the decline and asks the phone (its own test, turnOnPush.test.ts).
   it('"Not now" on the in-context sheet records the decline; its yes clears it', () => {
     const ask = read('lib/pushAsk.ts')
     expect(ask).toContain("then: () => void markPushDeclined(user.id)")
-    expect(ask).toMatch(/void clearPushDeclined\(user\.id\)\.then\(\(\) => initializePushNotifications\(\)\)/)
+    expect(ask).toContain('then: () => void turnOnPush(user.id).catch(() => {})')
+    expect(read('lib/crewPushAsk.ts')).toMatch(/export async function turnOnPush\(userId: string\): Promise<void> \{\n  await clearPushDeclined\(userId\)/)
   })
 
   it('turning notifications on in Settings clears it and asks', () => {
-    expect(read('lib/usePushPreference.ts')).toMatch(
-      /void clearPushDeclined\(userId\)\s*\.then\(\(\) => initializePushNotifications\(\)\)\s*\.catch\(\(\) => \{\}\)/
-    )
+    expect(read('lib/usePushPreference.ts')).toMatch(/void turnOnPush\(userId\)\s*\.catch\(\(\) => \{\}\)/)
   })
 })
