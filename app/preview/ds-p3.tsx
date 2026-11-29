@@ -387,7 +387,7 @@ function Notices() {
         <SystemLine text="Nebula opened the room" />
       </Cell>
       <Cell label="info · with an action" testID="ds-systemnotice-info">
-        <SystemNotice icon="shield" text="This room is anonymous. Be kind, keep it safe — people here are real." action={{ label: 'Community guidelines', onPress: noop }} />
+        <SystemNotice icon="shield" text="Everyone here goes by a nickname. Be kind, keep it safe — people here are real." action={{ label: 'Community guidelines', onPress: noop }} />
       </Cell>
       <Cell label="warn" testID="ds-systemnotice-warn">
         <SystemNotice kind="warn" icon="triangle-alert" text="A message here was taken down. It didn’t meet the community guidelines." />

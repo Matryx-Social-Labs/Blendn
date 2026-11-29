@@ -190,12 +190,12 @@ export function LobbyCompose({
           <ComposePhoto onChange={onAttach} disabled={posting} />
         </View>
         {pseudonym ? (
-          <View style={styles.as} accessible accessibilityLabel={`Posting as ${pseudonym}, anonymous in this event`} testID="board-posting-as">
+          <View style={styles.as} accessible accessibilityLabel={`Posting as ${pseudonym}, your nickname in this event`} testID="board-posting-as">
             <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.secondary]}>Posting as</RNText>
             <Avatar kind="creature" pseudonym={pseudonym} size={MARK} />
             <View style={styles.asWords}>
               <RNText numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[500]), styles.ink]} testID="board-posting-name">{pseudonym}</RNText>
-              <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.secondary]}>Anonymous in this event</RNText>
+              <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.secondary]}>Your nickname in this event</RNText>
             </View>
           </View>
         ) : null}

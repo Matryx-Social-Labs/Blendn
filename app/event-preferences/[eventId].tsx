@@ -319,7 +319,7 @@ function EventPreferencesContent() {
       <View testID="prefs-reveal" style={[styles.pair, stacked && styles.stacked]} accessibilityRole="radiogroup">
         <RadioCard
           layout="lead"
-          title="Anonymous"
+          title="Nickname"
           detail={pseudonym ?? NO_PSEUDONYM_YET}
           hint="That’s all people here see, plus what you have in common."
           // The room's own face for you (lib/roomState.ts): your pseudonym's creature, or the room's stand-in before it has one.

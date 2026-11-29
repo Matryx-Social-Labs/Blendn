@@ -110,7 +110,7 @@ export default function PreferencesScreen() {
           setAnonymous(!anonymous)
         }}
         accessibilityRole="switch"
-        accessibilityLabel="Stay anonymous at events"
+        accessibilityLabel="Use a nickname at events"
         accessibilityHint={ANONYMITY_HELP}
         accessibilityState={{ checked: anonymous }}
         pressedScale={Platform.OS === 'android' ? 1 : PRESS.scale}
@@ -118,7 +118,7 @@ export default function PreferencesScreen() {
         style={styles.anonymity}
       >
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('bodyStrong', bold), styles.anonymityText]}>
-          Stay anonymous at events
+          Use a nickname at events
         </Text>
         <Toggle value={anonymous} />
       </ScalePress>

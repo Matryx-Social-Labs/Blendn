@@ -32,7 +32,7 @@ describe('revealView: Swap names (identity model, task 17 a, advisor pick A)', (
    * tapped (a one-sided tap never makes it true); `revealRequested` = they tapped and you have not.
    */
   it('neither tapped: Swap names', () => {
-    expect(revealView(state())).toEqual({ bar: 'none', line: { seen: false, text: 'Both anonymous' } })
+    expect(revealView(state())).toEqual({ bar: 'none', line: { seen: false, text: 'Nicknames only' } })
   })
 
   it('you tapped: waiting, with Cancel; nothing shows yet', () => {

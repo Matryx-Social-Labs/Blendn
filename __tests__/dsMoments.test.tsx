@@ -94,7 +94,7 @@ describe('<MomentMatch> · You both waved (Wave M-A, SCRUM-1042)', () => {
     await render(el)
     expect(screen.getByText('You both waved')).toBeTruthy()
     expect(screen.queryByText(/mutual|matched/)).toBeNull()
-    expect(screen.getByText('You and Velvet Heron · anonymous chat open')).toBeTruthy()
+    expect(screen.getByText('You and Velvet Heron can talk one to one')).toBeTruthy()
     expect(screen.getByText('START WITH TONIGHT’S QUESTION')).toBeTruthy()
     expect(screen.getByText('What are you hoping to find tonight?')).toBeTruthy()
     expect(screen.getByText('Velvet Heron: “Someone to split a cab back to Koramangala”').props.numberOfLines).toBe(3)
@@ -124,7 +124,7 @@ describe('<MomentMatch> · You both waved (Wave M-A, SCRUM-1042)', () => {
     await render(match().el)
     expect(announce).toHaveBeenCalledTimes(1)
     expect(announce).toHaveBeenCalledWith(
-      'You both waved. You and Velvet Heron, anonymous chat open. Start with tonight’s question: What are you hoping to find tonight? Velvet Heron said: Someone to split a cab back to Koramangala',
+      'You both waved. You and Velvet Heron can talk one to one. Start with tonight’s question: What are you hoping to find tonight? Velvet Heron said: Someone to split a cab back to Koramangala',
       { queue: true }
     )
   })

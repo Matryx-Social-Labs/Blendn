@@ -123,9 +123,9 @@ it('anonymous: the centred hero says Anonymous (no age, D-030), then the lens bl
   handRoomPerson('rh_bison', card())
   await open(ANON)
   expect(screen.getByTestId('profile-lens-hero')).toBeTruthy()
-  expect(screen.getByText('Anonymous')).toBeTruthy()
+  expect(screen.getByText('Nickname only')).toBeTruthy()
   const t = tree()
-  const seq = ['Gentle Bison', 'Anonymous', 'Product design', 'Here to hire', 'What are you working on?', 'A map of every quiet café in Toronto', 'In common', 'Cycling', 'Wave', 'Message']
+  const seq = ['Gentle Bison', 'Nickname only', 'Product design', 'Here to hire', 'What are you working on?', 'A map of every quiet café in Toronto', 'In common', 'Cycling', 'Wave', 'Message']
   const idx = seq.map((x) => t.indexOf(x))
   expect(idx.every((i) => i >= 0)).toBe(true)
   expect([...idx].sort((a, b) => a - b)).toEqual(idx)
@@ -334,7 +334,7 @@ describe('state 1 A (SCRUM-1042): a venue night, anonymous, nothing in common', 
     handRoomPerson('rh_bison', venueCard())
     await open(VENUE, { pseudonym: 'Fierce Owl', roomSeed: 'e1:rh_bison' }, 'Fierce Owl')
     const t = tree()
-    const seq = ['Fierce Owl', 'Anonymous', 'At Counter Kitchen', 'Here 40 min', 'Nothing on your profiles in common yet.', 'Start with tonight instead.', 'First time here?', 'What’s good here?', 'Who are you here with?', 'An opener goes into Message.', 'profile-wave']
+    const seq = ['Fierce Owl', 'Nickname only', 'At Counter Kitchen', 'Here 40 min', 'Nothing on your profiles in common yet.', 'Start with tonight instead.', 'First time here?', 'What’s good here?', 'Who are you here with?', 'An opener goes into Message.', 'profile-wave']
     const idx = seq.map((x) => t.indexOf(x))
     expect(seq.filter((_, i) => idx[i] < 0)).toEqual([])
     expect([...idx].sort((a, b) => a - b)).toEqual(idx)

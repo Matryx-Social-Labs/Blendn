@@ -33,7 +33,7 @@ it('is a radius 24 panel on the sheet tier', async () => {
 it('neither tapped: both sides anonymous, then Swap names (lit) and what a swap shows; no Ask them, no Cancel', async () => {
   const onSwap = jest.fn()
   await draw({ onSwap })
-  expect(screen.getByLabelText('You, Night Cat, anonymous. Cosmic Panda, anonymous.')).toBeTruthy()
+  expect(screen.getByLabelText('You, Night Cat, nickname only. Cosmic Panda, nickname only.')).toBeTruthy()
   const swap = screen.getByRole('button', { name: 'Swap names' })
   expect(isLitControl(swap)).toBe(true)
   expect(screen.getByText(SWAP_NOTE)).toBeTruthy()
@@ -46,7 +46,7 @@ it('neither tapped: both sides anonymous, then Swap names (lit) and what a swap 
 it('you tapped: your side says so, still your pseudonym; waiting, and Cancel (quiet) is the one action', async () => {
   const onCancel = jest.fn()
   await draw({ state: 'mine', onCancel })
-  expect(screen.getByLabelText('You, Night Cat, tapped. Cosmic Panda, anonymous.')).toBeTruthy()
+  expect(screen.getByLabelText('You, Night Cat, tapped. Cosmic Panda, nickname only.')).toBeTruthy()
   expect(screen.getByText('Waiting for them to swap too')).toBeTruthy()
   // A screen reader hears what is cancelled, not a bare "Cancel".
   const cancel = screen.getByRole('button', { name: 'Cancel your swap' })
@@ -60,7 +60,7 @@ it('you tapped: your side says so, still your pseudonym; waiting, and Cancel (qu
 
 it('they tapped: their side and a line say so, and Swap names is the one action', async () => {
   await draw({ state: 'theirs' })
-  expect(screen.getByLabelText('You, Night Cat, anonymous. Cosmic Panda, wants to swap.')).toBeTruthy()
+  expect(screen.getByLabelText('You, Night Cat, nickname only. Cosmic Panda, wants to swap.')).toBeTruthy()
   expect(screen.getByText('Cosmic Panda wants to swap names')).toBeTruthy()
   expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Swap names'])
   expect(screen.getByText(SWAP_NOTE)).toBeTruthy()
@@ -79,7 +79,7 @@ it('Increase Contrast: the 50% hairline, the eye line in white', async () => {
   await draw()
   await act(async () => {})
   expect(flat('r-contrast')).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast })
-  expect(StyleSheet.flatten(screen.getAllByText('anonymous', { includeHiddenElements: true })[0].props.style).color).toBe(COLOR.textPrimary)
+  expect(StyleSheet.flatten(screen.getAllByText('nickname', { includeHiddenElements: true })[0].props.style).color).toBe(COLOR.textPrimary)
 })
 
 describe('both: the one thing left once you can see each other is to add them (SCRUM-750)', () => {
@@ -124,16 +124,16 @@ describe('both: the one thing left once you can see each other is to add them (S
 describe('rc7 D8', () => {
   it('the eye line shrinks to one line with an ellipsis rather than run past the card at 1.3× / 360', async () => {
     await draw()
-    const eye = screen.getAllByText('anonymous', { includeHiddenElements: true })[0]
+    const eye = screen.getAllByText('nickname', { includeHiddenElements: true })[0]
     expect(eye.props.numberOfLines).toBe(1)
     expect(StyleSheet.flatten(eye.props.style)).toMatchObject({ flexShrink: 1 })
   })
 
-  it('your side with no pseudonym reads "You", never "You · anonymous" over an eye that says anonymous', async () => {
+  it('your side with no pseudonym reads "You", never "You · nickname" over an eye that says nickname', async () => {
     await draw({ you: { face: { kind: 'creature', pseudonym: 'You' }, name: 'You' } })
     expect(screen.getByText('You', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.queryByText(/You · /, { includeHiddenElements: true })).toBeNull()
-    expect(screen.getByLabelText('You, anonymous. Cosmic Panda, anonymous.')).toBeTruthy()
+    expect(screen.getByLabelText('You, nickname only. Cosmic Panda, nickname only.')).toBeTruthy()
   })
 })
 

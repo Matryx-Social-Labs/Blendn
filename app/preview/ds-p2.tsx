@@ -483,7 +483,7 @@ function DoorCodes() {
 const PRIYA: PersonCardPerson = {
   face: photo(PHOTO_2),
   name: 'Priya',
-  meta: 'Anonymous',
+  meta: 'Nickname only',
   context: 'In the room at Rooftop Sundowner: House & Disco',
   lead: [
     { icon: 'users', label: 'Here for friends', lit: true },
@@ -635,7 +635,7 @@ function TimeRings() {
           <Avatar kind="photo" uri={PHOTO} name="Asha" size={72} />
         </TimeRing>
       </Cell>
-      <Cell label="anonymous · the creature" testID="ds-timering-anon" style={styles.centre}>
+      <Cell label="nickname · the creature" testID="ds-timering-anon" style={styles.centre}>
         <TimeRing text="In the room · 4m">
           <Avatar kind="creature" pseudonym="Night Cat" size={72} />
         </TimeRing>

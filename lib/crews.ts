@@ -87,7 +87,7 @@ export type CrewReportReason = 'spam' | 'offensive' | 'contact_details' | 'imper
  */
 export const CONSENT_LINE =
   'Anyone in this crew can reveal the crew — your name and photos — to people you match with.'
-export const KEEP_ANONYMOUS_LABEL = 'Keep me anonymous even when my crew reveals'
+export const KEEP_ANONYMOUS_LABEL = 'Keep my nickname even when my crew reveals'
 
 export const BLEND_CLOSED_LINE = 'This Mix has closed'
 export const CREW_GONE_LINE = 'This crew isn’t here any more'

@@ -92,7 +92,7 @@ export function ComposePhoto({ onChange, disabled = false }: { onChange: (next: 
           <View style={styles.warnHead}>
             <Icon name="eye-off" size={WARN_GLYPH} color={VIOLET.glyph} />
             <RNText accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[700]), styles.ink]}>
-              You’re anonymous here
+              You go by a nickname here
             </RNText>
           </View>
           <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), { color: WARN_INK }]}>

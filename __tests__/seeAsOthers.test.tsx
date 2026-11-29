@@ -79,10 +79,11 @@ describe('mePreviewFrom', () => {
 })
 
 describe('the sheet', () => {
-  it('opens on Anonymous: the pseudonym, "Anonymous" with no age (D-030), and shows nothing of you', async () => {
+  it('opens on Nickname: the pseudonym, "Nickname only" with no age (D-030), and shows nothing of you', async () => {
     await open()
     expect(screen.getByText('Velvet Otter')).toBeTruthy()
-    expect(screen.getByTestId('see-as-card-meta', { includeHiddenElements: true }).props.children).toBe('Anonymous')
+    expect(screen.getByTestId('see-as-card-meta', { includeHiddenElements: true }).props.children).toBe('Nickname only')
+    expect(screen.getByRole('tab', { name: 'Nickname' })).toBeTruthy()
     expect(screen.queryByText(/Marc-André|karaoke|Karaoke|designer/)).toBeNull()
     // A room no longer sees your age or city before you show who you are (D-030), so the preview never says it does.
     expect(screen.queryByText(/27|your city|your age|Toronto/)).toBeNull()

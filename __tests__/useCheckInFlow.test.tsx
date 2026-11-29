@@ -489,7 +489,7 @@ describe('a reveal the server did not take', () => {
     expect(props.onEnterRoom).toHaveBeenCalledTimes(1)
   })
 
-  it('with the intent question to come: not under its full-screen modal; the question says Anonymous, and the toast waits for the room', async () => {
+  it('with the intent question to come: not under its full-screen modal; the question says Nickname, and the toast waits for the room', async () => {
     put.mockResolvedValue({ success: false })
     const { done } = await sayYes({ askIntent: true })
     await advance(1000)

@@ -121,7 +121,7 @@ describe('<Banner>', () => {
 
 describe('<VisibilityBanner>', () => {
   it.each([
-    ['named', 'You’re in this room as Sam, with your photo. People here can see you.', 'Go anonymous'],
+    ['named', 'You’re in this room as Sam, with your photo. People here can see you.', 'Use my nickname'],
     ['anon', 'You’re in this room as Sam. Nobody here sees your name or photo.', 'Show who you are'],
     ['hidden', 'You’re not listed here. Show online status is off.', 'Turn it on'],
     ['blocked', 'You’re in this room as Sam. Add a photo to your profile first; that’s what other people would see.', 'Add a photo'],

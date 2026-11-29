@@ -39,6 +39,7 @@ describe('<RevealSheet>', () => {
     await render(<RevealSheet visible onClose={jest.fn()} crew="Nebula" audience={7} onReveal={jest.fn()} />)
     expect(screen.getByRole('header', { name: 'Reveal Nebula to this Mix?' })).toBeTruthy()
     expect(screen.getByText(/shown by first name and one photo to the 7 people in this Mix — and nobody else/)).toBeTruthy()
+    expect(screen.getByText(/^Everyone from Nebula in this Mix who hasn’t chosen to keep their nickname will be shown/)).toBeTruthy()
     expect(screen.getByText('You can’t undo a reveal.')).toBeTruthy()
   })
 

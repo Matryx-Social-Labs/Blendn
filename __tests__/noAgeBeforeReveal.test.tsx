@@ -66,10 +66,10 @@ beforeEach(() => {
 })
 
 describe('the card meta line (`metaLine`, every person sheet and the lens page)', () => {
-  it('an unrevealed person: "Anonymous", never their age, even when the deck sent one', () => {
-    expect(metaLine(false, 31)).toBe('Anonymous')
-    expect(metaLine(false, 31, 'Here 40 min')).toBe('Anonymous · Here 40 min')
-    expect(lensView(DECK, null, null, false).meta).toBe('Anonymous')
+  it('an unrevealed person: "Nickname only", never their age, even when the deck sent one', () => {
+    expect(metaLine(false, 31)).toBe('Nickname only')
+    expect(metaLine(false, 31, 'Here 40 min')).toBe('Nickname only · Here 40 min')
+    expect(lensView(DECK, null, null, false).meta).toBe('Nickname only')
   })
 
   it('a person shown to you keeps the age', () => {

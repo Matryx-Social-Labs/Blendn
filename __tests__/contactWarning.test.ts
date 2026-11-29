@@ -23,7 +23,7 @@ describe('the contact-details warning (a port of the server’s findContactInfo)
 
   it('names what it saw, then what will happen, in the room’s own terms', () => {
     expect(contactWarning('call 9876543210', 'anonymous')).toBe(
-      'This looks like a phone number. This room is anonymous — a message with contact details is removed before anyone sees it.'
+      'This looks like a phone number. Everyone here goes by a nickname — a message with contact details is removed before anyone sees it.'
     )
     expect(contactWarning('call 9876543210', 'crew')).toBe('This looks like a phone number. A message with contact details is removed before anyone else sees it.')
     // A DM is flagged, never removed: its sentence must not say so.

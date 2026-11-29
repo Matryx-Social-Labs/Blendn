@@ -159,7 +159,7 @@ describe('<Composer>', () => {
 describe('<Composer> contact-details warning (5.10)', () => {
   it('shows the advice above the field and keeps Send enabled: a row, not a lock', async () => {
     const onSend = jest.fn()
-    await render(composer({ value: 'call 9876543210', onSend, warning: 'This looks like a phone number. This room is anonymous.' }))
+    await render(composer({ value: 'call 9876543210', onSend, warning: 'This looks like a phone number. Everyone here goes by a nickname.' }))
     expect(screen.getByTestId('c-warning')).toBeTruthy()
     expect(screen.getByText(/This looks like a phone number/)).toBeTruthy()
     expect(send().props.accessibilityState).toMatchObject({ disabled: false })

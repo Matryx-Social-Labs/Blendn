@@ -1,5 +1,5 @@
 /**
- * D-030 (SCRUM-1467) on the chat sender card: a room member tapped in the chat shows "Anonymous" and no age until the roster
+ * D-030 (SCRUM-1467) on the chat sender card: a room member tapped in the chat shows "Nickname only" and no age until the roster
  * says they are shown to you (`revealed`). A photo alone is not a reveal: the card fails closed.
  */
 import { render, screen } from '@testing-library/react-native'
@@ -26,13 +26,13 @@ const open = async (row: object) => {
 
 beforeEach(() => jest.clearAllMocks())
 
-it('an unrevealed sender: "Anonymous", never the age the roster sent', async () => {
-  expect((await open({ revealed: false })).props.children).toBe('Anonymous')
+it('an unrevealed sender: "Nickname only", never the age the roster sent', async () => {
+  expect((await open({ revealed: false })).props.children).toBe('Nickname only')
   expect(screen.queryByText(/31/, { includeHiddenElements: true })).toBeNull()
 })
 
 it('a photo without a reveal is still anonymous: no age', async () => {
-  expect((await open({ revealed: false, photo: 'https://cdn/x.jpg' })).props.children).toBe('Anonymous')
+  expect((await open({ revealed: false, photo: 'https://cdn/x.jpg' })).props.children).toBe('Nickname only')
 })
 
 it('a sender shown to you keeps the age', async () => {

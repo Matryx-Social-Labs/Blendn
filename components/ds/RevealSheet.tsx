@@ -56,7 +56,7 @@ export function RevealSheet({
       title={crew ? `Reveal ${crew} to this Mix?` : 'Reveal yourself to this Mix?'}
       body={
         crew
-          ? `Everyone from ${crew} in this Mix who hasn’t chosen to stay anonymous will be shown by first name and one photo ${reach}`
+          ? `Everyone from ${crew} in this Mix who hasn’t chosen to keep their nickname will be shown by first name and one photo ${reach}`
           : `You’ll be shown by first name and one photo ${reach}`
       }
       actions={[

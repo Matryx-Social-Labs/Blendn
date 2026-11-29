@@ -62,7 +62,7 @@ tags:
     element: "Make the crew"
     direction: DOWN
 - assertVisible: "Anyone in this crew can reveal the crew.*"
-- assertVisible: "Keep me anonymous even when my crew reveals.*"
+- assertVisible: "Keep my nickname even when my crew reveals.*"
 - assertVisible:
     text: "Make the crew"
     enabled: false

@@ -66,7 +66,7 @@ describe('the capsule is the Flow 5 builder’s (flow5.js header): 56 on iOS, 60
 describe('rc9 D4: a name of two lines keeps its subtitle at large text', () => {
   const capsule = () => StyleSheet.flatten(screen.getByTestId('hdr-capsule').props.style)
   const long = 'RC7 Crew G × RC4 Crew Y'
-  const header = <ChatHeader title={long} subtitle={<Text>Both anonymous</Text>} leading={<Text>c</Text>} onBack={() => {}} onMore={() => {}} moreLabel="More" testID="hdr" />
+  const header = <ChatHeader title={long} subtitle={<Text>Nicknames only</Text>} leading={<Text>c</Text>} onBack={() => {}} onMore={() => {}} moreLabel="More" testID="hdr" />
 
   it('the name may take two lines', async () => {
     await render(header)
