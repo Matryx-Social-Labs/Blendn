@@ -12,6 +12,12 @@ import { Icon } from '../ui/Icon'
 const HINT = 'Six letters and numbers from the host’s screen. It changes every 30 seconds.'
 /** Half the code, as the host's screen groups it (3 + 3). */
 const GROUP = DOOR_CODE_LENGTH / 2
+/**
+ * At an accessibility size the event line stops here (SCRUM-1517): with the long-text proof line it alone filled the sheet
+ * and the refusal sat below the fold. Two lines keep the worst refusal in view on a 667 pt phone (Fable advisor, 2026-11-29);
+ * the common line is two lines at AX XXXL, so it is unchanged. A screen reader still gets all of it.
+ */
+const EVENT_LINES_AT_AX = 2
 /** gA-entry: the field is 70 pt tall, its code in the numeric-display role. */
 const FIELD_HEIGHT = SIZE.input + SPACE.md + SPACE.xxs
 
@@ -75,13 +81,23 @@ export function DoorCodeSheet({ door, eventLine, testID }: { door: DoorCodeSheet
       visible={open}
       onClose={() => door?.close()}
       title="Door code"
-      body={eventLine}
       actions={[
         { label: 'Check in', kind: 'lit', onPress: submit, loading: door?.busy, disabled: locked, testID: `${testID}-check-in` },
         { label: 'Try GPS again', kind: 'tertiary', onPress: () => door?.tryGps(), disabled: door?.busy, testID: `${testID}-gps` },
       ]}
       testID={testID}
     >
+      {/* The Sheet's body, drawn here so it can stop at two lines at an accessibility size. */}
+      {eventLine ? (
+        <Text
+          numberOfLines={largeText ? EVENT_LINES_AT_AX : undefined}
+          accessibilityLabel={eventLine}
+          maxFontSizeMultiplier={MAX_FONT_SCALE.body}
+          style={[font('body', bold), { color: contrast ? COLOR.textPrimary : COLOR.textSecondary }]}
+        >
+          {eventLine}
+        </Text>
+      ) : null}
       <View style={styles.field}>
         {/* The field's name is its accessibilityLabel: the visual label is not read twice. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.label}>
