@@ -76,6 +76,70 @@ describe('parsePrefs', () => {
     expect(parsePrefs({ matches: true, crew: false, night: true })).toEqual({ matches: true, crew: false, night: true })
     for (const bad of [null, 'x', {}, { matches: true, crew: false }, { matches: 1, crew: 0, night: 1 }]) expect(parsePrefs(bad)).toBeNull()
   })
+
+  // 00p-2 (SCRUM-1533): the server's fourth key. Negative control: before this, `waves` was dropped.
+  it('takes `waves` when the server sends it', () => {
+    expect(parsePrefs({ matches: true, crew: false, night: true, waves: false })).toEqual({ matches: true, crew: false, night: true, waves: false })
+  })
+
+  it('an older server without `waves` (or with a non-boolean one) still gives the three, and no waves', () => {
+    expect(parsePrefs({ matches: true, crew: false, night: true })).toEqual({ matches: true, crew: false, night: true })
+    expect(parsePrefs({ matches: true, crew: false, night: true, waves: 'on' })).toEqual({ matches: true, crew: false, night: true })
+  })
+})
+
+describe('Waves (00p-2, SCRUM-1533)', () => {
+  const four = { matches: true, crew: true, night: true, waves: true }
+  const WAVES = /^Waves, Someone in the room waves at you/
+  const WAVES_FOOT = 'Turning Waves off also stops its bell row.'
+  const serve = (put: unknown) =>
+    (api.queuedRequest as jest.Mock).mockImplementation((url: string, init?: RequestInit) =>
+      url.includes('notification-preferences') ? Promise.resolve(init?.method === 'PUT' ? put : kinds) : Promise.resolve(offers)
+    )
+
+  // Negative control: before this, there was no Waves row, and the foot said only that the bell still fills.
+  it('the server sends `waves`: a Waves switch right under Waves and friends, a flip saves just that one, and the foot says the bell row goes too', async () => {
+    kinds = { success: true, data: four }
+    serve({ success: true, data: { ...four, waves: false } })
+    await render(<Screen />)
+    const row = await screen.findByRole('switch', { name: WAVES })
+    const ids = within(screen.getByTestId('notification-settings-kinds')).getAllByTestId(/^pref-[a-z]+$/).map((r) => r.props.testID)
+    expect(ids).toEqual(['pref-matches', 'pref-waves', 'pref-crew', 'pref-night'])
+    expect(screen.getByText(new RegExp(`These stop the push only; the bell still fills\\. ${WAVES_FOOT}`))).toBeTruthy()
+    fireEvent.press(row)
+    await waitFor(() => {
+      const put = (api.queuedRequest as jest.Mock).mock.calls.find(([, init]) => init?.method === 'PUT' && String(init.body).includes('waves'))
+      expect(put?.[1].body).toBe(JSON.stringify({ waves: false }))
+    })
+    await waitFor(() => expect(screen.getByRole('switch', { name: WAVES }).props.accessibilityState.checked).toBe(false))
+  })
+
+  it('an older server without `waves`: the three switches as before, no Waves row, and no word about it in the foot', async () => {
+    kinds = { success: true, data: { matches: true, crew: true, night: true } }
+    await render(<Screen />)
+    expect(await screen.findByRole('switch', { name: /^Waves and friends/ })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: /^Your crew/ })).toBeTruthy()
+    expect(screen.queryByTestId('pref-waves')).toBeNull()
+    expect(screen.queryByText(new RegExp(WAVES_FOOT))).toBeNull()
+  })
+
+  // The wave push rides the `matches` channel on Android, so Waves cannot open a channel of its own: it is the account's switch.
+  // Negative control: an Android row on at load opened its channel, and Waves would have opened none.
+  it('on Android, Waves is a switch while the kinds on at load open their channels', async () => {
+    const original = Platform.OS
+    Platform.OS = 'android'
+    try {
+      kinds = { success: true, data: four }
+      await render(<Screen />)
+      expect(await screen.findByRole('switch', { name: WAVES })).toBeTruthy()
+      expect(screen.queryByRole('switch', { name: /^Waves and friends/ })).toBeNull()
+      const send = jest.spyOn(Linking, 'sendIntent').mockResolvedValue()
+      fireEvent.press(screen.getByTestId('pref-matches'))
+      await waitFor(() => expect(send).toHaveBeenCalledWith('android.settings.CHANNEL_NOTIFICATION_SETTINGS', expect.arrayContaining([{ key: 'android.provider.extra.CHANNEL_ID', value: 'matches' }])))
+    } finally {
+      Platform.OS = original
+    }
+  })
 })
 
 describe('the master switch', () => {

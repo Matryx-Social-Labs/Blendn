@@ -139,6 +139,21 @@ describe('notificationTarget', () => {
     expect(notificationTarget({ type: 'event_ended' })).toBe('/(tabs)/going')
   })
 
+  // 00p-2 (SCRUM-1533, D-060): every build gets a wave as a room push; this one opens the Room on People, where the person is.
+  // Negative control: before this, the wave opened the room's chat (`/chat/[id]`), or Banter with no room id.
+  it('opens the Room on People for a wave, with or without its room id', () => {
+    const wave = { type: 'group_message', kind: 'wave', chatGroupId: 'g1', eventId: 'e1', notificationId: 'n1' }
+    expect(notificationTarget(wave)).toBe('/room')
+    expect(notificationTarget({ type: 'group_message', kind: 'wave', eventId: 'e1' })).toBe('/room')
+  })
+
+  it('negative control: a plain reply in an event room still opens that room’s chat', () => {
+    expect(notificationTarget({ type: 'group_message', chatGroupId: 'g1', eventId: 'e1', notificationId: 'n1' })).toEqual({
+      pathname: '/chat/[id]',
+      params: { id: 'g1', eventId: 'e1' },
+    })
+  })
+
   it('goes nowhere for an unknown or empty payload', () => {
     expect(notificationTarget(undefined)).toBeNull()
     expect(notificationTarget({})).toBeNull()
