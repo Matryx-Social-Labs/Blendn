@@ -9,12 +9,12 @@ let mockParams: Record<string, string> = {}
 const mockDismissTo = jest.fn()
 const mockDismissAll = jest.fn()
 const mockReplace = jest.fn()
-let mockCanDismiss = true
+let mockCanGoBack = true
 jest.mock('expo-router', () => ({
   router: {
     dismissTo: (...a: unknown[]) => mockDismissTo(...a),
     dismissAll: () => mockDismissAll(),
-    canDismiss: () => mockCanDismiss,
+    canGoBack: () => mockCanGoBack,
     push: jest.fn(),
     back: jest.fn(),
     replace: (...a: unknown[]) => mockReplace(...a),
@@ -50,7 +50,7 @@ beforeEach(() => {
   mockDismissTo.mockClear()
   mockDismissAll.mockClear()
   mockReplace.mockClear()
-  mockCanDismiss = true
+  mockCanGoBack = true
   setCurrentTab('events')
   blendnClosed()
   takeReturnTo()
@@ -79,7 +79,7 @@ it('steps back to the tab you were on: Banter stays Banter', async () => {
 })
 
 it('a cold-start link has no tabs under it yet: it replaces itself with them', async () => {
-  mockCanDismiss = false
+  mockCanGoBack = false
   mockParams = { id: 'live-room' }
   await render(<GroupChat />)
   expect(mockReplace).toHaveBeenCalledWith('/(tabs)/events')
@@ -120,7 +120,7 @@ describe('cold, before the app knows which room you are in (SCRUM-1049)', () => 
 
   it('a push or a link naming the event you are checked in to opens its Chat tab', async () => {
     mockActive.mockResolvedValue(checkedInTo('e1'))
-    mockCanDismiss = false
+    mockCanGoBack = false
     mockParams = { id: 'room-1', eventId: 'e1' }
     const view = await render(<GroupChat />)
     await waitFor(() => expect(isBlendnOpen()).toBe(true))
