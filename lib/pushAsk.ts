@@ -93,9 +93,9 @@ export async function askPushInContext(moment: AskMoment, eventTitle?: string): 
     // The check-in alone asks past it, once; the phone's own no (`mayAskForPush`) stays final for every moment.
     if (moment !== 'checkin' && (await hasDeclinedPush(user.id))) return false
     if (!(await mayAskForPush())) return false
-    // Unprompted, over the Room: it never replaces a sheet that is up, and is asked at the next check-in instead.
+    // Unprompted, over the Room: it never replaces a sheet that is up, and is asked at the next check-in instead. Checked
+    // and shown in one step, nothing awaited between: a sheet opening in the gap would be replaced.
     if (moment === 'checkin' && isSheetOpen()) return false
-    await AsyncStorage.setItem(keyFor(user.id, moment), '1')
     const { title, body } = ASK_COPY[moment]
     showSheet({
       kind: 'actions',
@@ -115,6 +115,7 @@ export async function askPushInContext(moment: AskMoment, eventTitle?: string): 
       // A swipe away is a Not now (advisor pick 2026-11-29).
       onDismiss: () => void markPushDeclined(user.id),
     })
+    await AsyncStorage.setItem(keyFor(user.id, moment), '1')
     return true
   } catch (error) {
     Logger.warn('notifications', 'push ask failed', { error: error as never })

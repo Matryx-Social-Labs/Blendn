@@ -179,12 +179,14 @@ describe('the ask at the first check-in (SCRUM-1200)', () => {
     mockPerm.mockResolvedValue({ status: 'denied', canAskAgain: false })
     expect(await askPushInContext('checkin')).toBe(false)
     expect(showSheet).not.toHaveBeenCalled()
+    expect(await AsyncStorage.getItem('blendn.pushAsk.checkin.me')).toBeNull()
   })
 
   it('never over another sheet: it waits for the next check-in instead', async () => {
     ;(isSheetOpen as jest.Mock).mockReturnValue(true)
     expect(await askPushInContext('checkin')).toBe(false)
     expect(showSheet).not.toHaveBeenCalled()
+    expect(await AsyncStorage.getItem('blendn.pushAsk.checkin.me')).toBeNull()
     ;(isSheetOpen as jest.Mock).mockReturnValue(false)
     expect(await askPushInContext('checkin')).toBe(true)
   })

@@ -51,12 +51,21 @@ async function reveal(eventId: string): Promise<boolean> {
   }
 }
 
-/** The push ask after a fresh check-in (SCRUM-1200), its samples named for the event (the detail route, cached for the page). */
+/** How long the push ask waits for the event's name (cached for the page, so normally at once) before it names none. */
+export const ASK_TITLE_WAIT_MS = 1500
+
+/**
+ * The push ask after a fresh check-in (SCRUM-1200), its samples named for the event. Never later than the wait: on a slow
+ * network it would otherwise rise over whatever screen they had moved on to.
+ */
 async function askPushAtCheckIn(eventId: string): Promise<void> {
-  const title = await apiClient.getEvent(eventId).then(
-    (r) => (r.success ? r.data?.title : undefined),
-    () => undefined
-  )
+  const title = await Promise.race([
+    apiClient.getEvent(eventId).then(
+      (r) => (r.success ? r.data?.title : undefined),
+      () => undefined
+    ),
+    new Promise<undefined>((resolve) => setTimeout(resolve, ASK_TITLE_WAIT_MS)),
+  ])
   await askPushInContext('checkin', title)
 }
 

@@ -94,6 +94,24 @@ describe('never under a sheet or the phone’s own dialog (SCRUM-1200)', () => {
     expect(hook.result.current.visible).toBe(true)
   })
 
+  it('a mark already showing hides when the sheet rises over it (the push ask over the Room), and is back after', async () => {
+    const userId = signIn()
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(true)
+    await act(async () => showSheet({ kind: 'actions', title: 'Want to hear from the host tonight?', actions: [] } as never))
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await act(async () => closeSheet())
+    expect(hook.result.current.visible).toBe(true)
+  })
+
+  it('not while the app is in the background', async () => {
+    signIn()
+    appState.currentState = 'background'
+    expect((await mount(OTHER)).result.current.visible).toBe(false)
+  })
+
   it('hides under the phone’s own dialog (the app goes inactive), is not spent there, and is back once it is answered', async () => {
     const userId = signIn()
     const hook = await mount(OTHER)

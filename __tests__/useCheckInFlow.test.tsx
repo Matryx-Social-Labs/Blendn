@@ -21,7 +21,7 @@ import { askIntentRoute, intentAnswered, revealOffer, submitCheckIn, type CheckI
 import { checkInRefusal } from '../lib/checkInRefusal'
 import { H } from '../lib/haptics'
 import { askPushInContext } from '../lib/pushAsk'
-import { useCheckInFlow, type UseCheckInFlowOptions } from '../lib/useCheckInFlow'
+import { ASK_TITLE_WAIT_MS, useCheckInFlow, type UseCheckInFlowOptions } from '../lib/useCheckInFlow'
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
 jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('react-native-reanimated'), __esModule: true, useReducedMotion: () => false }))
@@ -560,6 +560,18 @@ describe('the push ask after a fresh check-in (SCRUM-1200)', () => {
     expect(ask).toHaveBeenCalledWith('checkin', undefined)
   })
 
+  it('an event slow to say its name is not waited on: the ask comes within the wait, naming none', async () => {
+    ;(apiClient.getEvent as jest.Mock).mockReturnValueOnce(new Promise(() => {}))
+    const { done } = await checkIn(fresh())
+    await advance(700)
+    await done
+    await settle()
+    expect(ask).not.toHaveBeenCalled()
+    await advance(ASK_TITLE_WAIT_MS)
+    await settle()
+    expect(ask).toHaveBeenCalledWith('checkin', undefined)
+  })
+
   it('not while the reveal offer or "Why are you here tonight?" is up: only once both are answered', async () => {
     const { done } = await checkIn(fresh({ revealSuggestion: true, askIntent: true }))
     await advance(ASK_AT)
@@ -589,6 +601,21 @@ describe('the push ask after a fresh check-in (SCRUM-1200)', () => {
     expect(mockShowToast).toHaveBeenCalledTimes(1)
     expect(props.onEnterRoom).toHaveBeenCalledTimes(1)
     expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('a failed reveal saved Named on the question: no toast, so the ask comes', async () => {
+    ;(apiClient.setMatchPreferences as jest.Mock).mockResolvedValue({ success: false })
+    const { done } = await checkIn(fresh({ revealSuggestion: true, askIntent: true }))
+    await advance(ASK_AT)
+    await advance(DURATION.base)
+    const [, , buttons] = props.showTray.mock.calls[0]
+    await act(async () => buttons!.find((b) => b.label === 'Show me')!.onPress())
+    await advance(1000)
+    await act(async () => intentAnswered('revealed'))
+    await done
+    await settle()
+    expect(mockShowToast).not.toHaveBeenCalled()
+    expect(ask).toHaveBeenCalledTimes(1)
   })
 
   it('not when they went elsewhere from the question (a link), nor on "you were already in", nor on a refusal', async () => {
