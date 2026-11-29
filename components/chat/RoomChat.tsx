@@ -210,8 +210,11 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
   const [removedLine, setRemovedLine] = useState<string | null | undefined>(undefined)
   /** An event room that is not there any more (404, R2-D2 room states #02). */
   const [gone, setGone] = useState(false)
-  /** A mute that arrived while you were here (`chat:memberMuted`, R2-D2 composer #06), as whose it was. */
-  const [justMuted, setJustMuted] = useState<MuteState | null>(null)
+  /**
+   * A mute that arrived while you were here (`chat:memberMuted`, R2-D2 composer #06): the very lock it set, so the line
+   * goes for good once anything else sets the lock (a refusal, a read, an RSVP), and never comes back as "just now".
+   */
+  const [justMuted, setJustMuted] = useState<(ComposerLock & { state: MuteState }) | null>(null)
   /** The place, from the opener (the place screen) or the room's own row (M4). */
   const openedFromPlace = idParam(params.venueId)
   const venueId = openedFromPlace ?? roomInfo.venueId ?? null
@@ -572,7 +575,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
         if (data.userId !== currentUser?.id) return
         const mute = data.muted ? muteLock(data.mutedBy) : null
         composer.setLock(mute)
-        setJustMuted(mute?.state ?? null)
+        setJustMuted(mute)
       }),
     ]
     return () => {
@@ -606,7 +609,6 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
       // Every answer re-decides the lock: a refusal sets it, a send that got through lifts it.
       const place = result.success ? null : refusalPlace(result.errorCode, result.error)
       if (place !== 'links') composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode, result.success ? null : result.mutedBy)
-      if (result.success) setJustMuted(null)
       const closed = !result.success && roomKind ? roomClosedLine(roomKind, result.errorCode) : null
       if (closed) setClosedLine(closed)
       const sendRefused = result.success ? null : roomRefusalState(result.errorCode)
@@ -707,7 +709,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     if (reactRefused === 'left') markRoomLeft(roomId)
     else if (reactRefused === 'not_live') setNotLive(true)
     else if (lockFor(result.errorCode, undefined, result.reasonCode)) composer.apply(result.errorCode, undefined, result.error, result.reasonCode, result.mutedBy)
-    showToast(userMessage(result, "Couldn’t add your reaction. Try again."), 'error', { haptic: 'error' })
+    // A mute is the composer's to say, by `mutedBy`: the server's sentence on an older server blamed the host for a staff mute.
+    if (result.errorCode !== 'USER_MUTED') showToast(userMessage(result, "Couldn’t add your reaction. Try again."), 'error', { haptic: 'error' })
   }
 
   /* Back in, or the server's refusal in its own words; a room you were never in is its 404 (check in). */
@@ -1182,7 +1185,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
             ) : null}
 
             <View style={[styles.dock, { paddingBottom: dockBottom }]} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height - dockBottom)}>
-              {justMuted && lock?.state === justMuted ? <JustMutedLine state={justMuted} /> : null}
+              {justMuted && lock === justMuted ? <JustMutedLine state={justMuted.state} /> : null}
               <Composer
                 testID="room-composer"
                 value={newMessage}

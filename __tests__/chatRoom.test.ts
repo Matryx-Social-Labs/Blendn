@@ -349,6 +349,8 @@ describe('the send button does not pretend the message is still in flight', () =
     // Every answer re-decides it: a send that got through lifts it.
     expect(ROOM()).toContain('composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode, result.success ? null : result.mutedBy)')
     expect(ROOM()).toContain('countdown={composer.countdown}')
+    // A refused reaction's mute is the composer's to word (by `mutedBy`), never a toast of the server's sentence (SCRUM-1458).
+    expect(ROOM()).toMatch(/if \(result\.errorCode !== 'USER_MUTED'\) showToast\(userMessage\(result, "Couldn’t add your reaction/)
   })
 
   it('locks a DM for the server’s cooldown when it rate-limits or spam-blocks', () => {
