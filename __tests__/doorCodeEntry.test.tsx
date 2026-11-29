@@ -367,6 +367,9 @@ describe('at the largest text sizes (SCRUM-1517)', () => {
     expect(dismiss).not.toHaveBeenCalled()
     await view.rerender(sheet(FAR, 1))
     expect(dismiss).toHaveBeenCalledTimes(1)
+    // A render that brings no new answer leaves a keyboard raised to retype where it is.
+    await view.rerender(sheet(FAR, 1))
+    expect(dismiss).toHaveBeenCalledTimes(1)
     expect(screen.getByText(FAR, HIDDEN).props.numberOfLines).toBeUndefined()
     // Still said once, starting "Error.", and still the field's hint (§8).
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(`Error. ${FAR}`)

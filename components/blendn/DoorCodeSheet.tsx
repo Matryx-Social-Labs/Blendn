@@ -62,8 +62,9 @@ export function DoorCodeSheet({ door, eventLine, testID }: { door: DoorCodeSheet
   // §8: each answer said once, starting "Error.", on both platforms. Not a live region: one mounted already filled is not read.
   useEffect(() => {
     if (!error) return
-    AccessibilityInfo.announceForAccessibility(`Error. ${error}`)
+    // The keyboard first: its going is not then said over the answer.
     if (largeText) Keyboard.dismiss()
+    AccessibilityInfo.announceForAccessibility(`Error. ${error}`)
     // Per answer, as the announcement: not again when the text size changes under an answer already shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error, tries])
