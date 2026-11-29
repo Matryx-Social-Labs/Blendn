@@ -389,8 +389,8 @@ describe('at the largest text sizes (SCRUM-1517)', () => {
     'The Thiruvananthapuram Indie Collective’s Annual Winter Rooftop Listening Session and Vinyl Swap, Third Edition · Kanakakkunnu Palace Grounds, Thiruvananthapuram'
   const longSheet = (error?: string) => <DoorCodeSheet door={model(error, 1)} eventLine={LONG_LINE} testID="door" />
 
-  it('at an accessibility size the event line stops at two lines and still says all of itself; the refusal has no cap', async () => {
-    atScale(2)
+  it.each([2, 1.5])('at font scale %s the event line stops at two lines and still says all of itself; the refusal has no cap', async (fontScale) => {
+    atScale(fontScale)
     await render(longSheet(WRONG))
     const line = screen.getByText(LONG_LINE, HIDDEN)
     expect(line.props.numberOfLines).toBe(2)
