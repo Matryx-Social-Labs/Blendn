@@ -1277,7 +1277,7 @@ describe('art above the title (the push ask)', () => {
     it('shows when art, title and sentence fit', async () => {
       await render(signOut({ art: <Text testID="art">lock screen</Text> }))
       await measure(600, 500)
-      expect(flat('s-art').opacity).toBe(1)
+      expect(flat('s-art')?.opacity ?? 1).toBe(1)
     })
 
     it('goes when they do not, and the title and sentence stay', async () => {
@@ -1308,7 +1308,7 @@ describe('art above the title (the push ask)', () => {
       await screen.rerender(signOut({ art: <Text testID="art">another ask</Text> }))
       expect(screen.getByTestId('art', hidden)).toBeTruthy()
       await measure(600, 500)
-      expect(flat('s-art').opacity).toBe(1)
+      expect(flat('s-art')?.opacity ?? 1).toBe(1)
     })
   })
 })

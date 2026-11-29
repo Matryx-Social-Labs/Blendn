@@ -607,7 +607,8 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
    * per picture (a new opening brings a new one), so the shorter sheet cannot bring it back and forth.
    */
   const [artCheck, setArtCheck] = useState<{ art: ReactNode; fits: boolean } | null>(null)
-  const artKnown = !!art && artCheck?.art === art
+  /** Whether this picture fits: null until the scroll has answered for it. */
+  const artFits = art && artCheck?.art === art ? artCheck.fits : null
   /** Which of the scroll's two measurements have come since this picture was set: both must, or a stale one answers. */
   const measuredFor = useRef<{ art: ReactNode; room: boolean; content: boolean }>({ art: null, room: false, content: false })
   const measureOverflow = (which: 'room' | 'content') => {
@@ -801,12 +802,12 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
   ) : hasHead ? (
     <>
       {art ? (
-        artKnown && artCheck?.fits === false ? null : (
+        artFits === false ? null : (
           <View
             testID={testID && `${testID}-art`}
-            accessibilityElementsHidden={!artKnown}
-            importantForAccessibility={artKnown ? 'auto' : 'no-hide-descendants'}
-            style={artKnown ? styles.artShown : styles.artUnseen}
+            accessibilityElementsHidden={!artFits}
+            importantForAccessibility={artFits ? 'auto' : 'no-hide-descendants'}
+            style={artFits ? undefined : styles.artUnseen}
           >
             {art}
           </View>
@@ -1083,5 +1084,4 @@ const styles = StyleSheet.create({
   pinned: { marginTop: 'auto' },
   /** The art takes its room unseen until the scroll has said whether it fits (SCRUM-1562). */
   artUnseen: { opacity: 0 },
-  artShown: { opacity: 1 },
 })
