@@ -1254,4 +1254,86 @@ describe('art above the title (the push ask)', () => {
     expect(screen.getByTestId('s-pinned', hidden)).toBeTruthy()
     expect(screen.getByTestId('s-well', hidden)).toBeTruthy()
   })
+
+  /*
+   * SCRUM-1562 (advisor pick B, client 39): at the largest text the art and the title filled the sheet and the sentence sat
+   * under the pinned buttons. The art yields to the words: measured once per opening, it goes if the scroll would overflow
+   * with it, and it is never seen before that answer. Jest has no layout: these drive the scroll's two measurements by hand;
+   * whether the words then fit on a phone is for the device shots.
+   */
+  describe('the art yields when the words do not fit (SCRUM-1562)', () => {
+    const scroll = () => screen.getByTestId('s-content', hidden)
+    const measure = async (room: number, content: number) => {
+      await act(async () => fireEvent(scroll(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 393, height: room } } }))
+      await act(async () => fireEvent(scroll(), 'contentSizeChange', 393, content))
+    }
+
+    it('takes its room unseen until the scroll has been measured', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      expect(screen.getByTestId('art', hidden)).toBeTruthy()
+      expect(flat('s-art').opacity).toBe(0)
+    })
+
+    it('shows when art, title and sentence fit', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(600, 500)
+      expect(flat('s-art')?.opacity ?? 1).toBe(1)
+    })
+
+    it('goes when they do not, and the title and sentence stay', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(400, 700)
+      expect(screen.queryByTestId('art', hidden)).toBeNull()
+      expect(screen.getByText('Sign out?', hidden)).toBeTruthy()
+      expect(screen.getByText(/You’ll need to sign in again/, hidden)).toBeTruthy()
+    })
+
+    it('stays gone for that opening once the shorter sheet fits (no coming back and forth)', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(400, 700)
+      await measure(400, 300)
+      expect(screen.queryByTestId('art', hidden)).toBeNull()
+    })
+
+    it('one measurement alone decides nothing: the content size before the scroll’s own height is not an overflow', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await act(async () => fireEvent(scroll(), 'contentSizeChange', 393, 700))
+      expect(screen.getByTestId('art', hidden)).toBeTruthy()
+      expect(flat('s-art').opacity).toBe(0)
+    })
+
+    it('shown, it is read again: the unseen art was hidden from a screen reader only until the answer', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      expect(screen.getByTestId('s-art', hidden).props.accessibilityElementsHidden).toBe(true)
+      await measure(600, 500)
+      expect(screen.getByTestId('s-art', hidden).props.accessibilityElementsHidden).toBe(false)
+      expect(screen.getByTestId('s-art', hidden).props.importantForAccessibility).toBe('auto')
+    })
+
+    it('the answer is the opening’s: a caller that draws its art anew on every render keeps it', async () => {
+      const view = await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(600, 500)
+      await view.rerender(signOut({ art: <Text testID="art">lock screen</Text> }))
+      expect(flat('s-art')?.opacity ?? 1).toBe(1)
+    })
+
+    it('the next opening measures afresh', async () => {
+      jest.useFakeTimers()
+      try {
+        const view = await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+        await measure(400, 700)
+        expect(screen.queryByTestId('art', hidden)).toBeNull()
+        await view.rerender(signOut({ visible: false, art: <Text testID="art">lock screen</Text> }))
+        await act(async () => jest.advanceTimersByTime(1000))
+        await view.rerender(signOut({ visible: true, art: <Text testID="art">another ask</Text> }))
+        // Unseen until this opening's own two measurements; the last opening's do not answer.
+        await act(async () => fireEvent(scroll(), 'contentSizeChange', 393, 500))
+        expect(flat('s-art').opacity).toBe(0)
+        await act(async () => fireEvent(scroll(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 600 } } }))
+        expect(flat('s-art')?.opacity ?? 1).toBe(1)
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+  })
 })

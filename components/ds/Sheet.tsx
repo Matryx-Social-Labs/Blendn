@@ -252,6 +252,8 @@ export type SheetProps = {
   /**
    * A picture above the title, in place of the icon well: the push ask's lock screen (SCRUM-1006). It scrolls with the title
    * and body instead of pinning, so a tall picture never leaves a small phone's body without room. It owns its own label.
+   * It yields to the words: where art, title and body overflow the sheet (the largest text, a small phone) it is left out
+   * for that opening (SCRUM-1562). The answer is the opening's: art swapped in place while it is up keeps it.
    */
   art?: ReactNode
   /** Named with the verb, never "OK"; sorted into the fixed order. `kind` defaults to `secondary`. */
@@ -598,7 +600,19 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
   const [overflowing, setOverflowing] = useState(false)
   /** The scroll's content height, for its floor under a pinned header. */
   const [contentTall, setContentTall] = useState(0)
-  const measureOverflow = () => setOverflowing(contentSize.current > contentHeight.current + 1)
+  /*
+   * The art yields to the words (SCRUM-1562, advisor pick B): at the largest text the push ask's lock screen and its title
+   * filled the sheet and the sentence sat under the pinned buttons. Once the scroll has both of its measurements in this
+   * opening, art that makes it overflow goes until the sheet has left the screen; it is drawn unseen until that answer, so it
+   * never shows and vanishes, and the shorter sheet cannot bring it back and forth. `null`: not answered yet.
+   */
+  const [artFits, setArtFits] = useState<boolean | null>(null)
+  const measureOverflow = () => {
+    const over = contentSize.current > contentHeight.current + 1
+    setOverflowing(over)
+    // Both measurements are this opening's: they are cleared when the sheet leaves (below).
+    if (art && contentHeight.current > 0 && contentSize.current > 0) setArtFits((fits) => fits ?? !over)
+  }
   useEffect(() => {
     if (overflowing) content.current?.flashScrollIndicators()
   }, [overflowing])
@@ -685,6 +699,13 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     },
   })
   const watch = useTurnWatch(gate, mounted)
+  // Gone from the screen, its scroll is too: the next opening measures, and answers for its art, afresh.
+  if (!mounted && artFits !== null) setArtFits(null)
+  useEffect(() => {
+    if (mounted) return
+    contentHeight.current = 0
+    contentSize.current = 0
+  }, [mounted])
   /*
    * Asked for and closed before it ever reached the screen (it waited, or iOS refused it): it has "left" all the same,
    * so a chain that waits on `onDismissed` (the next card, the next step) still runs.
@@ -779,7 +800,20 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     bodyEl
   ) : hasHead ? (
     <>
-      {art ?? iconEl}
+      {art ? (
+        artFits === false ? null : (
+          <View
+            testID={testID && `${testID}-art`}
+            accessibilityElementsHidden={!artFits}
+            importantForAccessibility={artFits ? 'auto' : 'no-hide-descendants'}
+            style={artFits ? undefined : styles.artUnseen}
+          >
+            {art}
+          </View>
+        )
+      ) : (
+        iconEl
+      )}
       {titleEl}
       {bodyEl}
     </>
@@ -1047,4 +1081,6 @@ const styles = StyleSheet.create({
   contentInner: { gap: SPACE.md, paddingHorizontal: SPACE.gutter },
   contentBelow: { paddingTop: SPACE.md },
   pinned: { marginTop: 'auto' },
+  /** The art takes its room unseen until the scroll has said whether it fits (SCRUM-1562). */
+  artUnseen: { opacity: 0 },
 })
