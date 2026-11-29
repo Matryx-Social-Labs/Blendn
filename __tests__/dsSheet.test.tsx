@@ -1302,13 +1302,38 @@ describe('art above the title (the push ask)', () => {
       expect(flat('s-art').opacity).toBe(0)
     })
 
-    it('the next opening (a new picture) is measured afresh', async () => {
+    it('shown, it is read again: the unseen art was hidden from a screen reader only until the answer', async () => {
       await render(signOut({ art: <Text testID="art">lock screen</Text> }))
-      await measure(400, 700)
-      await screen.rerender(signOut({ art: <Text testID="art">another ask</Text> }))
-      expect(screen.getByTestId('art', hidden)).toBeTruthy()
+      expect(screen.getByTestId('s-art', hidden).props.accessibilityElementsHidden).toBe(true)
       await measure(600, 500)
+      expect(screen.getByTestId('s-art', hidden).props.accessibilityElementsHidden).toBe(false)
+      expect(screen.getByTestId('s-art', hidden).props.importantForAccessibility).toBe('auto')
+    })
+
+    it('the answer is the opening’s: a caller that draws its art anew on every render keeps it', async () => {
+      const view = await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(600, 500)
+      await view.rerender(signOut({ art: <Text testID="art">lock screen</Text> }))
       expect(flat('s-art')?.opacity ?? 1).toBe(1)
+    })
+
+    it('the next opening measures afresh', async () => {
+      jest.useFakeTimers()
+      try {
+        const view = await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+        await measure(400, 700)
+        expect(screen.queryByTestId('art', hidden)).toBeNull()
+        await view.rerender(signOut({ visible: false, art: <Text testID="art">lock screen</Text> }))
+        await act(async () => jest.advanceTimersByTime(1000))
+        await view.rerender(signOut({ visible: true, art: <Text testID="art">another ask</Text> }))
+        // Unseen until this opening's own two measurements; the last opening's do not answer.
+        await act(async () => fireEvent(scroll(), 'contentSizeChange', 393, 500))
+        expect(flat('s-art').opacity).toBe(0)
+        await act(async () => fireEvent(scroll(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 600 } } }))
+        expect(flat('s-art')?.opacity ?? 1).toBe(1)
+      } finally {
+        jest.useRealTimers()
+      }
     })
   })
 })

@@ -81,15 +81,17 @@ function SwitchTile({ icon, on, testID }: { icon: IconName; on: boolean; testID?
  * the tile and stacks at the accessibility sizes as a switch row does, so switch rows and arrow rows share one text edge at
  * every size. An arrow row's tile is the switch tile at rest; it never lights. A card without a switch is untouched.
  */
-export const TiledCard = createContext(false)
+export const TiledCardContext = createContext(false)
+TiledCardContext.displayName = 'TiledCard'
 
 const rowProps = (row: unknown) => (isValidElement(row) ? (row.props as Partial<SettingsRowProps>) : null)
 
 /**
  * A card is tiled when one of its rows is a switch with a glyph of ours, or when its board draws the tile (`force`). Any card
- * of rows provides it (`TiledCard`): SettingsGroup, and a crew's RowsCard.
+ * of rows provides it (`TiledCardContext`): SettingsGroup, and a crew's RowsCard. It reads the card's direct `SettingsRow`
+ * children only: a switch row drawn by another component (OffersFromPlacesRow) is not seen, so its card says `tiled`.
  */
-export function tiledCard(rows: ReactNode, force = false): boolean {
+export function isTiledCard(rows: ReactNode, force = false): boolean {
   return force || Children.toArray(rows).some((row) => {
     const p = rowProps(row)
     return p?.trail === 'switch' && !!p.icon && !p.leading
@@ -115,7 +117,7 @@ const textEdge = (row: unknown, large: boolean, tiled: boolean) => {
  * <Toggle>'s thumb. Busy dims the toggle beside its spinner. The title and
  * hint grow to their roles' caps and the row grows. At the accessibility sizes
  * a switch row stacks, as iOS Settings does: the glyph, the text at the card's
- * full width, then the switch under it. In a card with a switch (`TiledCard`)
+ * full width, then the switch under it. In a card with a switch (`TiledCardContext`)
  * every row is drawn that way, its arrow under its text: one column (SCRUM-1568). Side by side, the 51 pt switch left the
  * text a column one to three words wide, four screens tall (RC drive 3 D-D).
  * Increase Contrast whitens the trailing glyph.
@@ -151,8 +153,8 @@ export function SettingsRow({
   useRollbackHaptic(error)
 
   const isSwitch = trail === 'switch'
-  // A switch row, or any row of a card with one (`TiledCard`): the tile, and the stack at the accessibility sizes.
-  const tiled = useContext(TiledCard) || isSwitch
+  // A switch row, or any row of a card with one (`TiledCardContext`): the tile, and the stack at the accessibility sizes.
+  const tiled = useContext(TiledCardContext) || isSwitch
   const stacked = useLargeText() && tiled
   const measure = useMinMeasure('bodyStrong')
   // Text and an accessory share a row that wraps: past the text's measure the accessory goes under it (`useMinMeasure`).
@@ -270,7 +272,7 @@ export function SettingsGroup({
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const large = useLargeText()
-  const tiled = tiledCard(children, forceTiles)
+  const tiled = isTiledCard(children, forceTiles)
   return (
     <View testID={testID} style={[styles.group, danger && styles.dangerRoom]}>
       {title ? (
@@ -279,7 +281,7 @@ export function SettingsGroup({
         </Text>
       ) : null}
       <View testID={testID && `${testID}-card`} style={[styles.card, danger && styles.dangerCard, contrast && IC_HAIRLINE]}>
-        <TiledCard.Provider value={tiled}>
+        <TiledCardContext.Provider value={tiled}>
           {Children.toArray(children).map((row, i) => (
             // `toArray` keys each row, so a row's focus and rollback state stay with it when rows come and go.
             <Fragment key={isValidElement(row) ? row.key : i}>
@@ -293,7 +295,7 @@ export function SettingsGroup({
               {row}
             </Fragment>
           ))}
-        </TiledCard.Provider>
+        </TiledCardContext.Provider>
       </View>
     </View>
   )

@@ -253,7 +253,7 @@ export type SheetProps = {
    * A picture above the title, in place of the icon well: the push ask's lock screen (SCRUM-1006). It scrolls with the title
    * and body instead of pinning, so a tall picture never leaves a small phone's body without room. It owns its own label.
    * It yields to the words: where art, title and body overflow the sheet (the largest text, a small phone) it is left out
-   * for that opening (SCRUM-1562).
+   * for that opening (SCRUM-1562). The answer is the opening's: art swapped in place while it is up keeps it.
    */
   art?: ReactNode
   /** Named with the verb, never "OK"; sorted into the fixed order. `kind` defaults to `secondary`. */
@@ -602,24 +602,16 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
   const [contentTall, setContentTall] = useState(0)
   /*
    * The art yields to the words (SCRUM-1562, advisor pick B): at the largest text the push ask's lock screen and its title
-   * filled the sheet and the sentence sat under the pinned buttons. Once the scroll has both of its measurements, a picture
-   * that makes it overflow goes for that opening; it is drawn unseen until then, so it never shows and vanishes. One answer
-   * per picture (a new opening brings a new one), so the shorter sheet cannot bring it back and forth.
+   * filled the sheet and the sentence sat under the pinned buttons. Once the scroll has both of its measurements in this
+   * opening, art that makes it overflow goes until the sheet has left the screen; it is drawn unseen until that answer, so it
+   * never shows and vanishes, and the shorter sheet cannot bring it back and forth. `null`: not answered yet.
    */
-  const [artCheck, setArtCheck] = useState<{ art: ReactNode; fits: boolean } | null>(null)
-  /** Whether this picture fits: null until the scroll has answered for it. */
-  const artFits = art && artCheck?.art === art ? artCheck.fits : null
-  /** Which of the scroll's two measurements have come since this picture was set: both must, or a stale one answers. */
-  const measuredFor = useRef<{ art: ReactNode; room: boolean; content: boolean }>({ art: null, room: false, content: false })
-  const measureOverflow = (which: 'room' | 'content') => {
+  const [artFits, setArtFits] = useState<boolean | null>(null)
+  const measureOverflow = () => {
     const over = contentSize.current > contentHeight.current + 1
     setOverflowing(over)
-    if (!art) return
-    const was = measuredFor.current.art === art ? measuredFor.current : { art, room: false, content: false }
-    const now = { ...was, [which]: true }
-    measuredFor.current = now
-    // ponytail: a picture swapped in place with nothing resized gets no new measurement and stays unseen; the words still show.
-    if (now.room && now.content) setArtCheck((check) => (check?.art === art ? check : { art, fits: !over }))
+    // Both measurements are this opening's: they are cleared when the sheet leaves (below).
+    if (art && contentHeight.current > 0 && contentSize.current > 0) setArtFits((fits) => fits ?? !over)
   }
   useEffect(() => {
     if (overflowing) content.current?.flashScrollIndicators()
@@ -707,6 +699,13 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     },
   })
   const watch = useTurnWatch(gate, mounted)
+  // Gone from the screen, its scroll is too: the next opening measures, and answers for its art, afresh.
+  if (!mounted && artFits !== null) setArtFits(null)
+  useEffect(() => {
+    if (mounted) return
+    contentHeight.current = 0
+    contentSize.current = 0
+  }, [mounted])
   /*
    * Asked for and closed before it ever reached the screen (it waited, or iOS refused it): it has "left" all the same,
    * so a chain that waits on `onDismissed` (the next card, the next step) still runs.
@@ -967,12 +966,12 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                     ref={content}
                     onLayout={(e) => {
                       contentHeight.current = e.nativeEvent.layout.height
-                      measureOverflow('room')
+                      measureOverflow()
                     }}
                     onContentSizeChange={(_w, h) => {
                       contentSize.current = h
                       setContentTall(h)
-                      measureOverflow('content')
+                      measureOverflow()
                     }}
                     onScrollBeginDrag={() => (handScrolled.current = true)}
                     onScroll={onContentScroll}

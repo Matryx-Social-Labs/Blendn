@@ -181,6 +181,8 @@ describe('<SettingsRow>', () => {
         </RowsCard>
       )
       expect(screen.getByTestId('r-tile', { includeHiddenElements: true })).toBeTruthy()
+      // jest's fontScale 2: it stacks with the switch rows.
+      expect(flat('r').flexDirection).toBe('column')
     })
   })
 
