@@ -23,6 +23,7 @@ import { GoneCard } from '../system/GoneCard'
 import type { PollRefusal } from '../../lib/chatPoll'
 import { RoomPoll } from './RoomPoll'
 import { chatHeaderBottom } from './ChatHeader'
+import { CHECK_IN_LINE } from '../../lib/placeRoom'
 import { opensInSpoken } from '../../lib/preEventRoom'
 
 /** The poll's host as the server names them; the client's own stand-ins for no name are not a name. */
@@ -207,6 +208,8 @@ export type Outside =
   | { kind: 'not_live'; reason?: string | null; venueName?: string | null; dayEndsAt?: string | null }
   | { kind: 'left' }
   | { kind: 'out' }
+  /** An event's room that needs a check-in at the event (D-064): going or saved is the Lobby, not the room. */
+  | { kind: 'check_in' }
   /** An event's room before it opens, to someone entitled: the server's NOT_OPEN_YET and its `opensAt` (D-7). */
   | { kind: 'notopen'; opensAt: string }
 
@@ -226,6 +229,7 @@ export function RoomOutside({
   opensIn = null,
   opening = false,
   onOpenRoom,
+  onSeeEvent,
 }: {
   outside: Outside
   /** A crew's or a Blend's room, told apart from an event's: their wording has no event to check in at. */
@@ -238,6 +242,8 @@ export function RoomOutside({
   opensIn?: string | null
   opening?: boolean
   onOpenRoom?: () => void
+  /** `check_in`: the event's page, where its hold checks you in and its Lobby is; absent when the event is not known. */
+  onSeeEvent?: () => void
 }) {
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
@@ -295,6 +301,16 @@ export function RoomOutside({
           body="It opened with the doors."
           actions={[{ label: 'Open the room', kind: 'lit', onPress: () => onOpenRoom?.(), loading: opening }]}
           testID="room-now-open"
+        />
+      )
+    case 'check_in':
+      return (
+        <StateScreen
+          variant="screen"
+          icon="map-pin"
+          title={CHECK_IN_LINE}
+          actions={onSeeEvent ? [{ label: 'See the event', onPress: onSeeEvent }] : back}
+          testID="room-check-in"
         />
       )
     case 'not_live': {

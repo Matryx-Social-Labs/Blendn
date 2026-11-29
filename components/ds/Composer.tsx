@@ -8,7 +8,6 @@ import { Material } from '../ui/Material'
 import { COLOR, FONT_FAMILY, ICON, MATERIAL, MAX_FONT_SCALE, PRESS, RADIUS, SIZE, SPACE, TYPE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { useToastDock } from '../toastDock'
-import { Button } from './Button'
 import { ReplyPreview } from './ReplyPreview'
 import { SystemNotice } from './SystemNotice'
 import { CONTROL_FONT_CAP, focusRing, font, IC_HAIRLINE, minTarget, PRESSED_WASH, useBoldText, useIncreaseContrast } from './shared'
@@ -31,7 +30,6 @@ export type ComposerState =
   | 'automuted'
   | 'closed'
   | 'ratelimited'
-  | 'notcheckedin'
   | 'notopen'
   | 'hidden'
   | 'banned'
@@ -51,7 +49,6 @@ const LOCKED: Record<Locked, { icon: IconName; title: string; body?: string }> =
   },
   closed: { icon: 'door-closed', title: 'This chat has closed', body: 'Event chats stay open for 24 hours after the event ends.' },
   ratelimited: { icon: 'timer', title: 'Slow down a moment', body: 'Too many messages.' },
-  notcheckedin: { icon: 'map-pin', title: 'RSVP to this event to join the chat' },
   /* R2-D2: the server's CHAT_CLOSED reasons it words apart; the sentence is always the server's. */
   notopen: { icon: 'clock', title: 'Not open yet', body: 'The room opens when the doors open.' },
   hidden: { icon: 'eye-off', title: 'This room is hidden', body: 'This event is no longer available.' },
@@ -77,8 +74,6 @@ export type ComposerProps = {
    * and Send stays enabled. Announced politely as it appears.
    */
   warning?: string | null
-  /** `notcheckedin`: the one action (I'm going). */
-  action?: { label: string; onPress: () => void; loading?: boolean }
   placeholder?: string
   onFocus?: () => void
   /** The design gallery only: draws a transient state with no finger or keyboard. */
@@ -116,7 +111,6 @@ export function Composer({
   reason,
   countdown,
   warning,
-  action,
   placeholder = 'Say something to the room',
   onFocus,
   previewState,
@@ -149,7 +143,7 @@ export function Composer({
       ) : null}
       <Material role="bar" style={shape}>
         {locked ? (
-          <LockedRow state={state} reason={reason} countdown={countdown} action={action} />
+          <LockedRow state={state} reason={reason} countdown={countdown} />
         ) : (
           <>
             {reply ? <ReplyPreview name={reply.name} text={reply.text} onCancel={onCancelReply ?? (() => {})} /> : null}
@@ -315,7 +309,7 @@ function Failed({ onRetry }: { onRetry?: () => void }) {
   )
 }
 
-function LockedRow({ state, reason, countdown, action }: { state: Locked } & Pick<ComposerProps, 'reason' | 'countdown' | 'action'>) {
+function LockedRow({ state, reason, countdown }: { state: Locked } & Pick<ComposerProps, 'reason' | 'countdown'>) {
   const bold = useBoldText()
   const { icon, title, body: fallback } = LOCKED[state]
   const body = reason ?? fallback
@@ -344,9 +338,6 @@ function LockedRow({ state, reason, countdown, action }: { state: Locked } & Pic
           ) : null}
         </View>
       </View>
-      {state === 'notcheckedin' && action ? (
-        <Button kind="lit" size="sm" label={action.label} loading={action.loading} onPress={action.onPress} />
-      ) : null}
     </View>
   )
 }

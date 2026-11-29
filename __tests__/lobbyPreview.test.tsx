@@ -44,7 +44,7 @@ const preview = (over: object = {}) => ({
 })
 const drawPreview = async (props: Partial<React.ComponentProps<typeof EventLobbyPreview>> = {}) => {
   const onOpenRoom = jest.fn()
-  await render(<EventLobbyPreview eventId="ev1" timeZone="Asia/Kolkata" here={214} onOpenRoom={onOpenRoom} saved={false} rsvp={null} {...props} />)
+  await render(<EventLobbyPreview eventId="ev1" timeZone="Asia/Kolkata" here={214} onOpenRoom={onOpenRoom} saved={false} rsvp={null} roomNeedsCheckIn={false} {...props} />)
   return onOpenRoom
 }
 
@@ -87,7 +87,7 @@ describe('P-A, the event page’s Lobby card', () => {
     api.getBoardPreview.mockResolvedValue(preview({ canRead: false, latest: [] }))
     const onOpenRoom = jest.fn()
     const card = (p: { saved: boolean; rsvp: string | null; here?: number }) => (
-      <EventLobbyPreview eventId="ev1" timeZone="Asia/Kolkata" here={p.here ?? 214} onOpenRoom={onOpenRoom} saved={p.saved} rsvp={p.rsvp} />
+      <EventLobbyPreview eventId="ev1" timeZone="Asia/Kolkata" here={p.here ?? 214} onOpenRoom={onOpenRoom} saved={p.saved} rsvp={p.rsvp} roomNeedsCheckIn={false} />
     )
     const r = await render(card({ saved: false, rsvp: null }))
     expect(screen.getByText('Save it or say you’re going to read the Lobby.')).toBeTruthy()
@@ -133,6 +133,15 @@ describe('P-A, the event page’s Lobby card', () => {
     await fireEvent.press(screen.getByRole('button', { name: `The room is open, ${WORST.count.toLocaleString('en-US')} here now` }))
     expect(onOpenRoom).toHaveBeenCalled()
     expect(screen.queryByText('Lobby')).toBeNull()
+  })
+
+  // D-064 (SCRUM-1550): to somebody the room would refuse until they check in, the slot stays the Lobby.
+  it('live and nobody posted, the room needing a check-in: the read-only Lobby, no room card', async () => {
+    api.getBoardPreview.mockResolvedValue(preview({ state: 'read_only', phase: 'live', counts: { all: 0, offer: 0, seeking: 0, chat: 0, offerRides: 0 }, latest: [] }))
+    const onOpenRoom = await drawPreview({ roomNeedsCheckIn: true })
+    expect(screen.queryByText('The room is open')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Read the Lobby' })).toBeTruthy()
+    expect(onOpenRoom).not.toHaveBeenCalled()
   })
 
   it('says no number when it does not know how many are here', async () => {

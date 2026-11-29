@@ -58,7 +58,10 @@ export function roomVenueId(room: RoomLike | null | undefined): string | null {
 }
 
 /** What the room becomes when the server refuses it, by code — never by sentence. */
-export type RoomRefusalState = 'left' | 'out' | 'not_live'
+export type RoomRefusalState = 'left' | 'out' | 'not_live' | 'check_in'
+
+/** The server's one sentence for an event's room refused for want of a check-in there (D-064, serving 00p-2). */
+export const CHECK_IN_LINE = 'Check in at the venue to open the room.'
 
 const ROOM_REFUSALS: Record<string, RoomRefusalState> = {
   // You left it yourself: Rejoin.
@@ -69,6 +72,11 @@ const ROOM_REFUSALS: Record<string, RoomRefusalState> = {
   NOT_LIVE: 'not_live',
 }
 
-export function roomRefusalState(errorCode: string | undefined | null): RoomRefusalState | null {
+/**
+ * `reasonCode` says why when `errorCode` must stay what older builds read: FORBIDDEN with CHECK_IN_REQUIRED is an event's
+ * room that needs a check-in at the event (D-064), not "you're not in it". An older server never sends it.
+ */
+export function roomRefusalState(errorCode: string | undefined | null, reasonCode?: string | null): RoomRefusalState | null {
+  if (errorCode === 'FORBIDDEN' && reasonCode === 'CHECK_IN_REQUIRED') return 'check_in'
   return (errorCode && ROOM_REFUSALS[errorCode]) || null
 }

@@ -280,6 +280,15 @@ describe('the event page’s slot', () => {
     expect(previewView({ ...base, state: 'read_only', phase: 'live', counts: { ...base.counts, all: 0 } })).toBe('roomOpen')
   })
 
+  // D-064 (SCRUM-1550): the room needs a check-in, so a guest the server would refuse is never shown the room's card.
+  it('live and nobody posted, to somebody the room needs a check-in from: the Lobby, never the room', () => {
+    const quietLive = { ...base, state: 'read_only' as const, phase: 'live' as const, counts: { ...base.counts, all: 0 } }
+    expect(previewView(quietLive, true)).toBe('readOnly')
+    expect(previewView({ ...quietLive, canRead: false }, true)).toBe('gate')
+    // Control: admitted (or an older server, which never says), the room's card as before.
+    expect(previewView(quietLive, false)).toBe('roomOpen')
+  })
+
   it('says after doors why it is read-only, and until when in the event’s clock', () => {
     expect(plain(previewReadOnlyLine('2026-11-09T18:30:00Z', 'Asia/Kolkata', new Date('2026-11-09T10:00:00Z')))).toBe('The doors are open, so the Lobby is read-only. You can read it until Tomorrow · 12 AM.')
     expect(previewReadOnlyLine(undefined)).toBe('The doors are open, so the Lobby is read-only.')

@@ -62,11 +62,14 @@ LongPressMenu · ReactionFlight · SenderCard
   toast — never a modal.
 - **The composer** says why it can't post, in the server's words: muted
   (organizer or automatic, never a countdown — R11), locked, closed, not open
-  yet, hidden, "Slow down a moment" with the server's `retryAfter` counted down,
-  and "RSVP to this event to join the chat" with **I'm going**. A mute that
+  yet, hidden, and "Slow down a moment" with the server's `retryAfter` counted
+  down. A mute that
   arrives while you're here (`chat:memberMuted`) flips it in place with "Just
   now · the organizer muted you".
 - **Not in the room:** left / not a member (Rejoin), not live (Go live again),
+  an event's room that needs a check-in there ("Check in at the venue to open
+  the room." with See the event, from `reasonCode: CHECK_IN_REQUIRED`, D-064;
+  it opens on the check-in),
   removed by the organizer (the server's sentence, no action), gone (404, Back),
   a closed crew chat or Mix (Back). Each replaces the feed and the composer.
 - **Links** are tappable and open through a sheet that names the host, never

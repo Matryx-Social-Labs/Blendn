@@ -324,7 +324,7 @@ describe('the send button does not pretend the message is still in flight', () =
 
   it('locks only for a reason it can name, in the server’s words', () => {
     const src = COMPOSER()
-    for (const state of ['muted', 'hostmuted', 'automuted', 'closed', 'ratelimited', 'notcheckedin', 'notopen', 'hidden']) {
+    for (const state of ['muted', 'hostmuted', 'automuted', 'closed', 'ratelimited', 'notopen', 'hidden']) {
       expect(src).toMatch(new RegExp(`${state}: \\{\\s*icon: '`))
     }
     expect(src).toContain('const body = reason ?? fallback')
@@ -341,7 +341,7 @@ describe('the send button does not pretend the message is still in flight', () =
     const lock = LOCK()
     // A mute's state is whose it was (`muteLock`, SCRUM-1458).
     expect(lock).toMatch(/case 'USER_MUTED':\s*return muteLock\(mutedBy\)/)
-    for (const [code, state] of [['CHAT_LOCKED', 'closed'], ['NOT_CHECKED_IN', 'notcheckedin'], ['RATE_LIMITED', 'ratelimited']]) {
+    for (const [code, state] of [['CHAT_LOCKED', 'closed'], ['RATE_LIMITED', 'ratelimited']]) {
       expect(lock).toMatch(new RegExp(`case '${code}':[\\s\\S]*?state: '${state}'`))
     }
     // A rate limit lifts on its own; the server says when, and the clock counts it down.
@@ -350,7 +350,8 @@ describe('the send button does not pretend the message is still in flight', () =
     expect(ROOM()).toContain('composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode, result.success ? null : result.mutedBy)')
     expect(ROOM()).toContain('countdown={composer.countdown}')
     // A refused reaction's mute is the composer's to word (by `mutedBy`), never a toast of the server's sentence (SCRUM-1458).
-    expect(ROOM()).toMatch(/if \(result\.errorCode !== 'USER_MUTED'\) showToast\(userMessage\(result, "Couldn’t add your reaction/)
+    // A reaction refused for want of a check-in is the room's own state instead (D-064), so it has no toast either.
+    expect(ROOM()).toMatch(/if \(result\.errorCode !== 'USER_MUTED' && reactRefused !== 'check_in'\) showToast\(userMessage\(result, "Couldn’t add your reaction/)
   })
 
   it('locks a DM for the server’s cooldown when it rate-limits or spam-blocks', () => {

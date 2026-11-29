@@ -351,7 +351,7 @@ const COMPOSERS: [string, Partial<ComposerProps>][] = [
   ['focused', { previewState: 'focused' }],
   ['the counter · 100 left', { value: 'x'.repeat(900) }],
 ]
-const LOCKED: ComposerState[] = ['hostmuted', 'automuted', 'muted', 'closed', 'ratelimited', 'notcheckedin']
+const LOCKED: ComposerState[] = ['hostmuted', 'automuted', 'muted', 'closed', 'ratelimited']
 
 function Composers() {
   const [value, setValue] = useState('')
@@ -373,7 +373,6 @@ function Composers() {
             onSend={noop}
             state={state}
             countdown={state === 'ratelimited' ? '0:12' : undefined}
-            action={state === 'notcheckedin' ? { label: 'I’m going', onPress: noop } : undefined}
           />
         </Cell>
       ))}

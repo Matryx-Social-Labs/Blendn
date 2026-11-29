@@ -49,3 +49,9 @@ it('anything else, or a failed lookup: the old line', async () => {
   chat.mockRejectedValue(new Error('offline'))
   await expect(eventRoomDoor('e1', 'Vinyl Night')).resolves.toEqual({ kind: 'say', line: 'The chat for this event is not open yet.' })
 })
+
+// D-064 (SCRUM-1550): the door refuses anybody without a check-in at the event, in the server's own line.
+it('a guest who has not checked in: the check-in line, never "not open yet"', async () => {
+  chat.mockResolvedValue({ success: false, errorCode: 'FORBIDDEN', reasonCode: 'CHECK_IN_REQUIRED', error: 'Check in at the venue to open the room.' })
+  await expect(eventRoomDoor('e1', 'Vinyl Night')).resolves.toEqual({ kind: 'say', line: 'Check in at the venue to open the room.' })
+})
