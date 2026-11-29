@@ -324,7 +324,7 @@ describe('the send button does not pretend the message is still in flight', () =
 
   it('locks only for a reason it can name, in the server’s words', () => {
     const src = COMPOSER()
-    for (const state of ['muted', 'automuted', 'closed', 'ratelimited', 'notcheckedin', 'notopen', 'hidden']) {
+    for (const state of ['muted', 'hostmuted', 'automuted', 'closed', 'ratelimited', 'notcheckedin', 'notopen', 'hidden']) {
       expect(src).toMatch(new RegExp(`${state}: \\{\\s*icon: '`))
     }
     expect(src).toContain('const body = reason ?? fallback')
@@ -339,13 +339,15 @@ describe('the send button does not pretend the message is still in flight', () =
 
   it('turns the server’s refusal into a lock, alongside the kept failed bubble', () => {
     const lock = LOCK()
-    for (const [code, state] of [['USER_MUTED', 'muted'], ['CHAT_LOCKED', 'closed'], ['NOT_CHECKED_IN', 'notcheckedin'], ['RATE_LIMITED', 'ratelimited']]) {
+    // A mute's state is whose it was (`muteLock`, SCRUM-1458).
+    expect(lock).toMatch(/case 'USER_MUTED':\s*return muteLock\(mutedBy\)/)
+    for (const [code, state] of [['CHAT_LOCKED', 'closed'], ['NOT_CHECKED_IN', 'notcheckedin'], ['RATE_LIMITED', 'ratelimited']]) {
       expect(lock).toMatch(new RegExp(`case '${code}':[\\s\\S]*?state: '${state}'`))
     }
     // A rate limit lifts on its own; the server says when, and the clock counts it down.
     expect(lock).toContain('retryAfter ?? DEFAULT_WAIT_S')
     // Every answer re-decides it: a send that got through lifts it.
-    expect(ROOM()).toContain('composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode)')
+    expect(ROOM()).toContain('composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode, result.success ? null : result.mutedBy)')
     expect(ROOM()).toContain('countdown={composer.countdown}')
   })
 

@@ -34,8 +34,9 @@ describe('lockFromDoor', () => {
     expect(lockFor(null, 'This chat has been locked by the organiser', 'locked')).toEqual({ state: 'closed' })
     expect(lockFromDoor({ status: 'active', write: { allowed: false, reason: 'locked', message: 'This chat has been locked by the organiser' } })).toEqual({ state: 'closed' })
   })
-  it('a mute, with the server\'s sentence', () => {
-    expect(lockFromDoor({ status: 'active', write: { allowed: false, reason: 'muted', message: 'm' } })).toEqual({ state: 'muted', reason: 'm' })
+  it('a mute, in the composer\'s words for whoever `mutedBy` names (SCRUM-1458), never the server\'s sentence', () => {
+    expect(lockFromDoor({ status: 'active', write: { allowed: false, reason: 'muted', message: 'm' } })).toEqual({ state: 'muted' })
+    expect(lockFromDoor({ status: 'active', write: { allowed: false, reason: 'muted', mutedBy: 'host' } })).toEqual({ state: 'hostmuted' })
   })
   it('allowed, not yet open, malformed or absent: no lock', () => {
     expect(lockFromDoor({ write: { allowed: true, reason: null } })).toBeNull()

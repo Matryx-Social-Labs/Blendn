@@ -5,8 +5,6 @@
  * read's `write.mutedBy`, a refused send's `mutedBy`, and your own copy of `chat:memberMuted`. The just-muted line and
  * the composer both follow it.
  */
-import { readFileSync } from 'fs'
-import { join } from 'path'
 import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native'
 import { render, screen } from '@testing-library/react-native'
@@ -111,18 +109,6 @@ describe('your own copy of chat:memberMuted carries the word to the composer', (
     off()
     await render(composer(got[0]))
     expect(screen.getByLabelText(`Muted. ${body}`)).toBeTruthy()
-  })
-})
-
-describe('the room wires it (components/chat/RoomChat.tsx)', () => {
-  const ROOM = readFileSync(join(__dirname, '../components/chat/RoomChat.tsx'), 'utf8')
-  it('a live mute locks by the word, never by the server’s log sentence', () => {
-    expect(ROOM).toContain('composer.setLock(data.muted ? muteLock(data.mutedBy) : null)')
-    expect(ROOM).not.toMatch(/state: 'muted', reason: data\.reason/)
-  })
-  it('the just-muted line is the lock’s own mute, and a refusal carries the word', () => {
-    expect(ROOM).toMatch(/<JustMutedLine state=\{justMuted\} \/>/)
-    expect(ROOM).toContain('result.success ? null : result.mutedBy')
   })
 })
 

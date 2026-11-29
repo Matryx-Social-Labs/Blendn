@@ -877,6 +877,8 @@ export interface ApiResponse<T = unknown> {
    */
   roomKind?: string
   roomName?: string
+  /** A `USER_MUTED` refusal's word for who muted you (`muteLock`, lib/useComposerLock.ts), never a person. */
+  mutedBy?: string
   /** Field errors: `field` is the path the server names (`tags.2`), `message` its sentence. */
   errors?: Array<{ field?: string; message: string }>
 }
@@ -1515,7 +1517,15 @@ export interface EventChatData {
   /** You as this room names you (yours only). */
   you?: { pseudonym?: string | null }
   /** This caller's answer to "may I write here": `reason` names their mute, ban or the room's state; `message` is the closed sentence. */
-  write?: { allowed: boolean; reason?: string | null; message?: string | null; closesAt?: string | null; eventEndedAt?: string | null }
+  write?: {
+    allowed: boolean
+    reason?: string | null
+    message?: string | null
+    /** Who muted you, while you are (`reason: 'muted'`): `host`, `auto` or `staff`, never a person (blendn-admin #1175). */
+    mutedBy?: string
+    closesAt?: string | null
+    eventEndedAt?: string | null
+  }
   [key: string]: unknown
 }
 
@@ -1895,6 +1905,7 @@ class ApiClientClass {
         ...(typeof parsed.field === 'string' ? { field: parsed.field } : {}),
         ...(typeof parsed.roomKind === 'string' ? { roomKind: parsed.roomKind } : {}),
         ...(typeof parsed.roomName === 'string' ? { roomName: parsed.roomName } : {}),
+        ...(typeof parsed.mutedBy === 'string' ? { mutedBy: parsed.mutedBy } : {}),
         error: this.buildErrorMessage(response, parsed, endpoint),
         errors: parsed?.errors as Array<{ field?: string; message: string }> | undefined,
       }

@@ -80,7 +80,7 @@ import {
 import { clockTime } from '../../lib/time'
 import { withDaySeparators } from '../../lib/unreadDivider'
 import { useAuth } from '../../lib/useAuth'
-import { isReadOnlyLock, lockFor, lockFromDoor, saidWrite, useComposerLock, type ComposerLock } from '../../lib/useComposerLock'
+import { isReadOnlyLock, lockFor, lockFromDoor, muteLock, saidWrite, useComposerLock, type ComposerLock, type MuteState } from '../../lib/useComposerLock'
 import { atEndOf, scrollListToEnd, useFollowEnd } from '../../lib/useFollowEnd'
 import { useReducedMotion } from '../../lib/motion'
 import type { PollRefusal } from '../../lib/chatPoll'
@@ -210,8 +210,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
   const [removedLine, setRemovedLine] = useState<string | null | undefined>(undefined)
   /** An event room that is not there any more (404, R2-D2 room states #02). */
   const [gone, setGone] = useState(false)
-  /** A mute that arrived while you were here (`chat:memberMuted`, R2-D2 composer #06). */
-  const [justMuted, setJustMuted] = useState(false)
+  /** A mute that arrived while you were here (`chat:memberMuted`, R2-D2 composer #06), as whose it was. */
+  const [justMuted, setJustMuted] = useState<MuteState | null>(null)
   /** The place, from the opener (the place screen) or the room's own row (M4). */
   const openedFromPlace = idParam(params.venueId)
   const venueId = openedFromPlace ?? roomInfo.venueId ?? null
@@ -567,11 +567,12 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
         if (crewLine) setClosedLine(crewLine)
         else setRemovedLine('The host has removed you from this room.')
       }),
-      // A mute arriving live flips the composer in place, with a "Just now" line (R2-D2 #06).
+      // A mute arriving live flips the composer in place, with a "Just now" line (R2-D2 #06), worded by `mutedBy`.
       subscribeToChatMemberMuted(roomId, (data) => {
         if (data.userId !== currentUser?.id) return
-        composer.setLock(data.muted ? { state: 'muted', reason: data.reason } : null)
-        setJustMuted(data.muted)
+        const mute = data.muted ? muteLock(data.mutedBy) : null
+        composer.setLock(mute)
+        setJustMuted(mute?.state ?? null)
       }),
     ]
     return () => {
@@ -604,8 +605,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
       }
       // Every answer re-decides the lock: a refusal sets it, a send that got through lifts it.
       const place = result.success ? null : refusalPlace(result.errorCode, result.error)
-      if (place !== 'links') composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode)
-      if (result.success) setJustMuted(false)
+      if (place !== 'links') composer.apply(result.success ? null : result.errorCode, result.retryAfter, result.error, result.success ? null : result.reasonCode, result.success ? null : result.mutedBy)
+      if (result.success) setJustMuted(null)
       const closed = !result.success && roomKind ? roomClosedLine(roomKind, result.errorCode) : null
       if (closed) setClosedLine(closed)
       const sendRefused = result.success ? null : roomRefusalState(result.errorCode)
@@ -705,7 +706,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     const reactRefused = roomRefusalState(result.errorCode)
     if (reactRefused === 'left') markRoomLeft(roomId)
     else if (reactRefused === 'not_live') setNotLive(true)
-    else if (lockFor(result.errorCode, undefined, result.reasonCode)) composer.apply(result.errorCode, undefined, result.error, result.reasonCode)
+    else if (lockFor(result.errorCode, undefined, result.reasonCode)) composer.apply(result.errorCode, undefined, result.error, result.reasonCode, result.mutedBy)
     showToast(userMessage(result, "Couldn’t add your reaction. Try again."), 'error', { haptic: 'error' })
   }
 
@@ -1181,7 +1182,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
             ) : null}
 
             <View style={[styles.dock, { paddingBottom: dockBottom }]} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height - dockBottom)}>
-              {justMuted && lock?.state === 'muted' ? <JustMutedLine /> : null}
+              {justMuted && lock?.state === justMuted ? <JustMutedLine state={justMuted} /> : null}
               <Composer
                 testID="room-composer"
                 value={newMessage}

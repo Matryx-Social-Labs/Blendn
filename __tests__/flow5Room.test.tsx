@@ -12,7 +12,7 @@ let mockParams: Record<string, string> = { id: 'g1' }
 const mockMessage: Array<(d: { message: Record<string, unknown> }) => void> = []
 const mockDeleted: ((d: { chatGroupId: string; messageId: string; moderation?: boolean; userId?: string }) => void)[] = []
 const mockToast = jest.fn()
-const mockMuted: Array<(d: { userId: string; muted: boolean; reason?: string }) => void> = []
+const mockMuted: Array<(d: { userId: string; muted: boolean; reason?: string; mutedBy?: string }) => void> = []
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -306,9 +306,49 @@ it('a mute that lands while you are here flips the composer, and says it just ha
   // Somebody else's mute is not yours.
   await act(async () => mockMuted.forEach((f) => f({ userId: 'u-c', muted: true })))
   expect(screen.getByLabelText('Message')).toBeTruthy()
-  await act(async () => mockMuted.forEach((f) => f({ userId: 'u-a', muted: true })))
+  await act(async () => mockMuted.forEach((f) => f({ userId: 'u-a', muted: true, mutedBy: 'host' })))
   expect(screen.queryByLabelText('Message')).toBeNull()
   expect(screen.getByText('Just now · the host muted you')).toBeTruthy()
+})
+
+/*
+ * SCRUM-1458: who muted you, as the server's one word `mutedBy` (blendn-admin #1175), from each of the three ways it
+ * arrives. `host` names the host, `auto` the room's filter; `staff`, absent or a word this build does not know names nobody.
+ */
+describe.each([
+  ['host', 'Just now · the host muted you', 'The host has muted you in this room.'],
+  ['auto', 'Just now · the room’s filter muted you', 'You are muted in this room. Your messages have been flagged for policy violations.'],
+  ['staff', 'Just now · you were muted', 'You are muted in this room.'],
+  [undefined, 'Just now · you were muted', 'You are muted in this room.'],
+  ['moderator', 'Just now · you were muted', 'You are muted in this room.'],
+] as const)('mutedBy %p', (mutedBy, line, body) => {
+  const withWord = mutedBy ? { mutedBy } : {}
+
+  it('your own chat:memberMuted: the just-muted line and the composer, never the server’s log line', async () => {
+    await open()
+    await act(async () => mockMuted.forEach((f) => f({ userId: 'u-a', muted: true, reason: 'Muted by admin', ...withWord })))
+    expect(screen.getByText(line)).toBeTruthy()
+    expect(screen.getByLabelText(`Muted. ${body}`)).toBeTruthy()
+    expect(screen.queryByText('Muted by admin')).toBeNull()
+  })
+
+  it('the room read on reopening (write.mutedBy): the composer, and no "just now"', async () => {
+    api.getChatMessages.mockResolvedValue({
+      success: true,
+      data: { status: 'active', write: { allowed: false, reason: 'muted', message: null, ...withWord }, messages: [theirs], pagination: { hasMore: false, nextCursor: null } },
+    } as never)
+    await open()
+    expect(screen.getByLabelText(`Muted. ${body}`)).toBeTruthy()
+    expect(screen.queryByText(/^Just now ·/)).toBeNull()
+  })
+
+  it('a refused send (403 USER_MUTED): the composer', async () => {
+    // An older server's sentence for a staff mute named the host: the composer goes by the word, not the sentence.
+    api.sendChatMessage.mockResolvedValue({ success: false, errorCode: 'USER_MUTED', reasonCode: 'muted', error: 'The host has muted you in this room.', ...withWord } as never)
+    await open()
+    await send('hello')
+    expect(screen.getByLabelText(`Muted. ${body}`)).toBeTruthy()
+  })
 })
 
 describe('the newest chip counts a message once', () => {

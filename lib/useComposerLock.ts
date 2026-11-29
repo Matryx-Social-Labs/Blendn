@@ -5,6 +5,17 @@ import { waitLabel } from './chatFeed'
 import type { ChatHistoryData, RoomWriteRead } from './apiClient'
 
 export type ComposerLock = { state: ComposerState; reason?: string }
+/** The composer's three mutes: by the host, by the room's filter, by nobody named. */
+export type MuteState = Extract<ComposerState, 'hostmuted' | 'automuted' | 'muted'>
+
+/**
+ * Who muted you, as the server's one word (`mutedBy`, blendn-admin #1175), as the composer's mute. `host` names the host,
+ * `auto` the room's filter; `staff`, absent (a server before #1175) or a word this build does not know names nobody. The
+ * wording is the composer's own, never the server's sentence: an older server's refusal blamed the host for a staff mute.
+ */
+export function muteLock(mutedBy: string | null | undefined): ComposerLock & { state: MuteState } {
+  return { state: mutedBy === 'host' ? 'hostmuted' : mutedBy === 'auto' ? 'automuted' : 'muted' }
+}
 
 /** Without the server's `retryAfter`, a rate limit lifts quietly after this (it shows no clock). */
 const DEFAULT_WAIT_S = 5
@@ -19,13 +30,18 @@ const MAX_WAIT_S = 120
  * no `retryAfter` (SPAM_BLOCKED has none yet, SCRUM-624) it shows no clock.
  * A mute never has one (R11).
  */
-export function lockFor(errorCode: string | null | undefined, serverText?: string, reasonCode?: string | null): ComposerLock | null {
+export function lockFor(
+  errorCode: string | null | undefined,
+  serverText?: string,
+  reasonCode?: string | null,
+  mutedBy?: string | null
+): ComposerLock | null {
   // The server's own word for why (`write.reason`, SV-5) beats parsing its sentence.
-  const byReason = lockForReason(reasonCode, serverText)
+  const byReason = lockForReason(reasonCode, serverText, mutedBy)
   if (byReason) return byReason
   switch (errorCode) {
     case 'USER_MUTED':
-      return { state: 'muted', reason: serverText }
+      return muteLock(mutedBy)
     case 'CHAT_LOCKED':
       // No organizer lock (SCRUM-893): a server that still answers it is a room closed to you, in the closed state's own
       // words: the server's sentence for it still says "locked by the organizer".
@@ -53,11 +69,11 @@ export function lockFor(errorCode: string | null | undefined, serverText?: strin
  * `write.reason` / `reasonCode` (blendn-admin `lib/chat-window.ts` WriteDenial) as the composer's state. `banned`,
  * `left` and `not_live` are not locks: the room has its own states for them. Unknown → null, so the caller falls back.
  */
-export function lockForReason(reason: string | null | undefined, serverText?: string | null): ComposerLock | null {
+export function lockForReason(reason: string | null | undefined, serverText?: string | null, mutedBy?: string | null): ComposerLock | null {
   const text = serverText ?? undefined
   switch (reason) {
     case 'muted':
-      return { state: 'muted', reason: text }
+      return muteLock(mutedBy)
     case 'locked':
       return { state: 'closed' }
     case 'window_closed':
@@ -90,7 +106,7 @@ export function lockFromDoor(data: RoomWriteRead | ChatHistoryData | null | unde
   const message = typeof d.write?.message === 'string' ? d.write.message : undefined
   if (d.status === 'locked') return lockForReason('locked', message)
   if (!d.write || d.write.allowed !== false || typeof d.write.reason !== 'string' || d.write.reason === 'not_open_yet') return null
-  return lockForReason(d.write.reason, message)
+  return lockForReason(d.write.reason, message, d.write.mutedBy)
 }
 
 /**
@@ -116,9 +132,9 @@ export function useComposerLock() {
 
   /** Every send's answer re-decides the lock: a refusal sets it, a send that got through lifts it. */
   const apply = useCallback(
-    (errorCode?: string | null, retryAfter?: number, serverText?: string, reasonCode?: string | null) => {
+    (errorCode?: string | null, retryAfter?: number, serverText?: string, reasonCode?: string | null, mutedBy?: string | null) => {
       stop()
-      const next = lockFor(errorCode, serverText, reasonCode)
+      const next = lockFor(errorCode, serverText, reasonCode, mutedBy)
       setLock(next)
       if (next?.state !== 'ratelimited') return
       let left = Math.min(Math.max(retryAfter ?? DEFAULT_WAIT_S, 1), MAX_WAIT_S)
