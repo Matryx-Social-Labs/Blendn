@@ -2,6 +2,7 @@ import { Children, Fragment, type ReactNode } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 
 import { COLOR, MATERIAL, RADIUS } from '../../lib/design/tokens'
+import { tiledCard, TiledCard } from '../ds/SettingsRow'
 import { IC_HAIRLINE, useIncreaseContrast } from '../ds/shared'
 
 /** flow10.js `make`: a block inside the sheet is 8% white on iOS glass, sunken on Android's solid sheet. */
@@ -16,12 +17,15 @@ export function RowsCard({ children, onSheet = false, testID }: { children: Reac
   const contrast = useIncreaseContrast()
   return (
     <View testID={testID} style={[styles.card, onSheet && styles.onSheet, contrast && IC_HAIRLINE]}>
-      {Children.toArray(children).map((row, i) => (
-        <Fragment key={i}>
-          {i ? <View accessibilityElementsHidden style={[styles.hairline, contrast && styles.hairlineContrast]} /> : null}
-          {row}
-        </Fragment>
-      ))}
+      {/* A card with a switch row tiles every row, one text column (SCRUM-1568). */}
+      <TiledCard.Provider value={tiledCard(children)}>
+        {Children.toArray(children).map((row, i) => (
+          <Fragment key={i}>
+            {i ? <View accessibilityElementsHidden style={[styles.hairline, contrast && styles.hairlineContrast]} /> : null}
+            {row}
+          </Fragment>
+        ))}
+      </TiledCard.Provider>
     </View>
   )
 }

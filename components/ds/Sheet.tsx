@@ -252,6 +252,8 @@ export type SheetProps = {
   /**
    * A picture above the title, in place of the icon well: the push ask's lock screen (SCRUM-1006). It scrolls with the title
    * and body instead of pinning, so a tall picture never leaves a small phone's body without room. It owns its own label.
+   * It yields to the words: where art, title and body overflow the sheet (the largest text, a small phone) it is left out
+   * for that opening (SCRUM-1562).
    */
   art?: ReactNode
   /** Named with the verb, never "OK"; sorted into the fixed order. `kind` defaults to `secondary`. */
@@ -598,7 +600,26 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
   const [overflowing, setOverflowing] = useState(false)
   /** The scroll's content height, for its floor under a pinned header. */
   const [contentTall, setContentTall] = useState(0)
-  const measureOverflow = () => setOverflowing(contentSize.current > contentHeight.current + 1)
+  /*
+   * The art yields to the words (SCRUM-1562, advisor pick B): at the largest text the push ask's lock screen and its title
+   * filled the sheet and the sentence sat under the pinned buttons. Once the scroll has both of its measurements, a picture
+   * that makes it overflow goes for that opening; it is drawn unseen until then, so it never shows and vanishes. One answer
+   * per picture (a new opening brings a new one), so the shorter sheet cannot bring it back and forth.
+   */
+  const [artCheck, setArtCheck] = useState<{ art: ReactNode; fits: boolean } | null>(null)
+  const artKnown = !!art && artCheck?.art === art
+  /** Which of the scroll's two measurements have come since this picture was set: both must, or a stale one answers. */
+  const measuredFor = useRef<{ art: ReactNode; room: boolean; content: boolean }>({ art: null, room: false, content: false })
+  const measureOverflow = (which: 'room' | 'content') => {
+    const over = contentSize.current > contentHeight.current + 1
+    setOverflowing(over)
+    if (!art) return
+    const was = measuredFor.current.art === art ? measuredFor.current : { art, room: false, content: false }
+    const now = { ...was, [which]: true }
+    measuredFor.current = now
+    // ponytail: a picture swapped in place with nothing resized gets no new measurement and stays unseen; the words still show.
+    if (now.room && now.content) setArtCheck((check) => (check?.art === art ? check : { art, fits: !over }))
+  }
   useEffect(() => {
     if (overflowing) content.current?.flashScrollIndicators()
   }, [overflowing])
@@ -779,7 +800,20 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     bodyEl
   ) : hasHead ? (
     <>
-      {art ?? iconEl}
+      {art ? (
+        artKnown && artCheck?.fits === false ? null : (
+          <View
+            testID={testID && `${testID}-art`}
+            accessibilityElementsHidden={!artKnown}
+            importantForAccessibility={artKnown ? 'auto' : 'no-hide-descendants'}
+            style={artKnown ? styles.artShown : styles.artUnseen}
+          >
+            {art}
+          </View>
+        )
+      ) : (
+        iconEl
+      )}
       {titleEl}
       {bodyEl}
     </>
@@ -932,12 +966,12 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                     ref={content}
                     onLayout={(e) => {
                       contentHeight.current = e.nativeEvent.layout.height
-                      measureOverflow()
+                      measureOverflow('room')
                     }}
                     onContentSizeChange={(_w, h) => {
                       contentSize.current = h
                       setContentTall(h)
-                      measureOverflow()
+                      measureOverflow('content')
                     }}
                     onScrollBeginDrag={() => (handScrolled.current = true)}
                     onScroll={onContentScroll}
@@ -1047,4 +1081,7 @@ const styles = StyleSheet.create({
   contentInner: { gap: SPACE.md, paddingHorizontal: SPACE.gutter },
   contentBelow: { paddingTop: SPACE.md },
   pinned: { marginTop: 'auto' },
+  /** The art takes its room unseen until the scroll has said whether it fits (SCRUM-1562). */
+  artUnseen: { opacity: 0 },
+  artShown: { opacity: 1 },
 })

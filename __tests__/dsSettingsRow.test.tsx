@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Dimensions, StyleSheet, Text } from 'react-native'
 
+import { RowsCard } from '../components/crews/RowsCard'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
 import { HueProvider, PRESSED_WASH, SELECTION } from '../components/ds/shared'
 import { COLOR, FONT_FAMILY, ICON, MATERIAL, RADIUS, SPACE, TYPE } from '../lib/design/tokens'
@@ -173,7 +174,6 @@ describe('<SettingsRow>', () => {
     })
 
     it('a crew’s card (RowsCard) with a switch tiles its arrow rows too', async () => {
-      const { RowsCard } = require('../components/crews/RowsCard') as typeof import('../components/crews/RowsCard')
       await render(
         <RowsCard>
           <SettingsRow icon="bell-off" title="Mute the crew chat" trail="switch" value={false} onValueChange={jest.fn()} />
@@ -270,8 +270,9 @@ describe('<SettingsGroup>', () => {
     expect(screen.getByRole('header', { name: 'Privacy' })).toBeTruthy()
     const lines = screen.getAllByTestId('g-hairline', { includeHiddenElements: true })
     expect(lines).toHaveLength(2)
+    // jest's window is at fontScale 2: a card with a switch stacks every row (SCRUM-1568), so each text starts at the card's edge.
     expect(StyleSheet.flatten(lines[0].props.style)).toMatchObject({
-      marginLeft: SPACE.lg + ICON.control + SPACE.lg,
+      marginLeft: SPACE.lg,
       backgroundColor: COLOR.hairline,
     })
   })

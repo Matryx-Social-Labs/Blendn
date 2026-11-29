@@ -1,4 +1,4 @@
-import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
@@ -76,11 +76,32 @@ function SwitchTile({ icon, on, testID }: { icon: IconName; on: boolean; testID?
   )
 }
 
+/**
+ * One column per card (SCRUM-1568, board waves-row-00p-2 A): in a card that holds a switch row, every row draws its glyph in
+ * the tile and stacks at the accessibility sizes as a switch row does, so switch rows and arrow rows share one text edge at
+ * every size. An arrow row's tile is the switch tile at rest; it never lights. A card without a switch is untouched.
+ */
+export const TiledCard = createContext(false)
+
+const rowProps = (row: unknown) => (isValidElement(row) ? (row.props as Partial<SettingsRowProps>) : null)
+
+/**
+ * A card is tiled when one of its rows is a switch with a glyph of ours, or when its board draws the tile (`force`). Any card
+ * of rows provides it (`TiledCard`): SettingsGroup, and a crew's RowsCard.
+ */
+export function tiledCard(rows: ReactNode, force = false): boolean {
+  return force || Children.toArray(rows).some((row) => {
+    const p = rowProps(row)
+    return p?.trail === 'switch' && !!p.icon && !p.leading
+  })
+}
+
 /** Where a row's text starts, so the hairline under the row above begins there. A stacked row's text starts at its edge. */
-const textEdge = (row: unknown, large: boolean) => {
-  const p = isValidElement(row) ? (row.props as Partial<SettingsRowProps>) : null
-  if (large && p?.trail === 'switch') return SPACE.lg
-  return SPACE.lg + (p?.trail === 'switch' && p.icon && !p.leading ? TILE : ICON.control) + SPACE.lg
+const textEdge = (row: unknown, large: boolean, tiled: boolean) => {
+  const p = rowProps(row)
+  const ownTile = p?.trail === 'switch' || tiled
+  if (large && ownTile) return SPACE.lg
+  return SPACE.lg + (ownTile && p?.icon && !p.leading ? TILE : ICON.control) + SPACE.lg
 }
 
 /**
@@ -94,7 +115,8 @@ const textEdge = (row: unknown, large: boolean) => {
  * <Toggle>'s thumb. Busy dims the toggle beside its spinner. The title and
  * hint grow to their roles' caps and the row grows. At the accessibility sizes
  * a switch row stacks, as iOS Settings does: the glyph, the text at the card's
- * full width, then the switch under it. Side by side, the 51 pt switch left the
+ * full width, then the switch under it. In a card with a switch (`TiledCard`)
+ * every row is drawn that way, its arrow under its text: one column (SCRUM-1568). Side by side, the 51 pt switch left the
  * text a column one to three words wide, four screens tall (RC drive 3 D-D).
  * Increase Contrast whitens the trailing glyph.
  */
@@ -129,7 +151,9 @@ export function SettingsRow({
   useRollbackHaptic(error)
 
   const isSwitch = trail === 'switch'
-  const stacked = useLargeText() && isSwitch
+  // A switch row, or any row of a card with one (`TiledCard`): the tile, and the stack at the accessibility sizes.
+  const tiled = useContext(TiledCard) || isSwitch
+  const stacked = useLargeText() && tiled
   const measure = useMinMeasure('bodyStrong')
   // Text and an accessory share a row that wraps: past the text's measure the accessory goes under it (`useMinMeasure`).
   const beside = !!accessory && !stacked
@@ -185,7 +209,7 @@ export function SettingsRow({
       ]}
     >
       {leading ??
-        (icon ? isSwitch ? <SwitchTile testID={testID && `${testID}-tile`} icon={icon} on={value} /> : <Icon name={icon} size={ICON.control} color={ink} /> : null)}
+        (icon ? tiled ? <SwitchTile testID={testID && `${testID}-tile`} icon={icon} on={isSwitch && value} /> : <Icon name={icon} size={ICON.control} color={ink} /> : null)}
       {beside ? (
         <View testID={testID && `${testID}-body`} style={styles.body}>
           {words}
@@ -230,6 +254,7 @@ export function SettingsGroup({
   children,
   danger = false,
   sentence = false,
+  tiled: forceTiles = false,
   testID,
 }: {
   title?: string
@@ -238,11 +263,14 @@ export function SettingsGroup({
   sentence?: boolean
   /** The Danger zone (Flow 7): no fill, a 1 pt outline in the destructive colour at 38%, and 24 pt more room above it. */
   danger?: boolean
+  /** Tile every row though none is a switch, where the card's board draws the tile (Notification settings' Sounds card). */
+  tiled?: boolean
   testID?: string
 }) {
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const large = useLargeText()
+  const tiled = tiledCard(children, forceTiles)
   return (
     <View testID={testID} style={[styles.group, danger && styles.dangerRoom]}>
       {title ? (
@@ -251,19 +279,21 @@ export function SettingsGroup({
         </Text>
       ) : null}
       <View testID={testID && `${testID}-card`} style={[styles.card, danger && styles.dangerCard, contrast && IC_HAIRLINE]}>
-        {Children.toArray(children).map((row, i) => (
-          // `toArray` keys each row, so a row's focus and rollback state stay with it when rows come and go.
-          <Fragment key={isValidElement(row) ? row.key : i}>
-            {i ? (
-              <View
-                testID={testID && `${testID}-hairline`}
-                accessibilityElementsHidden
-                style={[styles.hairline, { marginLeft: textEdge(row, large) }, contrast && styles.hairlineContrast]}
-              />
-            ) : null}
-            {row}
-          </Fragment>
-        ))}
+        <TiledCard.Provider value={tiled}>
+          {Children.toArray(children).map((row, i) => (
+            // `toArray` keys each row, so a row's focus and rollback state stay with it when rows come and go.
+            <Fragment key={isValidElement(row) ? row.key : i}>
+              {i ? (
+                <View
+                  testID={testID && `${testID}-hairline`}
+                  accessibilityElementsHidden
+                  style={[styles.hairline, { marginLeft: textEdge(row, large, tiled) }, contrast && styles.hairlineContrast]}
+                />
+              ) : null}
+              {row}
+            </Fragment>
+          ))}
+        </TiledCard.Provider>
       </View>
     </View>
   )
