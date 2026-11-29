@@ -357,6 +357,14 @@ export function notificationTarget(data: Record<string, any> | undefined): Href 
       break
     }
     case 'group_message': {
+      /*
+       * A wave (D-060, SCRUM-1533): somebody in the room waved at you, and every build gets it as a room push. The Room on
+       * People is where they are (`/room` opens it there). The push names nobody, by design: nothing here may either.
+       */
+      if (data.kind === 'wave') {
+        target = '/room'
+        break
+      }
       if (data.chatGroupId) {
         /*
          * A reply in a crew's or a Blend's room opens as that room (the

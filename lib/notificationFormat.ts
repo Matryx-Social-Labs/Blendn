@@ -26,6 +26,8 @@ export type NotificationKind =
   | 'message_request_response'
   | 'waitlist_promoted'
   | 'match'
+  /** Somebody in the room waved at you (D-060). Its push and row data are a `group_message` with `kind: 'wave'`; it names nobody. */
+  | 'wave'
   | 'reveal_request'
   | 'reveal'
   /** Somebody asked to join your board post. No handle, no text. */
