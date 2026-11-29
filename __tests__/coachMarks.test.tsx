@@ -58,6 +58,55 @@ beforeEach(async () => {
 })
 afterEach(() => jest.useRealTimers())
 
+/*
+ * SCRUM-1200: the push ask at the first check-in is a sheet over the Room, and its "Turn on notifications" brings the phone's
+ * own dialog. The Room's mark (room_reveal) would otherwise come up under either and be counted as seen unseen.
+ */
+describe('never under a sheet or the phone’s own dialog (SCRUM-1200)', () => {
+  // A plain value on the mock, not a getter: set it as the native module would.
+  const appState = AppState as { currentState: string }
+  let onAppState: (() => void) | null = null
+  beforeEach(() => {
+    appState.currentState = 'active'
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      onAppState = listener as () => void
+      return { remove: () => (onAppState = null) } as never
+    })
+  })
+  afterEach(() => {
+    closeSheet()
+    appState.currentState = 'active'
+  })
+  const setAppState = (next: string) =>
+    act(async () => {
+      appState.currentState = next
+      onAppState?.()
+    })
+
+  it('waits while an app-wide sheet is up, then shows; it is not spent under it', async () => {
+    const userId = signIn()
+    showSheet({ kind: 'actions', title: 'Want to hear from the host tonight?', actions: [] } as never)
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await act(async () => closeSheet())
+    expect(hook.result.current.visible).toBe(true)
+  })
+
+  it('hides under the phone’s own dialog (the app goes inactive), is not spent there, and is back once it is answered', async () => {
+    const userId = signIn()
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(true)
+    await setAppState('inactive')
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await setAppState('active')
+    expect(hook.result.current.visible).toBe(true)
+  })
+})
+
 describe('useCoachMark', () => {
   it('waits for ready, appears once, and is written as seen once it has stayed for the dwell', async () => {
     const userId = signIn()
@@ -212,48 +261,3 @@ describe('useCoachMark', () => {
   })
 })
 
-/*
- * SCRUM-1200: the push ask at the first check-in is a sheet over the Room, and its "Turn on notifications" brings the phone's
- * own dialog. The Room's mark (room_reveal) would otherwise come up under either and be counted as seen unseen.
- */
-describe('never under a sheet or the phone’s own dialog (SCRUM-1200)', () => {
-  let appState = 'active'
-  let onAppState: (() => void) | null = null
-  beforeEach(() => {
-    appState = 'active'
-    jest.spyOn(AppState, 'currentState', 'get').mockImplementation(() => appState as never)
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-      onAppState = listener as () => void
-      return { remove: () => (onAppState = null) } as never
-    })
-  })
-  afterEach(() => closeSheet())
-  const setAppState = (next: string) =>
-    act(async () => {
-      appState = next
-      onAppState?.()
-    })
-
-  it('waits while an app-wide sheet is up, then shows; it is not spent under it', async () => {
-    const userId = signIn()
-    showSheet({ kind: 'actions', title: 'Want to hear from the host tonight?', actions: [] } as never)
-    const hook = await mount(OTHER)
-    expect(hook.result.current.visible).toBe(false)
-    await dwell()
-    expect(await stored(OTHER, userId)).toBeNull()
-    await act(async () => closeSheet())
-    expect(hook.result.current.visible).toBe(true)
-  })
-
-  it('hides under the phone’s own dialog (the app goes inactive), is not spent there, and is back once it is answered', async () => {
-    const userId = signIn()
-    const hook = await mount(OTHER)
-    expect(hook.result.current.visible).toBe(true)
-    await setAppState('inactive')
-    expect(hook.result.current.visible).toBe(false)
-    await dwell()
-    expect(await stored(OTHER, userId)).toBeNull()
-    await setAppState('active')
-    expect(hook.result.current.visible).toBe(true)
-  })
-})
