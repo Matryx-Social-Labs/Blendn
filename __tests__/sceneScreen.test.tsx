@@ -844,6 +844,67 @@ describe('the room’s countdown is the Scene’s (R6-5)', () => {
   })
 })
 
+/*
+ * D-064 (SCRUM-1550): an event's room needs a check-in at that event. The event says so (`chatGroup.checkInRequired`, serving
+ * 00p-2); going or saved gives the Lobby and the line, and no door onto a room the server would refuse. Missing (an older
+ * server) is false: today's page.
+ */
+describe('the room needs a check-in (D-064)', () => {
+  const LINE = 'Check in at the venue to open the room.'
+  const room = (checkInRequired?: boolean) => ({ chatGroup: { id: 'g1', name: 'Vinyl Night', status: 'active', ...(checkInRequired === undefined ? {} : { checkInRequired }) } })
+  const start = new Date(Date.now() + 48 * 3_600_000)
+  const twoDaysOut = { startTime: start.toISOString(), endTime: new Date(start.getTime() + 3 * 3_600_000).toISOString() }
+  const soon = new Date(Date.now() + 3_600_000)
+  const insideTheDoors = { startTime: soon.toISOString(), endTime: new Date(soon.getTime() + 3 * 3_600_000).toISOString() }
+  const lobbyNeedsCheckIn = () => mockLobbyProps.mock.calls.at(-1)?.[0]?.roomNeedsCheckIn
+
+  it('going, before the doors: the line where "Room opens" was', async () => {
+    api.getEvent.mockResolvedValue(detail({ ...twoDaysOut, ...room(true) }, { rsvpStatus: 'going' }) as never)
+    await open()
+    const line = await screen.findByTestId('scene-room-check-in')
+    expect(within(line).getByText(LINE)).toBeTruthy()
+    expect(screen.queryByTestId('scene-room-opens')).toBeNull()
+  })
+
+  it('going, inside the doors: no Open the room, the way out kept, the line', async () => {
+    api.getEvent.mockResolvedValue(detail({ ...insideTheDoors, ...room(true) }, { rsvpStatus: 'going' }) as never)
+    await open()
+    const dock = await screen.findByTestId('scene-dock')
+    expect(within(dock).queryByRole('button', { name: 'Open the room' })).toBeNull()
+    expect(within(dock).queryByText('The room is open')).toBeNull()
+    expect(within(dock).getByText('Change')).toBeTruthy()
+    expect(screen.getByTestId('scene-room-check-in')).toBeTruthy()
+    expect(api.getEventChat).not.toHaveBeenCalled()
+  })
+
+  it('saved and live: the line, and the Lobby is told not to offer the room', async () => {
+    api.getEvent.mockResolvedValue(detail({ startTime: hours(-1), endTime: hours(2), ...room(true) }, { isFavorited: true }) as never)
+    await open()
+    expect(await screen.findByTestId('scene-room-check-in')).toBeTruthy()
+    expect(lobbyNeedsCheckIn()).toBe(true)
+  })
+
+  it('neither going nor saved: no line, and still no room in the Lobby slot', async () => {
+    api.getEvent.mockResolvedValue(detail({ startTime: hours(-1), endTime: hours(2), ...room(true) }) as never)
+    await open()
+    await screen.findByTestId('scene-guide')
+    expect(screen.queryByTestId('scene-room-check-in')).toBeNull()
+    expect(lobbyNeedsCheckIn()).toBe(true)
+  })
+
+  it.each([
+    ['false', false],
+    ['missing (an older server)', undefined],
+  ])('checkInRequired %s: today’s page (control)', async (_, flag) => {
+    api.getEvent.mockResolvedValue(detail({ ...insideTheDoors, ...room(flag) }, { rsvpStatus: 'going' }) as never)
+    await open()
+    const dock = await screen.findByTestId('scene-dock')
+    expect(await within(dock).findByRole('button', { name: 'Open the room' })).toBeTruthy()
+    expect(screen.queryByTestId('scene-room-check-in')).toBeNull()
+    expect(lobbyNeedsCheckIn()).toBe(false)
+  })
+})
+
 /** A host node's words, spans and all. */
 function textOf(node: { children: (string | { children: unknown[] })[] }): string {
   return node.children.map((c) => (typeof c === 'string' ? c : textOf(c as never))).join('')

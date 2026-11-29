@@ -74,7 +74,13 @@ jest.mock('../lib/socketClient', () => {
     stopTyping: jest.fn(),
   }
 })
-jest.mock('../lib/checkIn', () => ({ subscribeCheckInChanged: () => () => {} }))
+const mockCheckIn: (() => void)[] = []
+jest.mock('../lib/checkIn', () => ({
+  subscribeCheckInChanged: (fn: () => void) => {
+    mockCheckIn.push(fn)
+    return () => mockCheckIn.splice(mockCheckIn.indexOf(fn), 1)
+  },
+}))
 jest.mock('../lib/useLiveSync', () => ({ useLiveSync: () => ({ state: 'connected', connected: true }) }))
 jest.mock('../components/RealtimeStatusBanner', () => ({ __esModule: true, default: () => null }))
 jest.mock('../components/chat/RoomGuidelinesBanner', () => ({ RoomGuidelinesBanner: () => null }))
@@ -84,6 +90,7 @@ jest.mock('../components/toastDock', () => ({ ...jest.requireActual('../componen
 jest.mock('../lib/notifications', () => ({ useActiveThread: jest.fn() }))
 
 /* eslint-disable import/first */
+import { router } from 'expo-router'
 import GroupChat from '../app/chat/[id]'
 import { apiClient } from '../lib/apiClient'
 import { clearOutbox, draftOf, failedOf, keepFailed, roomThread } from '../lib/chatOutbox'
@@ -131,6 +138,7 @@ beforeEach(() => {
   mockMuted.length = 0
   mockMessage.length = 0
   mockDeleted.length = 0
+  mockCheckIn.length = 0
   mockParams = { id: 'g1' }
   mockToastInset = 0
   mockAuth.user = { id: 'u-a', name: 'Asha' }
@@ -251,7 +259,6 @@ describe('a send the server refuses', () => {
     // USER_MUTED is worded by `mutedBy`, never by the server's sentence (SCRUM-1458, the `mutedBy` cases below).
     ['CHAT_CLOSED', 'This chat opens 24 hours before the event starts.', 'Not open yet'],
     ['CHAT_CLOSED', 'This event is no longer available.', 'This room is hidden'],
-    ['NOT_CHECKED_IN', 'RSVP to this event to chat', 'RSVP to this event to join the chat'],
   ])('%s locks the composer in the server’s words', async (errorCode, error, title) => {
     api.sendChatMessage.mockResolvedValue({ success: false, errorCode, error } as never)
     await open()
@@ -545,6 +552,63 @@ describe('an event’s room before it opens (D-7: NOT_OPEN_YET)', () => {
     expect(screen.getByText('You’re not in this room')).toBeTruthy()
     expect(screen.queryByText('Not open yet')).toBeNull()
     expect(screen.queryByLabelText(/^Opens in/)).toBeNull()
+  })
+})
+
+/*
+ * D-064 (SCRUM-1550): an event's room needs a check-in there. The server refuses with 403 FORBIDDEN and
+ * `reasonCode: CHECK_IN_REQUIRED`; the room says the server's line and sends you to the event (the hold and the Lobby),
+ * never "You're not in this room" and its Rejoin, and opens as soon as you check in.
+ */
+describe('an event’s room that needs a check-in (D-064)', () => {
+  const LINE = 'Check in at the venue to open the room.'
+  const needsCheckIn = { success: false, errorCode: 'FORBIDDEN', reasonCode: 'CHECK_IN_REQUIRED', error: LINE }
+
+  it('refused on the read: the line and See the event, not "not in this room", and the door is not asked', async () => {
+    api.getChatMessages.mockResolvedValue(needsCheckIn as never)
+    await open()
+    expect(screen.getByText(LINE)).toBeTruthy()
+    expect(screen.queryByText('You’re not in this room')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Rejoin' })).toBeNull()
+    expect(api.getEventChat).not.toHaveBeenCalled()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See the event' })))
+    // A replace, so Back from the event never lands on the refused room again.
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e1' } })
+  })
+
+  it('opens as soon as you check in, with no restart', async () => {
+    api.getChatMessages.mockResolvedValueOnce(needsCheckIn as never).mockResolvedValue(page([theirs]) as never)
+    await open()
+    expect(screen.getByText(LINE)).toBeTruthy()
+    await act(async () => mockCheckIn.forEach((fn) => fn()))
+    await flush()
+    expect(screen.getByText('Anyone near the stage?')).toBeTruthy()
+    expect(screen.queryByText(LINE)).toBeNull()
+  })
+
+  it('a send refused for it: the same state', async () => {
+    api.sendChatMessage.mockResolvedValue(needsCheckIn as never)
+    await open()
+    await send('hello')
+    expect(screen.getByText(LINE)).toBeTruthy()
+  })
+
+  it('a rejoin refused for it: the same state, not a "Try again" toast', async () => {
+    api.getChatMessages.mockResolvedValue({ success: false, errorCode: 'LEFT_ROOM', error: 'You left this chat' } as never)
+    api.rejoinChatGroup.mockResolvedValue(needsCheckIn as never)
+    await open()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Rejoin' })))
+    await flush()
+    expect(screen.getByText(LINE)).toBeTruthy()
+    expect(mockToast).not.toHaveBeenCalled()
+  })
+
+  it('a bare FORBIDDEN (an older server) is still "not in this room" (control)', async () => {
+    api.getChatMessages.mockResolvedValue({ success: false, errorCode: 'FORBIDDEN', error: 'You are not a member of this chat group' } as never)
+    api.getEventChat.mockResolvedValue({ success: false, errorCode: 'FORBIDDEN' } as never)
+    await open()
+    expect(screen.getByText('You’re not in this room')).toBeTruthy()
+    expect(screen.queryByText(LINE)).toBeNull()
   })
 })
 
