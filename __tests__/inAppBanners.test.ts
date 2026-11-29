@@ -59,6 +59,13 @@ describe('the capsule’s words', () => {
     expect(bannerFor({ title: 'Nebula', body: 'Priya wants to go together. Open the crew to see the night.', data: { type: 'crew_here' } }, 1)?.title).not.toMatch(/is here/)
   })
 
+  // 00p-2 (SCRUM-1533): a wave push carries no sender, so the capsule says only the server's words. A guard: it held before too.
+  it('a wave says only what its push says: the event, then “Someone at … waved at you”', () => {
+    const data = { type: 'group_message', kind: 'wave', chatGroupId: 'g1', eventId: 'e1', notificationId: 'n1' }
+    const b = bannerFor({ title: 'Toit Night', body: 'Someone at Toit Night waved at you', data }, 1)
+    expect(b).toMatchObject({ title: 'Toit Night', context: 'Someone at Toit Night waved at you' })
+  })
+
   it('draws an event change as the event tile, saying what changed', () => {
     const b = bannerFor({ title: 'Vinyl Night', body: 'New start time: 9:30 pm', data: { type: 'event_update', eventId: 'e1', reason: 'venue' } }, 1)
     expect(b).toMatchObject({ visual: { type: 'event', badge: 'map-pin', cancelled: false }, title: 'New start time: 9:30 pm', context: 'Vinyl Night · just now' })

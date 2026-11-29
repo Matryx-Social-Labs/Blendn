@@ -55,6 +55,15 @@ describe('a row from the stored push, which names nobody', () => {
     expect(row.context).toBe('5 min ago')
   })
 
+  // 00p-2 (SCRUM-1533): a wave's row carries no sender (the server titles it with its sentence), so the glyph is what says
+  // it is a wave. Negative control: before this, `wave` had no glyph and the row drew the generic bell.
+  it('draws a wave as a hand, titled with the server’s sentence and naming nobody', () => {
+    const data = { type: 'group_message', kind: 'wave', chatGroupId: 'g1', eventId: 'e1' }
+    const row = rowFor(item({ id: 'w', kind: 'wave', title: 'Someone at Toit Night waved at you', data }), NOW)
+    expect(row.visual).toEqual({ type: 'glyph', icon: 'hand' })
+    expect(row.title).toBe('Someone at Toit Night waved at you')
+  })
+
   // Requests placement A (owner 2026-11-15): every pill in Waiting on you answers; the asks that open a chat have none.
   it('asks Accept and Decline of a friend request, Join and Decline of an invite, and nothing of a talk-ask', () => {
     const labels = (kind: NotificationItem['kind']) => rowFor(item({ id: kind, kind }), NOW).actions.map((a) => a.label)
