@@ -207,7 +207,7 @@ describe('the ask at the first check-in (SCRUM-1200)', () => {
       expect(await askPushInContext('checkin', 'Rooftop Sundowner')).toBe(true)
       ;(sheet().actions.find((a) => a.label === 'Turn on notifications') as { then: () => void }).then()
       await new Promise((r) => setImmediate(r))
-      expect((showSheet as jest.Mock).mock.calls[1][0]).toBe(PUSH_BLOCKED_SHEET)
+      expect(showSheet).toHaveBeenLastCalledWith(PUSH_BLOCKED_SHEET)
       expect(initializePushNotifications).not.toHaveBeenCalled()
     } finally {
       Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true })

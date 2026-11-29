@@ -27,9 +27,11 @@ jest.mock('../lib/pushDecline', () => ({
   hasDeclinedPush: jest.fn(async () => false),
 }))
 jest.mock('../lib/sheet', () => ({ showSheet: jest.fn() }))
+jest.mock('../lib/logger', () => ({ Logger: { warn: jest.fn(), info: jest.fn(), debug: jest.fn(), error: jest.fn() } }))
 
 /* eslint-disable import/first */
 import { mayAskForPush, turnOnPush } from '../lib/crewPushAsk'
+import { Logger } from '../lib/logger'
 import { initializePushNotifications } from '../lib/notifications'
 import { clearPushDeclined, markPushDeclined } from '../lib/pushDecline'
 import { forgetPushPermission } from '../lib/pushStatus'
@@ -37,7 +39,7 @@ import { PUSH_BLOCKED_SHEET } from '../lib/settingsSheets'
 import { showSheet } from '../lib/sheet'
 /* eslint-enable import/first */
 
-const as = (os: 'ios' | 'android') => Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true })
+const setOs = (os: 'ios' | 'android') => Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true })
 const NEVER_ASKED = { status: 'denied', canAskAgain: true, granted: false }
 const REFUSED_FOR_GOOD = { status: 'denied', canAskAgain: false, granted: false }
 const ALLOWED = { status: 'granted', canAskAgain: true, granted: true }
@@ -47,9 +49,9 @@ beforeEach(async () => {
   jest.clearAllMocks()
   forgetPushPermission()
   await AsyncStorage.clear()
-  as('android')
+  setOs('android')
 })
-afterAll(() => as('ios'))
+afterAll(() => setOs('ios'))
 
 describe('Android', () => {
   it('the hold’s state: refused for good, and this install never asked → the "Notifications are off" sheet', async () => {
@@ -103,9 +105,26 @@ describe('Android', () => {
   })
 })
 
+describe('Android, when something fails', () => {
+  it('a request that throws registers as before (it asks the phone itself), and says why in the log', async () => {
+    mockRequest.mockRejectedValue(new Error('no activity'))
+    await turnOnPush('me')
+    expect(initializePushNotifications).toHaveBeenCalledTimes(1)
+    expect(showSheet).not.toHaveBeenCalled()
+    expect(Logger.warn).toHaveBeenCalledWith('notifications', expect.stringMatching(/request failed/), expect.anything())
+  })
+
+  it('an unreadable flag reads as asked: no sheet on a guess', async () => {
+    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('storage'))
+    mockRequest.mockResolvedValue(REFUSED_FOR_GOOD)
+    await turnOnPush('me')
+    expect(showSheet).not.toHaveBeenCalled()
+  })
+})
+
 describe('iOS is unchanged', () => {
   it('a yes clears the no and registers, which asks the phone; nothing else', async () => {
-    as('ios')
+    setOs('ios')
     mockRequest.mockResolvedValue(REFUSED_FOR_GOOD)
     await turnOnPush('me')
     expect(clearPushDeclined).toHaveBeenCalledWith('me')

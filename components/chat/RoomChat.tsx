@@ -793,7 +793,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     // Not entitled (or an older server): no countdown, whatever a link's `opensAt` said (review LOW).
     setNotOpen(null)
     // The door needs a check-in (D-064): the line, which outranks "not in this room", rather than a Rejoin it refuses.
-    if (door && !door.success && roomRefusalState(door.errorCode, door.reasonCode) === 'check_in') setCheckInRequired(true)
+    if (door && !door.success && roomRefusalState(door.errorCode, door.reasonCode) === 'check_in') needsCheckIn(door)
     return 'out'
   }
   // Once per open, as soon as the event is known (the row may land after the refusal): a door that joins you is read

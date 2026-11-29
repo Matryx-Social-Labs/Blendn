@@ -13,7 +13,7 @@ jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u_me' } }) }
 jest.mock('../lib/apiClient', () => ({ apiClient: { getProfile: jest.fn(), updateProfile: jest.fn(), queuedRequest: jest.fn() } }))
 jest.mock('../lib/notifications', () => ({ initializePushNotifications: jest.fn(async () => null), removePushTokenFromProfile: jest.fn(async () => true) }))
 jest.mock('../components/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }))
-jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })) }))
+jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })), requestPermissionsAsync: jest.fn() }))
 jest.mock('expo-application', () => ({ applicationId: 'app.blendn' }))
 jest.mock('../lib/haptics', () => ({ H: { toggle: jest.fn(), error: jest.fn(), primary: jest.fn(), success: jest.fn() } }))
 
@@ -62,4 +62,35 @@ it('the Sounds row opens the phone’s settings', async () => {
   await render(<Screen />)
   fireEvent.press(await screen.findByRole('link', { name: /^Sounds, pop-ups and lock screen/ }))
   expect(open).toHaveBeenCalled()
+})
+
+/*
+ * SCRUM-1567 on the Settings switch: the phone refused for good, and the record of it went with the app's data, so it
+ * reads as never asked and the switch asks; the phone answers with no dialog. The switch's yes says so (`turnOnPush`).
+ * Negative control: the yes as it was (register only) opens nothing.
+ */
+it('turning push on after the phone refused for good with no record of it opens the "Notifications are off" sheet', async () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const notifications = require('expo-notifications')
+  const sheets = require('../lib/sheet')
+  const { forgetPushPermission } = require('../lib/pushStatus')
+  const { PUSH_BLOCKED_SHEET } = require('../lib/settingsSheets')
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  forgetPushPermission()
+  notifications.getPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: true, granted: false })
+  notifications.requestPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false, granted: false })
+  api.getProfile.mockResolvedValue({ success: true, data: { profile: { push_enabled: false } } } as never)
+  const show = jest.spyOn(sheets, 'showSheet')
+  try {
+    await render(<Screen />)
+    const push = await screen.findByTestId('settings-pushEnabled')
+    await waitFor(() => expect(push.props.accessibilityState?.disabled ?? false).toBe(false))
+    await act(async () => fireEvent(screen.getByRole('switch', { name: /^Push notifications/ }), 'valueChange', true))
+    await waitFor(() => expect(show).toHaveBeenCalledWith(PUSH_BLOCKED_SHEET))
+    expect(api.updateProfile).toHaveBeenCalledWith('u_me', { push_enabled: true })
+  } finally {
+    show.mockRestore()
+    notifications.getPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true })
+    forgetPushPermission()
+  }
 })

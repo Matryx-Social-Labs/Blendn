@@ -619,6 +619,15 @@ describe('an event’s room that needs a check-in (D-064)', () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e7' } })
   })
 
+  it('a send refused with the event named: See the event opens it', async () => {
+    api.getChatGroups.mockResolvedValue({ success: true, data: { groups: [] } } as never)
+    api.sendChatMessage.mockResolvedValue({ ...needsCheckIn, eventId: 'e7' } as never)
+    await open()
+    await send('hello')
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See the event' })))
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e7' } })
+  })
+
   it('a refusal’s eventId that is not an id is not followed: Back, as before', async () => {
     api.getChatGroups.mockResolvedValue({ success: true, data: { groups: [] } } as never)
     api.getChatMessages.mockResolvedValue({ ...needsCheckIn, eventId: '../settings' } as never)

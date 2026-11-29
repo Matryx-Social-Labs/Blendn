@@ -62,6 +62,7 @@ let stack: StackRead
 
 /** One app for the file (see the first import); each test starts on the tabs. */
 beforeAll(async () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
   const r = renderRouter(
     {
       _layout: () => <Stack />,
@@ -74,6 +75,7 @@ beforeAll(async () => {
     },
     { initialUrl: '/events' }
   )
+  /* eslint-enable @typescript-eslint/no-require-imports */
   await r
   await settle()
   stack = () => rootStack(r.getRouterState() as State)?.routes.map((route) => route.name)
@@ -124,7 +126,8 @@ describe('a notification that opens the Room ends with the Room in front (SCRUM-
     openWhenReady('/room')
     // What `app/_layout.tsx` does once it lands on an ordinary screen.
     const waiting = takePendingRoute()
-    act(() => router.push(waiting!))
+    expect(waiting).toBe('/room')
+    act(() => router.push('/room'))
     await settle()
 
     expect(stack()).toEqual(['(tabs)'])
@@ -147,12 +150,15 @@ describe('a notification that opens the Room ends with the Room in front (SCRUM-
   it('the live room’s message, tapped on the tabs, opens the Room on Chat over one tabs screen', async () => {
     setLiveRoomChat('g1')
     setRouteReady(true)
-    act(() => navigateFromNotificationData({ type: 'group_message', chatGroupId: 'g1', eventId: 'e1' }))
-    await settle()
+    try {
+      act(() => navigateFromNotificationData({ type: 'group_message', chatGroupId: 'g1', eventId: 'e1' }))
+      await settle()
 
-    expect(stack()).toEqual(['(tabs)'])
-    expect(isBlendnOpen()).toBe(true)
-    expect(getRoomTab()).toBe('chat')
-    setLiveRoomChat(null)
+      expect(stack()).toEqual(['(tabs)'])
+      expect(isBlendnOpen()).toBe(true)
+      expect(getRoomTab()).toBe('chat')
+    } finally {
+      setLiveRoomChat(null)
+    }
   })
 })

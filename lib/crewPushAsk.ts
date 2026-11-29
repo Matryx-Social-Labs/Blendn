@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 
+import { Logger } from './logger'
 import { initializePushNotifications } from './notifications'
 import { clearPushDeclined, hasDeclinedPush, markPushDeclined } from './pushDecline'
 import { notePushPermission, readPushPermission } from './pushStatus'
@@ -32,7 +33,8 @@ const OS_ASKED_KEY = 'blendn.push.osAsked'
  * push. Android records "refused for good" only when it is asked, with the app's data; once that is gone, a phone that
  * refused for good reads as never asked, and answers the request with no dialog. That is "refused for good, and this
  * install never asked" (this flag goes with the same data): the "Notifications are off" sheet says so and opens Settings.
- * Refused for good after this install asked before is the person's own second "Don't allow", and it stands.
+ * Refused for good after this install asked before is the person's own second "Don't allow", and it stands. (An install
+ * from before this flag that had refused twice sees the sheet once, at its first yes after the update: accepted.)
  */
 export async function turnOnPush(userId: string): Promise<void> {
   await clearPushDeclined(userId)
@@ -43,7 +45,11 @@ export async function turnOnPush(userId: string): Promise<void> {
   // An unreadable flag reads as asked: no sheet on a guess. Written before the request, so one cut off mid-dialog counts.
   const askedBefore = await AsyncStorage.getItem(OS_ASKED_KEY).then((v) => v === '1', () => true)
   await AsyncStorage.setItem(OS_ASKED_KEY, '1').catch(() => {})
-  const answer = await Notifications.requestPermissionsAsync()
+  const answer = await Notifications.requestPermissionsAsync().catch((error: unknown) => {
+    Logger.warn('notifications', 'push permission request failed; registering as before', { error: error as never })
+    return null
+  })
+  if (!answer) return void (await initializePushNotifications())
   notePushPermission(answer)
   if (answer.granted) await initializePushNotifications()
   else if (!answer.canAskAgain && !askedBefore) showSheet(PUSH_BLOCKED_SHEET)
