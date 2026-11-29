@@ -1254,4 +1254,61 @@ describe('art above the title (the push ask)', () => {
     expect(screen.getByTestId('s-pinned', hidden)).toBeTruthy()
     expect(screen.getByTestId('s-well', hidden)).toBeTruthy()
   })
+
+  /*
+   * SCRUM-1562 (advisor pick B, client 39): at the largest text the art and the title filled the sheet and the sentence sat
+   * under the pinned buttons. The art yields to the words: measured once per opening, it goes if the scroll would overflow
+   * with it, and it is never seen before that answer. Jest has no layout: these drive the scroll's two measurements by hand;
+   * whether the words then fit on a phone is for the device shots.
+   */
+  describe('the art yields when the words do not fit (SCRUM-1562)', () => {
+    const scroll = () => screen.getByTestId('s-content', hidden)
+    const measure = async (room: number, content: number) => {
+      await act(async () => fireEvent(scroll(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 393, height: room } } }))
+      await act(async () => fireEvent(scroll(), 'contentSizeChange', 393, content))
+    }
+
+    it('takes its room unseen until the scroll has been measured', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      expect(screen.getByTestId('art', hidden)).toBeTruthy()
+      expect(flat('s-art').opacity).toBe(0)
+    })
+
+    it('shows when art, title and sentence fit', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(600, 500)
+      expect(flat('s-art').opacity).toBe(1)
+    })
+
+    it('goes when they do not, and the title and sentence stay', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(400, 700)
+      expect(screen.queryByTestId('art', hidden)).toBeNull()
+      expect(screen.getByText('Sign out?', hidden)).toBeTruthy()
+      expect(screen.getByText(/You’ll need to sign in again/, hidden)).toBeTruthy()
+    })
+
+    it('stays gone for that opening once the shorter sheet fits (no coming back and forth)', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(400, 700)
+      await measure(400, 300)
+      expect(screen.queryByTestId('art', hidden)).toBeNull()
+    })
+
+    it('one measurement alone decides nothing: the content size before the scroll’s own height is not an overflow', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await act(async () => fireEvent(scroll(), 'contentSizeChange', 393, 700))
+      expect(screen.getByTestId('art', hidden)).toBeTruthy()
+      expect(flat('s-art').opacity).toBe(0)
+    })
+
+    it('the next opening (a new picture) is measured afresh', async () => {
+      await render(signOut({ art: <Text testID="art">lock screen</Text> }))
+      await measure(400, 700)
+      await screen.rerender(signOut({ art: <Text testID="art">another ask</Text> }))
+      expect(screen.getByTestId('art', hidden)).toBeTruthy()
+      await measure(600, 500)
+      expect(flat('s-art').opacity).toBe(1)
+    })
+  })
 })

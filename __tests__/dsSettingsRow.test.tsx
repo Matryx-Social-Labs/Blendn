@@ -89,6 +89,34 @@ describe('<SettingsRow>', () => {
       expect(screen.queryByTestId('r-tile', { includeHiddenElements: true })).toBeNull()
     })
 
+    it('in a card that holds a switch row, a chevron or external row draws the same tile, never lit (SCRUM-1568)', async () => {
+      await render(
+        <HueProvider value="violet">
+          <SettingsGroup>
+            <SettingsRow icon="hand" title="Waves" trail="switch" value onValueChange={jest.fn()} />
+            <SettingsRow icon="users" title="Your crew" trail="external" onPress={jest.fn()} testID="r" />
+          </SettingsGroup>
+        </HueProvider>
+      )
+      expect(flat('r-tile')).toMatchObject({ width: 32, height: 32, borderRadius: RADIUS.thumb, backgroundColor: COLOR.surfaceRaised })
+      expect(flat('r-tile-light').opacity).toBe(0)
+    })
+
+    it('a card with no switch row keeps the plain glyph; a card can opt in (`tiled`) where its board draws the tile', async () => {
+      await render(
+        <SettingsGroup>
+          <SettingsRow icon="info" title="About" trail="chevron" onPress={jest.fn()} testID="r" />
+        </SettingsGroup>
+      )
+      expect(screen.queryByTestId('r-tile', { includeHiddenElements: true })).toBeNull()
+      await render(
+        <SettingsGroup tiled>
+          <SettingsRow icon="smartphone" title="Sounds, pop-ups and lock screen" trail="external" onPress={jest.fn()} testID="r" />
+        </SettingsGroup>
+      )
+      expect(screen.getByTestId('r-tile', { includeHiddenElements: true })).toBeTruthy()
+    })
+
     it('a row with its own leading mark keeps it, with no tile', async () => {
       await render(<SettingsRow leading={<Text>L</Text>} icon="bell" title="Crew" trail="switch" value onValueChange={jest.fn()} testID="r" />)
       expect(screen.queryByTestId('r-tile', { includeHiddenElements: true })).toBeNull()
@@ -100,6 +128,7 @@ describe('<SettingsRow>', () => {
       const screenSize = Dimensions.get('screen')
       Dimensions.set({ window: { ...window, fontScale: 1 }, screen: { ...screenSize, fontScale: 1 } })
       try {
+        // A card with a switch: every row is tiled, so one text column (SCRUM-1568; it zig-zagged by 12 pt before).
         await render(
           <SettingsGroup testID="g">
             <SettingsRow icon="bell" title="A" trail="switch" value={false} onValueChange={jest.fn()} />
@@ -109,10 +138,49 @@ describe('<SettingsRow>', () => {
         )
         const lines = screen.getAllByTestId('g-hairline', { includeHiddenElements: true })
         expect(StyleSheet.flatten(lines[0].props.style).marginLeft).toBe(SPACE.lg + 32 + SPACE.lg)
-        expect(StyleSheet.flatten(lines[1].props.style).marginLeft).toBe(SPACE.lg + ICON.control + SPACE.lg)
+        expect(StyleSheet.flatten(lines[1].props.style).marginLeft).toBe(SPACE.lg + 32 + SPACE.lg)
+        // A card of arrows only keeps the bare glyph's edge.
+        await render(
+          <SettingsGroup testID="g">
+            <SettingsRow icon="info" title="A" trail="chevron" onPress={jest.fn()} />
+            <SettingsRow icon="shield" title="C" trail="chevron" onPress={jest.fn()} />
+          </SettingsGroup>
+        )
+        expect(StyleSheet.flatten(screen.getByTestId('g-hairline', { includeHiddenElements: true }).props.style).marginLeft).toBe(SPACE.lg + ICON.control + SPACE.lg)
       } finally {
         Dimensions.set({ window, screen: screenSize })
       }
+    })
+
+    it('at the accessibility sizes every row of a card with a switch stacks the same way; a card of arrows does not (SCRUM-1568)', async () => {
+      // jest's window is at fontScale 2.
+      await render(
+        <SettingsGroup testID="g">
+          <SettingsRow icon="hand" title="Waves" trail="switch" value onValueChange={jest.fn()} testID="s" />
+          <SettingsRow icon="users" title="Your crew" trail="external" onPress={jest.fn()} testID="r" />
+        </SettingsGroup>
+      )
+      expect(flat('s').flexDirection).toBe('column')
+      expect(flat('r').flexDirection).toBe('column')
+      // Stacked, the next row's hairline starts at the card's text edge, as a stacked switch row's does.
+      expect(StyleSheet.flatten(screen.getByTestId('g-hairline', { includeHiddenElements: true }).props.style).marginLeft).toBe(SPACE.lg)
+      await render(
+        <SettingsGroup>
+          <SettingsRow icon="info" title="About" trail="chevron" onPress={jest.fn()} testID="r" />
+        </SettingsGroup>
+      )
+      expect(flat('r').flexDirection).toBe('row')
+    })
+
+    it('a crew’s card (RowsCard) with a switch tiles its arrow rows too', async () => {
+      const { RowsCard } = require('../components/crews/RowsCard') as typeof import('../components/crews/RowsCard')
+      await render(
+        <RowsCard>
+          <SettingsRow icon="bell-off" title="Mute the crew chat" trail="switch" value={false} onValueChange={jest.fn()} />
+          <SettingsRow icon="pencil" title="Edit crew" trail="chevron" onPress={jest.fn()} testID="r" />
+        </RowsCard>
+      )
+      expect(screen.getByTestId('r-tile', { includeHiddenElements: true })).toBeTruthy()
     })
   })
 
