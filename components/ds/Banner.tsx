@@ -162,8 +162,8 @@ const dismissTarget = () => {
 export type Visibility = 'named' | 'anon' | 'hidden' | 'blocked'
 
 /** §12: each state its own icon and sentence. Revealing is gated on a name and photo; going anonymous never is. */
-/** "as Night Cat", or plainly a nickname when the room's pseudonym for you isn't known on this phone. */
-const asName = (name?: string) => (name ? `You’re in this room as ${name}` : 'You go by a nickname in this room')
+/** The sentence's head: "You’re in this room as Night Cat", or plainly a nickname when the room's pseudonym for you isn't known on this phone. */
+const youAre = (name?: string) => (name ? `You’re in this room as ${name}` : 'You go by a nickname in this room')
 
 const VISIBILITY: Record<Visibility, { icon: IconName; text: (name: string | undefined, missing: string) => string; action: (missing: string) => string }> = {
   named: {
@@ -171,11 +171,11 @@ const VISIBILITY: Record<Visibility, { icon: IconName; text: (name: string | und
     text: (name) => `You’re in this room as ${name}, with your photo. People here can see you.`,
     action: () => 'Use my nickname',
   },
-  anon: { icon: 'eye-off', text: (name) => `${asName(name)}. Nobody here sees your name or photo.`, action: () => 'Show who you are' },
+  anon: { icon: 'eye-off', text: (name) => `${youAre(name)}. Nobody here sees your name or photo.`, action: () => 'Show who you are' },
   hidden: { icon: 'cloud-off', text: () => 'You’re not listed here. Show online status is off.', action: () => 'Turn it on' },
   blocked: {
     icon: 'eye-off',
-    text: (name, missing) => `${asName(name)}. Add ${missing} to your profile first; that’s what other people would see.`,
+    text: (name, missing) => `${youAre(name)}. Add ${missing} to your profile first; that’s what other people would see.`,
     action: (missing) => `Add ${missing}`,
   },
 }

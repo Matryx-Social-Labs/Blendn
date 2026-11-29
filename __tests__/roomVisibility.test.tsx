@@ -127,6 +127,7 @@ describe('the warning copy', () => {
     // Someone who thinks it is a global switch will either refuse it or be
     // surprised later, and both are worse than a longer sentence.
     expect(PUBLIC_CHECKIN_WARNING.body).toMatch(/this room/i)
+    expect(PUBLIC_CHECKIN_WARNING.body).toMatch(/You can switch to your nickname at any time/)
   })
 
   it('offers staying anonymous as a real choice, not a dismissal', () => {

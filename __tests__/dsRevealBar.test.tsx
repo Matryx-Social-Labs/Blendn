@@ -33,7 +33,7 @@ it('is a radius 24 panel on the sheet tier', async () => {
 it('neither tapped: both sides anonymous, then Swap names (lit) and what a swap shows; no Ask them, no Cancel', async () => {
   const onSwap = jest.fn()
   await draw({ onSwap })
-  expect(screen.getByLabelText('You, Night Cat, nickname. Cosmic Panda, nickname.')).toBeTruthy()
+  expect(screen.getByLabelText('You, Night Cat, nickname only. Cosmic Panda, nickname only.')).toBeTruthy()
   const swap = screen.getByRole('button', { name: 'Swap names' })
   expect(isLitControl(swap)).toBe(true)
   expect(screen.getByText(SWAP_NOTE)).toBeTruthy()
@@ -46,7 +46,7 @@ it('neither tapped: both sides anonymous, then Swap names (lit) and what a swap 
 it('you tapped: your side says so, still your pseudonym; waiting, and Cancel (quiet) is the one action', async () => {
   const onCancel = jest.fn()
   await draw({ state: 'mine', onCancel })
-  expect(screen.getByLabelText('You, Night Cat, tapped. Cosmic Panda, nickname.')).toBeTruthy()
+  expect(screen.getByLabelText('You, Night Cat, tapped. Cosmic Panda, nickname only.')).toBeTruthy()
   expect(screen.getByText('Waiting for them to swap too')).toBeTruthy()
   // A screen reader hears what is cancelled, not a bare "Cancel".
   const cancel = screen.getByRole('button', { name: 'Cancel your swap' })
@@ -60,7 +60,7 @@ it('you tapped: your side says so, still your pseudonym; waiting, and Cancel (qu
 
 it('they tapped: their side and a line say so, and Swap names is the one action', async () => {
   await draw({ state: 'theirs' })
-  expect(screen.getByLabelText('You, Night Cat, nickname. Cosmic Panda, wants to swap.')).toBeTruthy()
+  expect(screen.getByLabelText('You, Night Cat, nickname only. Cosmic Panda, wants to swap.')).toBeTruthy()
   expect(screen.getByText('Cosmic Panda wants to swap names')).toBeTruthy()
   expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Swap names'])
   expect(screen.getByText(SWAP_NOTE)).toBeTruthy()
@@ -133,7 +133,7 @@ describe('rc7 D8', () => {
     await draw({ you: { face: { kind: 'creature', pseudonym: 'You' }, name: 'You' } })
     expect(screen.getByText('You', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.queryByText(/You · /, { includeHiddenElements: true })).toBeNull()
-    expect(screen.getByLabelText('You, nickname. Cosmic Panda, nickname.')).toBeTruthy()
+    expect(screen.getByLabelText('You, nickname only. Cosmic Panda, nickname only.')).toBeTruthy()
   })
 })
 

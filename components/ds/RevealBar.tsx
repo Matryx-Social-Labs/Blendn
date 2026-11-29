@@ -76,6 +76,8 @@ export function RevealBar({
   /** What each side's eye line says: one word while anonymous (it can only shrink), a short phrase once there is news. */
   const word = (mine: boolean) =>
     state === 'both' ? 'seen' : mine && state === 'mine' ? 'tapped' : !mine && state === 'theirs' ? 'wants to swap' : 'nickname'
+  /** Heard, the eye word is a state like the others ("seen", "tapped"), not a bare noun after a name: "You, nickname." said nothing. */
+  const spoken = (w: string) => (w === 'nickname' ? 'nickname only' : w)
   // Your side with no pseudonym of its own reads "You", never "You · You".
   const yourName = you.name === YOU ? null : you.name
 
@@ -154,7 +156,7 @@ export function RevealBar({
       <Material role="sheet" style={[StyleSheet.absoluteFill, styles.radius]} />
       <View
         accessible
-        accessibilityLabel={`${yourName ? `You, ${yourName}` : YOU}, ${word(true)}. ${them.name}, ${word(false)}.`}
+        accessibilityLabel={`${yourName ? `You, ${yourName}` : YOU}, ${spoken(word(true))}. ${them.name}, ${spoken(word(false))}.`}
         style={styles.sides}
       >
         {side(you, true)}
