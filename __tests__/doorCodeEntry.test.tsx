@@ -379,6 +379,37 @@ describe('at the largest text sizes (SCRUM-1517)', () => {
     expect(dismiss).toHaveBeenCalledTimes(2)
   })
 
+  /*
+   * SCRUM-1517 follow-up (#647 left it): with the long-text proof line at AX XXXL the sheet is taller than a phone even with
+   * the keyboard down, and the refusal sat below the fold. Pick (Fable advisor, 2026-11-29): at an accessibility size the
+   * event line stops at two lines (a screen reader still gets all of it); the refusal and the hint are never capped. The
+   * fit itself is proven by device shots (no layout in jest): two lines leave the worst refusal on a 667 pt phone in view.
+   */
+  const LONG_LINE =
+    'The Thiruvananthapuram Indie Collective’s Annual Winter Rooftop Listening Session and Vinyl Swap, Third Edition · Kanakakkunnu Palace Grounds, Thiruvananthapuram'
+  const longSheet = (error?: string) => <DoorCodeSheet door={model(error, 1)} eventLine={LONG_LINE} testID="door" />
+
+  it('at an accessibility size the event line stops at two lines and still says all of itself; the refusal has no cap', async () => {
+    atScale(2)
+    await render(longSheet(WRONG))
+    const line = screen.getByText(LONG_LINE, HIDDEN)
+    expect(line.props.numberOfLines).toBe(2)
+    expect(line.props.accessibilityLabel).toBe(LONG_LINE)
+    expect(screen.getByText(WRONG, HIDDEN).props.numberOfLines).toBeUndefined()
+  })
+
+  it('the hint has no cap either at an accessibility size', async () => {
+    atScale(2)
+    await render(longSheet())
+    expect(screen.getByText('Six letters and numbers from the host’s screen. It changes every 30 seconds.', HIDDEN).props.numberOfLines).toBeUndefined()
+  })
+
+  it('at the default size the event line is whole, as gA-long draws it', async () => {
+    atScale(1)
+    await render(longSheet())
+    expect(screen.getByText(LONG_LINE, HIDDEN).props.numberOfLines).toBeUndefined()
+  })
+
   it('at the default size an answer leaves the keyboard up, as gA-wrong and gA-far draw it', async () => {
     atScale(1)
     const dismiss = jest.spyOn(Keyboard, 'dismiss')
