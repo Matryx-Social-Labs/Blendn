@@ -78,6 +78,8 @@ export const GLYPH: Record<string, IconName> = {
   friend_request: 'user-plus',
   friend_accepted: 'user-check',
   match: 'heart',
+  // A wave's row names nobody (00p-2): the hand, as on its settings row and the Room's wave button, says what it is.
+  wave: 'hand',
   reveal_request: 'eye',
   reveal: 'eye',
   board_request: 'hand-heart',

@@ -13,17 +13,16 @@ import { OffersFromPlacesRow } from '../components/notifications/OffersFromPlace
 import { COLOR, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
 import { openChannelSettings } from '../lib/channelSettings'
 import { muteEnds, mutedRoomRoute, useMutedRooms } from '../lib/mutedRooms'
-import { PREF_ROWS, PREFS_FOOT } from '../lib/notificationPrefs'
+import { PREF_ROWS, PREFS_FOOT, WAVES_FOOT } from '../lib/notificationPrefs'
 import { useAuth } from '../lib/useAuth'
 import { useNotificationPrefs } from '../lib/useNotificationPrefs'
 import { usePushPreference } from '../lib/usePushPreference'
 import { useTopBarOverlay } from '../lib/useTopBarState'
 
-const ANDROID = Platform.OS === 'android'
 const OS_BLOCKING_TEXT = 'Your phone is blocking Blend’n’s notifications.'
 /** The rooms listed here before "See all": past this the list is its own screen, which is virtualised. */
 const MUTED_PREVIEW = 3
-const ANDROID_FOOT = 'Each row opens that channel in your phone’s settings. '
+const ANDROID_FOOT = 'Rows with an arrow open that channel in your phone’s settings. '
 
 /**
  * Notification settings (Flow 9 · 9.6), reached from Settings and from the Notifications screen's ⋯.
@@ -32,8 +31,9 @@ const ANDROID_FOOT = 'Each row opens that channel in your phone’s settings. '
  * each kind says what it covers, and they dim when push cannot arrive (the master off, or the phone blocking it).
  * "Your city" is the home city's WhatsApp Channel, where the server sends one (`CityChannelRow`). iOS shows a switch per kind only once the server sends them
  * (`useNotificationPrefs`: none until then, never a switch that cannot save); Android's rows open that
- * channel in the phone's settings, which needs no server. Offers are the server's already. The switches stop
- * the push only: the bell still fills.
+ * channel in the phone's settings, which needs no server. Waves (00p-2) is a switch on both, once the server sends it.
+ * Offers are the server's already. The switches stop the push only: the bell still fills, except for Waves, and the
+ * foot says so while that row is there.
  */
 function NotificationSettingsContent() {
   const bold = useBoldText()
@@ -41,11 +41,13 @@ function NotificationSettingsContent() {
   const bar = useTopBarOverlay()
   const push = usePushPreference()
   useFocusEffect(push.reloadIfStale)
+  // Read here, not at import: the screen is drawn per platform.
+  const android = Platform.OS === 'android'
   const kinds = useNotificationPrefs()
   // The kinds that were off when the server first answered (Android): they stay switches, so turning one on does not swap the
   // row for a channel link under the finger (M6). Taken once, in state: a ref cannot be read while rendering.
   const [offAtLoad, setOffAtLoad] = useState<ReadonlySet<string> | null>(null)
-  if (kinds.prefs && offAtLoad === null) setOffAtLoad(new Set(PREF_ROWS.filter((r) => !kinds.prefs![r.key]).map((r) => r.key)))
+  if (kinds.prefs && offAtLoad === null) setOffAtLoad(new Set(PREF_ROWS.filter((r) => kinds.prefs![r.key] === false).map((r) => r.key)))
   const { user } = useAuth()
   const masterOff = push.enabled === false
   const phoneBlocks = push.off && push.enabled !== false
@@ -97,25 +99,31 @@ function NotificationSettingsContent() {
         {/* Off: each row says dimmed and refuses, which a screen reader honours (pointerEvents never stopped it), and fades (M10). */}
         <View testID="notification-settings-kinds">
           <SettingsGroup title={kindsOff ? 'Tell me about · off while push is off' : 'Tell me about'}>
-            {PREF_ROWS.map((row) =>
+            {PREF_ROWS.map((row) => {
+              const value = kinds.prefs?.[row.key]
               // Android's rows open the phone's channel page, except one the account turned off elsewhere (iOS): the phone's channel is still on, so only a switch can turn it back on (SYS-08).
-              kinds.prefs && (!ANDROID || offAtLoad?.has(row.key)) ? (
-                <SettingsRow
-                  key={row.key}
-                  icon={row.icon}
-                  title={row.title}
-                  hint={row.hint}
-                  trail="switch"
-                  value={kinds.prefs[row.key]}
-                  onValueChange={() => void kinds.toggle(row.key)}
-                  busy={kinds.saving.has(row.key)}
-                  disabled={kindsOff}
-                  testID={`pref-${row.key}`}
-                />
-              ) : ANDROID ? (
-                <SettingsRow key={row.key} icon={row.icon} title={row.title} hint={row.hint} trail="external" opens="opens your phone’s settings" disabled={kindsOff} onPress={() => void openChannelSettings(row.channel)} testID={`pref-${row.key}`} />
+              // Waves has no channel of its own (it rides `matches`), so it is always the switch; none until the server sends it.
+              if (value !== undefined && (!android || !row.channel || offAtLoad?.has(row.key))) {
+                return (
+                  <SettingsRow
+                    key={row.key}
+                    icon={row.icon}
+                    title={row.title}
+                    hint={row.hint}
+                    trail="switch"
+                    value={value}
+                    onValueChange={() => void kinds.toggle(row.key)}
+                    busy={kinds.saving.has(row.key)}
+                    disabled={kindsOff}
+                    testID={`pref-${row.key}`}
+                  />
+                )
+              }
+              const channel = row.channel
+              return android && channel ? (
+                <SettingsRow key={row.key} icon={row.icon} title={row.title} hint={row.hint} trail="external" opens="opens your phone’s settings" disabled={kindsOff} onPress={() => void openChannelSettings(channel)} testID={`pref-${row.key}`} />
               ) : null
-            )}
+            })}
             {/* One offers row on both platforms, once a place has regulars on (D21): the account's switch, held while push can't arrive. */}
             <OffersFromPlacesRow key="offers" pushOff={kindsOff} />
           </SettingsGroup>
@@ -158,7 +166,7 @@ function NotificationSettingsContent() {
             testID="notification-settings-sounds"
           />
         </SettingsGroup>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.foot]}>{(ANDROID ? ANDROID_FOOT : '') + PREFS_FOOT}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.foot]}>{(android ? ANDROID_FOOT : '') + PREFS_FOOT + (kinds.prefs?.waves === undefined ? '' : ` ${WAVES_FOOT}`)}</Text>
       </ScrollView>
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
         <TopBar title="Notification settings" state={bar.state} onBack={() => router.back()} testID="notification-settings-top" />
