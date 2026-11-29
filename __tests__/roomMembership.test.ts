@@ -153,7 +153,7 @@ describe('the screens', () => {
 
   it('the room answers LEFT_ROOM and a plain 403 with the left state and Rejoin', () => {
     // LEFT_ROOM → left, FORBIDDEN → out (and NOT_LIVE → not live): roomRefusalState, table-tested in placeRoom.test.ts.
-    expect(CHAT).toContain('roomRefusalState(result.errorCode)')
+    expect(CHAT).toContain('roomRefusalState(result.errorCode, result.reasonCode)')
     expect(CHAT).toContain("if (refused === 'left') markRoomLeft(roomId)")
     expect(CHAT).toContain("else if (refused === 'out') setOutOfRoom(true)")
     expect(CHAT).toContain('<RoomOutside')

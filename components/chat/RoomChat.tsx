@@ -260,8 +260,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
           : notLive
             ? { kind: 'not_live', reason: endedReason, venueName: roomInfo.title ?? null, dayEndsAt: roomInfo.dayEndsAt ?? null }
             : checkInRequired
-            ? { kind: 'check_in' }
-            : notOpen
+              ? { kind: 'check_in' }
+              : notOpen
               ? { kind: 'notopen', opensAt: notOpen }
               : left
               ? { kind: 'left' }
@@ -403,8 +403,9 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
         /* Refused as somebody not in the room: the left state, not "Couldn't load" — Try again would be refused for ever. */
         const refused = result.success ? null : roomRefusalState(result.errorCode, result.reasonCode)
         if (refused) {
+          // Whatever the read says now replaces a check-in the server asked for before (a stale one would outrank it).
+          setCheckInRequired(refused === 'check_in')
           if (refused === 'left') markRoomLeft(roomId)
-          else if (refused === 'check_in') setCheckInRequired(true)
           else if (refused === 'out') setOutOfRoom(true)
           else setNotLive(true)
           return
@@ -715,10 +716,11 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     const reactRefused = roomRefusalState(result.errorCode, result.reasonCode)
     if (reactRefused === 'left') markRoomLeft(roomId)
     else if (reactRefused === 'not_live') setNotLive(true)
-    else if (reactRefused === 'check_in') return setCheckInRequired(true)
+    else if (reactRefused === 'check_in') setCheckInRequired(true)
     else if (lockFor(result.errorCode, undefined, result.reasonCode)) composer.apply(result.errorCode, undefined, result.error, result.reasonCode, result.mutedBy)
     // A mute is the composer's to say, by `mutedBy`: the server's sentence on an older server blamed the host for a staff mute.
-    if (result.errorCode !== 'USER_MUTED') showToast(userMessage(result, "Couldn’t add your reaction. Try again."), 'error', { haptic: 'error' })
+    // Needing a check-in is the room's own state, which replaces the feed: no toast on top of it.
+    if (result.errorCode !== 'USER_MUTED' && reactRefused !== 'check_in') showToast(userMessage(result, "Couldn’t add your reaction. Try again."), 'error', { haptic: 'error' })
   }
 
   /* Back in, or the server's refusal in its own words; a room you were never in is its 404 (check in). */
@@ -742,6 +744,13 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     showToast("You’re back in the room", 'success')
     void loadMessages(true)
   }
+
+  /*
+   * "See the event" (D-064): the event page underneath when it opened this room, else the event in this room's place, so
+   * Back never lands on the refused room again.
+   */
+  const seeEvent = (eventId: string) =>
+    params.from === 'event' && router.canGoBack() ? router.back() : router.replace({ pathname: '/event/[id]', params: { id: eventId } } as never)
 
   /* A Go Live ended: only this room's re-reads, and answers NOT_LIVE (L2). */
   /**
@@ -771,6 +780,8 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     }
     // Not entitled (or an older server): no countdown, whatever a link's `opensAt` said (review LOW).
     setNotOpen(null)
+    // The door needs a check-in (D-064): the line, which outranks "not in this room", rather than a Rejoin it refuses.
+    if (door && !door.success && roomRefusalState(door.errorCode, door.reasonCode) === 'check_in') setCheckInRequired(true)
     return 'out'
   }
   // Once per open, as soon as the event is known (the row may land after the refusal): a door that joins you is read
@@ -1058,7 +1069,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
             opensIn={notOpenIn}
             opening={opening}
             onOpenRoom={() => void openRoom()}
-            onSeeEvent={roomEventId ? () => router.replace({ pathname: '/event/[id]', params: { id: roomEventId } } as never) : undefined}
+            onSeeEvent={roomEventId ? () => seeEvent(roomEventId) : undefined}
           />
         ) : (
           <>

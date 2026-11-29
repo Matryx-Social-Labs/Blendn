@@ -141,9 +141,9 @@ describe('the screens read the server', () => {
     expect(VENUE).not.toMatch(/Polygon|Circle|geofence/)
   })
 
-  it("a place’s room reads every refusal through roomRefusalState: on load, on send and on a reaction", () => {
-    // The map itself is table-tested in placeRoom.test.ts; this pins that the room uses it at all three doors.
-    expect(CHAT.match(/roomRefusalState\(result\.errorCode\)/g)?.length).toBe(3)
+  it("a place’s room reads every refusal through roomRefusalState: on load, on send, on a reaction and on a rejoin", () => {
+    // The map itself is table-tested in placeRoom.test.ts; this pins that the room uses it at all four doors, reason and all (D-064).
+    expect(CHAT.match(/roomRefusalState\(result\.errorCode, result\.reasonCode\)/g)?.length).toBe(4)
     expect(CHAT).toMatch(/kind: 'not_live', reason: endedReason/)
     expect(read('components/chat/RoomFeed.tsx')).toContain("case 'not_live':")
     expect(CHAT).toContain('subscribeToLiveEnded(')

@@ -950,8 +950,8 @@ export default function EventDetail() {
    * Going or saved is not the room any more (D-064): the event says when its room would refuse you, and then nothing here
    * offers it (no "Room opens", no Open the room, no room card in the Lobby slot); the line says how in instead.
    */
-  const roomNeedsCheckIn = event?.room_needs_check_in === true
-  const checkInLine = roomNeedsCheckIn && !cancelled && !isEnded && !isCheckedIn && (rsvpStatus === 'going' || userInterested)
+  const roomNeedsCheckIn = event?.room_needs_check_in === true && !isCheckedIn
+  const checkInLine = roomNeedsCheckIn && !cancelled && !isEnded && (rsvpStatus === 'going' || userInterested)
   const roomLine =
     event && !roomNeedsCheckIn && !cancelled && !hasStarted && roomOpens !== null && (rsvpStatus === 'going' || userInterested)
       ? roomOpensIn
