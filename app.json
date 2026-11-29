@@ -67,6 +67,11 @@
             {
               "scheme": "https",
               "host": "www.blendn.app",
+              "pathPrefix": "/c/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.blendn.app",
               "pathPrefix": "/event/"
             },
             {
@@ -83,6 +88,11 @@
               "scheme": "https",
               "host": "staging.blendn.app",
               "pathPrefix": "/f/"
+            },
+            {
+              "scheme": "https",
+              "host": "staging.blendn.app",
+              "pathPrefix": "/c/"
             },
             {
               "scheme": "https",

@@ -119,28 +119,18 @@ describe('the links open the app', () => {
     expect(read('ios/blendn/Info.plist')).toMatch(/<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>blendn<\/string>/)
   })
 
-  it('on Android, verified, for /f/, /event/ (the organizer’s QR code), /e/ and /v/ only, the same in app.json and the committed manifest', () => {
+  it('on Android, verified for exactly the live AASA\'s paths (/f/, /c/, /event/, /e/, /v/), the same in app.json and the committed manifest', () => {
+    // The live site's associated-domain file (www and staging, byte-identical, 2026-11-29) lists these, in this order.
+    // A path missing here opens the link in the browser on Android while iOS opens the app: `/c/` was (SCRUM-1549).
+    const AASA_PATHS = ['/f/', '/c/', '/event/', '/e/', '/v/']
+    const HOSTS = ['www.blendn.app', 'staging.blendn.app']
+    const expected = HOSTS.flatMap((host) => AASA_PATHS.map((pathPrefix) => ({ scheme: 'https', host, pathPrefix })))
     const manifest = read('android/app/src/main/AndroidManifest.xml')
     const verified = manifest.match(/<intent-filter android:autoVerify="true">([\s\S]*?)<\/intent-filter>/g) ?? []
     expect(verified).toHaveLength(1)
-    const manifestPaths = [...(verified[0] ?? '').matchAll(/<data android:scheme="https" android:host="([^"]+)" android:pathPrefix="([^"]+)"\/>/g)].map((m) => `${m[1]}${m[2]}`)
-    const PATHS = ['/f/', '/event/', '/e/', '/v/']
-    expect(manifestPaths).toEqual([...PATHS.map((p) => `www.blendn.app${p}`), ...PATHS.map((p) => `staging.blendn.app${p}`)])
+    const manifestData = [...(verified[0] ?? '').matchAll(/<data android:scheme="(https)" android:host="([^"]+)" android:pathPrefix="([^"]+)"\/>/g)].map((m) => ({ scheme: m[1], host: m[2], pathPrefix: m[3] }))
+    expect(manifestData).toEqual(expected)
     const filters = JSON.parse(read('app.json')).expo.android.intentFilters
-    expect(filters).toContainEqual(
-      expect.objectContaining({
-        autoVerify: true,
-        data: [
-          { scheme: 'https', host: 'www.blendn.app', pathPrefix: '/f/' },
-          { scheme: 'https', host: 'www.blendn.app', pathPrefix: '/event/' },
-          { scheme: 'https', host: 'www.blendn.app', pathPrefix: '/e/' },
-          { scheme: 'https', host: 'www.blendn.app', pathPrefix: '/v/' },
-          { scheme: 'https', host: 'staging.blendn.app', pathPrefix: '/f/' },
-          { scheme: 'https', host: 'staging.blendn.app', pathPrefix: '/event/' },
-          { scheme: 'https', host: 'staging.blendn.app', pathPrefix: '/e/' },
-          { scheme: 'https', host: 'staging.blendn.app', pathPrefix: '/v/' },
-        ],
-      })
-    )
+    expect(filters).toContainEqual(expect.objectContaining({ autoVerify: true, data: expected }))
   })
 })
