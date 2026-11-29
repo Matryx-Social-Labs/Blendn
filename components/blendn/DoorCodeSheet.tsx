@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, Platform, StyleSheet, Text, TextInput, View } from 'react-native'
+import { AccessibilityInfo, Keyboard, Platform, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { COLOR, FONT_FAMILY, ICON, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { OPACITY } from '../../lib/theme'
 import { DOOR_CODE_LENGTH, type DoorCodeSheetModel } from '../../lib/useCheckInFlow'
 import { FieldBorder, FieldLabel } from '../ds/TextField'
 import { Sheet } from '../ds/Sheet'
-import { font, useBoldText, useIncreaseContrast } from '../ds/shared'
+import { font, useBoldText, useIncreaseContrast, useLargeText } from '../ds/shared'
 import { Icon } from '../ui/Icon'
 
 const HINT = 'Six letters and numbers from the host’s screen. It changes every 30 seconds.'
@@ -37,6 +37,13 @@ export function displayCode(code: string): string {
 export function DoorCodeSheet({ door, eventLine, testID }: { door: DoorCodeSheetModel | null; eventLine?: string; testID: string }) {
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
+  /*
+   * SCRUM-1517: at an accessibility size the sheet with the keyboard up is taller than a phone, and the hint and the refusal
+   * were cut to one line under Check in. There the keyboard is down at rest: the sheet opens without it, and each answer
+   * lowers it, so the title, the event line and the whole sentence show; a tap on the field brings it back. Decided (Fable
+   * advisor, 2026-11-29) against gA-large, whose frame is taller than any phone.
+   */
+  const largeText = useLargeText()
   const [typed, setTyped] = useState('')
   const [focused, setFocused] = useState(false)
   // Each opening starts empty, or with the code its answer is about; an answer keeps what was typed (§8).
@@ -54,7 +61,12 @@ export function DoorCodeSheet({ door, eventLine, testID }: { door: DoorCodeSheet
   const { error, locked, tries } = shown
   // §8: each answer said once, starting "Error.", on both platforms. Not a live region: one mounted already filled is not read.
   useEffect(() => {
-    if (error) AccessibilityInfo.announceForAccessibility(`Error. ${error}`)
+    if (!error) return
+    // The keyboard first: its going is not then said over the answer.
+    if (largeText) Keyboard.dismiss()
+    AccessibilityInfo.announceForAccessibility(`Error. ${error}`)
+    // Per answer, as the announcement: not again when the text size changes under an answer already shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error, tries])
   const submit = () => door?.submit(typed)
 
@@ -88,7 +100,7 @@ export function DoorCodeSheet({ door, eventLine, testID }: { door: DoorCodeSheet
             onBlur={() => setFocused(false)}
             onSubmitEditing={submit}
             editable={!locked}
-            autoFocus
+            autoFocus={!largeText}
             // §4: digits reachable beside letters (Android's number row; iOS's 123 key), forgiving of case, no corrections.
             keyboardType={Platform.OS === 'android' ? 'visible-password' : 'ascii-capable'}
             autoCapitalize="characters"
