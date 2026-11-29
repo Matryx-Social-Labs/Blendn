@@ -14,6 +14,8 @@ import { MomentPour } from '../components/ds/MomentPour'
 import { cameByDoorCode, markArrival, submitCheckIn, type CheckInOutcome } from '../lib/checkIn'
 import { checkInRefusal } from '../lib/checkInRefusal'
 import { H } from '../lib/haptics'
+import { apiClient } from '../lib/apiClient'
+import { askPushInContext } from '../lib/pushAsk'
 import { useCheckInFlow, type UseCheckInFlowOptions } from '../lib/useCheckInFlow'
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
@@ -24,6 +26,7 @@ jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', name: '
 jest.mock('../lib/apiClient', () => ({ apiClient: { setMatchPreferences: jest.fn(async () => ({ success: true })), getEvent: jest.fn() } }))
 jest.mock('../lib/locationFix', () => ({ warmLocationFix: jest.fn(async () => {}), getCurrentLocation: jest.fn() }))
 jest.mock('../lib/roomVisibilityStorage', () => ({}))
+jest.mock('../lib/pushAsk', () => ({ askPushInContext: jest.fn(async () => true) }))
 jest.mock('../lib/checkIn', () => ({ ...jest.requireActual('../lib/checkIn'), submitCheckIn: jest.fn(), revealOffer: jest.fn() }))
 
 const submit = submitCheckIn as jest.Mock
@@ -165,6 +168,19 @@ describe('entering the code', () => {
     expect(props.onCheckedIn).toHaveBeenCalledWith(fresh)
     expect(props.onEnterRoom).toHaveBeenCalledTimes(1)
     expect(cameByDoorCode('e1')).toBe(true)
+  })
+
+  it('a door-code arrival gets the first check-in’s push ask too, once the sheet is gone and the Room is entered (SCRUM-1200)', async () => {
+    ;(apiClient.getEvent as jest.Mock).mockResolvedValue({ success: true, data: { title: 'Neon Nights' } })
+    await openFromServerOffer()
+    submit.mockResolvedValueOnce(fresh)
+    await type('7KQM4P')
+    await pressCheckIn()
+    expect(askPushInContext).not.toHaveBeenCalled()
+    await act(async () => jest.advanceTimersByTime(700))
+    await act(async () => {})
+    expect(flow.door).toBeNull()
+    expect(askPushInContext).toHaveBeenCalledWith('checkin', 'Neon Nights')
   })
 
   it('Go on the keyboard submits too', async () => {

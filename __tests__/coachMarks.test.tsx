@@ -11,6 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import React from 'react'
 import { act, renderHook } from '@testing-library/react-native'
+import { AppState } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -26,6 +27,7 @@ jest.mock('../lib/logger', () => ({ Logger: { debug: jest.fn(), info: jest.fn(),
 
 /* eslint-disable import/first */
 import { COACH_SEEN_DWELL_MS, markCoachUsed, useCoachMark, type CoachMarkId } from '../lib/coachMarks'
+import { closeSheet, showSheet } from '../lib/sheet'
 /* eslint-enable import/first */
 
 const PULSE: CoachMarkId = 'events_preview_hint'
@@ -207,5 +209,51 @@ describe('useCoachMark', () => {
     const read = jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk'))
     expect((await mount(PULSE)).result.current.visible).toBe(false)
     read.mockRestore()
+  })
+})
+
+/*
+ * SCRUM-1200: the push ask at the first check-in is a sheet over the Room, and its "Turn on notifications" brings the phone's
+ * own dialog. The Room's mark (room_reveal) would otherwise come up under either and be counted as seen unseen.
+ */
+describe('never under a sheet or the phone’s own dialog (SCRUM-1200)', () => {
+  let appState = 'active'
+  let onAppState: (() => void) | null = null
+  beforeEach(() => {
+    appState = 'active'
+    jest.spyOn(AppState, 'currentState', 'get').mockImplementation(() => appState as never)
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      onAppState = listener as () => void
+      return { remove: () => (onAppState = null) } as never
+    })
+  })
+  afterEach(() => closeSheet())
+  const setAppState = (next: string) =>
+    act(async () => {
+      appState = next
+      onAppState?.()
+    })
+
+  it('waits while an app-wide sheet is up, then shows; it is not spent under it', async () => {
+    const userId = signIn()
+    showSheet({ kind: 'actions', title: 'Want to hear from the host tonight?', actions: [] } as never)
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await act(async () => closeSheet())
+    expect(hook.result.current.visible).toBe(true)
+  })
+
+  it('hides under the phone’s own dialog (the app goes inactive), is not spent there, and is back once it is answered', async () => {
+    const userId = signIn()
+    const hook = await mount(OTHER)
+    expect(hook.result.current.visible).toBe(true)
+    await setAppState('inactive')
+    expect(hook.result.current.visible).toBe(false)
+    await dwell()
+    expect(await stored(OTHER, userId)).toBeNull()
+    await setAppState('active')
+    expect(hook.result.current.visible).toBe(true)
   })
 })
