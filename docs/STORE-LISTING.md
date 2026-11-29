@@ -264,9 +264,56 @@ $ node -e 'const s=require("fs").readFileSync("docs/STORE-LISTING.md","utf8").ma
 
 It names both forms. The listing's exact string is on the page, but in brackets after the brand. Play's rule is that the deletion page names the developer as listed. If the owner keeps this name, the page can lead with it; that's a one-line change for seo task 02's follow-up.
 
+## Screenshots
+
+Made for seo task 09 (Jira SCRUM-1259). Ops uploads them when it submits; nobody uploads them before then.
+
+- **Where the files are:** not in git. They are on the ops Mac in `~/.blendn-qa/launch/lanes/seo/screenshots/out/` and are deleted once ops has uploaded them.
+- **Order:** the same on both stores. The first three carry the message: find tonight, check in, the room.
+- **What is in them:** the real app (client `dev` at `b6f35e75`, with no Plus and no Dating) on the iOS simulator and the Android emulator, against staging, on 2026-11-29.
+  - **The events are made up for the shots:** three events with invented titles and places in Indiranagar, deleted afterwards. Their covers are the gradient art from www.blendn.app.
+  - **The people are QA accounts.** Each appears under the nickname and creature the app gives it.
+  - **Nothing real:** no real person, no third-party event and nothing from the pilot.
+- **How each image is built:** the caption sits above the screen as captured. The background is the site's ink (`#0D0C0C`) and the caption is in Brockmann. There is no device frame.
+- **Sizes:**
+
+| Store | Images | Size (px) | Format |
+|---|---|---|---|
+| App Store, 6.9" iPhone | 7 | 1320 x 2868 | PNG, RGB, no alpha |
+| Google Play, phone | 7 | 1080 x 1920 | PNG, RGB |
+| Google Play feature graphic | 1 | 1024 x 500 | PNG, RGB |
+
+**Captions**, one per image in order, then the feature graphic's line:
+
+```text screenshot-captions
+Find tonight’s gigs, club nights and pub quizzes
+Check in when you arrive, and the room opens
+Talk to the room, under a nickname
+Every gig, party and festival gets its own room
+Wave. If they wave back, say hi
+Bring your crew and see which crews are here
+Report or block anyone from their profile
+Meet the people at the event you’re already at.
+```
+
+| # | App Store file / Play file | What the screen shows | Listing line it rests on |
+|---|---|---|---|
+| 1 | `appstore-01-pulse.png` / `play-01-pulse.png` | The Pulse: the map with the three events lit, and Happening now with their cards | "The Pulse is a live map of the city tonight" |
+| 2 | `appstore-02-checkin.png` / `play-02-checkin.png` | An event page before check-in: cover, title, time, place, "6 here now", the Hold to Blend’n control | "Check in at the event and its room opens to you" |
+| 3 | `appstore-03-room.png` / `play-03-room.png` | The room's chat: nicknames and creatures, one long line, your own line | "In the room you go by a nickname the app gives you" |
+| 4 | `appstore-04-event.png` / `play-04-event.png` | The event page after check-in: "The room is open", the host, the description | Play: "every event on Blend’n has its own room" |
+| 5 | `appstore-05-wave.png` / `play-05-wave.png` | A person's card from the room: "You both waved", Say hi | "Wave at someone. If they wave back, you can talk one to one" |
+| 6 | `appstore-06-crews.png` / `play-06-crews.png` | Crews here: two crews by name, count and tags, each with Wave | "Bring Your Crew" |
+| 7 | `appstore-07-report-block.png` / `play-07-report-block.png` | The Report or block sheet on a person's card | "Report or block anyone from their profile" |
+| F | `play-feature-graphic.png` | The white Blend’n lockup and one line | The first line of the description |
+
+**The checks each image passed:**
+- **Size and format:** read with `sips`.
+- **Content:** every image was read. It shows only the made-up events, nicknames and creatures. It shows no real name, no QA account's name and no third party's event or logo. The status bar reads 9:41.
+
 ## Word check
 
-This runs over every field block above. Each pattern must print 0:
+This runs over every field block in this file, the screenshot captions included. Each pattern must print 0:
 - banned words (substrings, so "safety" counts as "safe");
 - "anonymous", because App Review 1.2 rejects "random or anonymous chat";
 - prices and in-app purchase words;
@@ -305,7 +352,6 @@ tinder 0
 
 ## Not here
 
-- **Screenshots:** seo task 09.
 - **The one custom product page, for the door QR:** seo task 19.
 - **In-app events:** none at launch. Apple allows only 10 published at a time, each reviewed.
 - **App Review notes, age rating, App Privacy and Data safety:** ops task 10.
