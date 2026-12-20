@@ -1,0 +1,6 @@
+.bl {
+  & .bm-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity 240ms ease; }
+  & .bm-sheet { translate: 0 100%; transition: translate 320ms cubic-bezier(.32,.72,0,1); }
+  & .bm-scrim[data-open] { opacity: 1; }
+  & .bm-sheet[data-open] { translate: 0 0; }
+}
