@@ -357,6 +357,64 @@ describe('haptics: only where the page puts one', () => {
   })
 })
 
+describe('the disabled primary takes its fill from the ground, not a dimmed gradient (C1, decided per advisor)', () => {
+  const onGround = (ground: Ground, props: Partial<React.ComponentProps<typeof Button>> = {}) =>
+    render(
+      <GroundProvider value={ground}>
+        <Button label="Next" disabled onPress={jest.fn()} testID="b" {...props} />
+      </GroundProvider>
+    )
+  const labelColor = () => StyleSheet.flatten(screen.getByText('Next').props.style).color
+
+  it('draws no gradient, at full opacity, with the tertiary label', async () => {
+    await onGround('ink')
+    // The expo-linear-gradient mock above stamps every gradient `gradient`.
+    expect(screen.queryByTestId('gradient')).toBeNull()
+    expect(flat('b').opacity).toBe(1)
+    expect(labelColor()).toBe(COLOR.textTertiary)
+  })
+
+  it.each([
+    ['ink', COLOR.surface],
+    ['surface', COLOR.surfaceRaised],
+    ['sheet', COLOR.surfaceRaised],
+  ] as const)('on %s its fill is %s', async (ground, fill) => {
+    await onGround(ground)
+    expect(flat('b').backgroundColor).toBe(fill)
+  })
+
+  it('is announced disabled and not pressable', async () => {
+    const onPress = jest.fn()
+    await onGround('ink', { onPress })
+    expect(screen.getByTestId('b').props.accessibilityState).toMatchObject({ disabled: true })
+    await fireEvent.press(screen.getByTestId('b'))
+    expect(onPress).not.toHaveBeenCalled()
+  })
+
+  it('stays apart from the secondary: no neutral rim, no white label', async () => {
+    await onGround('sheet')
+    expect(screen.queryByTestId('b-rim')).toBeNull()
+    expect(labelColor()).not.toBe(COLOR.textOnGradient)
+  })
+
+  it('Increase Contrast adds the 50% hairline', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+    await onGround('sheet')
+    await act(async () => {})
+    expect(flat('b-contrast')).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast })
+  })
+
+  it('control: the enabled primary keeps its gradient and white label, and has no hairline under Increase Contrast', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+    await onGround('sheet', { disabled: false })
+    await act(async () => {})
+    expect(screen.getByTestId('gradient')).toBeTruthy()
+    expect(flat('b').backgroundColor).toBe('transparent')
+    expect(labelColor()).toBe(COLOR.textOnGradient)
+    expect(screen.queryByTestId('b-contrast')).toBeNull()
+  })
+})
+
 describe('states', () => {
   it('is a button named by its label', async () => {
     const onPress = jest.fn()
@@ -366,9 +424,9 @@ describe('states', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('disabled: dimmed to 45%, announced, not pressable', async () => {
+  it('disabled (any kind but primary): dimmed to 45%, announced, not pressable', async () => {
     const onPress = jest.fn()
-    await draw({ disabled: true, onPress })
+    await draw({ kind: 'secondary', disabled: true, onPress })
     expect(screen.getByTestId('b').props.accessibilityState).toMatchObject({ disabled: true })
     expect(flat('b').opacity).toBe(OPACITY.disabled)
     await fireEvent.press(screen.getByTestId('b'))
@@ -376,11 +434,11 @@ describe('states', () => {
   })
 
   it('enabled ↔ disabled crosses over quick on the gentle curve, so a count arriving or a field becoming valid never snaps', async () => {
-    await draw()
+    await draw({ kind: 'secondary' })
     expect(flat('b').opacity).toBe(1)
     const transition = (id: string) => String(StyleSheet.flatten(screen.getByTestId(id).props.jestInlineStyle).transition)
     expect(transition('b')).toBe('opacity 160ms cubic-bezier(0.33, 1, 0.68, 1)')
-    await screen.rerender(<Button label="I’m going" onPress={jest.fn()} disabled testID="b" />)
+    await screen.rerender(<Button label="I’m going" kind="secondary" onPress={jest.fn()} disabled testID="b" />)
     expect(flat('b').opacity).toBe(OPACITY.disabled)
     expect(transition('b')).toBe('opacity 160ms cubic-bezier(0.33, 1, 0.68, 1)')
   })

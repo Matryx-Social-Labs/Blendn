@@ -255,7 +255,9 @@ export function Button({
   const flare = reduceMotion ? (flareIn ? FLARE.pourReduced : FLARE.drainReduced) : flareIn ? FLARE.pour : FLARE.drain
 
   const danger = kind === 'danger'
-  const ink = muted && kind === 'tertiary' ? COLOR.textSecondary : lit ? COLOR.textPrimary : danger ? COLOR.destructive : kind === 'light' ? COLOR.ink : COLOR.textOnGradient
+  // C1 (decided per advisor): a disabled primary is a quiet step off its ground, not a dimmed gradient.
+  const resting = disabled && kind === 'primary'
+  const ink = resting ? COLOR.textTertiary : muted && kind === 'tertiary' ? COLOR.textSecondary : lit ? COLOR.textPrimary : danger ? COLOR.destructive : kind === 'light' ? COLOR.ink : COLOR.textOnGradient
   // The lit tint's inner corner follows the pill's as Android squares it off.
   const litInset = useAnimatedStyle(() => ({ borderRadius: Math.max(radius.get() - LIT_RIM, 0) }))
   const sm = size === 'sm'
@@ -266,7 +268,7 @@ export function Button({
   // A small text button has no fill to pad: its label sits on the gutter, and the hit area reaches out past it instead.
   const textOnly = sm && kind === 'tertiary'
   const labelFont = sm ? font('meta', bold, FONT_FAMILY.brand[500]) : pill || size === 'md' || size === 'raised' ? font('control', bold) : font('button', bold)
-  const outlined = contrast && (kind === 'secondary' || kind === 'line' || kind === 'tertiary')
+  const outlined = contrast && (kind === 'secondary' || kind === 'line' || kind === 'tertiary' || resting)
   const neutral = kind === 'secondary' || kind === 'line'
   const settled = useSettled(count)
   const [sentenceWidth, setSentenceWidth] = useState(0)
@@ -305,14 +307,14 @@ export function Button({
         style={[
           styles.body,
           textOnly ? styles.bodyText : sm ? styles.bodySm : size === 'dock' ? styles.bodyDock : styles.bodyLg,
-          { height, backgroundColor: fill(kind, size, ground) },
+          { height, backgroundColor: resting ? neutralFill(size, ground) : fill(kind, size, ground) },
           // Enabled ↔ disabled crosses over `quick` (a count arriving, a field becoming valid), never snaps.
-          { opacity: disabled ? OPACITY.disabled : 1 },
+          { opacity: disabled && !resting ? OPACITY.disabled : 1 },
           DISABLE_FADE,
           pressShape,
         ]}
       >
-        {kind === 'primary' ? <GradientFill testID={testID && `${testID}-fill`} style={StyleSheet.absoluteFill} /> : null}
+        {kind === 'primary' && !resting ? <GradientFill testID={testID && `${testID}-fill`} style={StyleSheet.absoluteFill} /> : null}
         {lit ? (
           // The pour sits under the label, inside the tint's own corner: the clip follows the pill as Android squares it off.
           <LitFill radius={round} inset={litInset as unknown as ViewStyle} testID={testID && `${testID}-lit`}>
