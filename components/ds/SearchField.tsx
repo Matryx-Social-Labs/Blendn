@@ -6,7 +6,7 @@ import { COLOR, ICON, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { SEARCH_MAX } from '../../lib/searchTerm'
 import { OPACITY } from '../../lib/theme'
 import { Spinner } from './Loader'
-import { FieldBorder } from './TextField'
+import { FIELD_CARET, FieldBorder } from './TextField'
 import { CONTROL_FONT_CAP, font, minTarget, useBoldText, useIncreaseContrast } from './shared'
 
 export type SearchFieldProps = Omit<TextInputProps, 'style' | 'editable' | 'placeholderTextColor' | 'accessibilityLabel' | 'accessibilityRole'> & {
@@ -101,8 +101,7 @@ export function SearchField({
         editable={!disabled}
         returnKeyType={rest.returnKeyType ?? 'search'}
         placeholderTextColor={contrast ? COLOR.textSecondary : COLOR.textTertiary}
-        selectionColor={COLOR.textPrimary}
-        cursorColor={COLOR.textPrimary}
+        {...FIELD_CARET}
         maxFontSizeMultiplier={CONTROL_FONT_CAP}
         accessibilityRole="search"
         accessibilityLabel={placeholder.replace(/…$/, '')}

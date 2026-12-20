@@ -62,9 +62,9 @@ describe('<DateField>', () => {
     expect((focus.mock.contexts.at(-1) as TextInput & { props: { accessibilityLabel: string } }).props.accessibilityLabel).toBe('Date of birth, day')
   })
 
-  it('a focused box takes the 2 pt white ring', async () => {
+  it('a focused box takes the 16% edge (mock 22)', async () => {
     await render(<Controlled previewFocus={1} />)
-    expect(flat('d-1-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('d-1-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
     // The shared field edge at rest: the 10% hairline (D-070, mocks 15 and 09), not the old 38% inputBorder.
     expect(flat('d-0-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairline })
     expect(flat('d-0-border').borderColor).not.toBe(COLOR.inputBorder)

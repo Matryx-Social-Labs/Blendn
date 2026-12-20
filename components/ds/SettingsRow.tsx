@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated'
 import { Icon, type IconName } from '../ui/Icon'
 import { COLOR, ICON, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
-import { OPACITY, tint } from '../../lib/theme'
+import { OPACITY } from '../../lib/theme'
 import { Spinner } from './Loader'
 import { font, PRESSED_WASH, useBoldText, useIncreaseContrast, useLargeText, useMinMeasure, quickTransition } from './shared'
 import { Toggle } from './Toggle'
@@ -13,8 +13,6 @@ import { Toggle } from './Toggle'
 export type SettingsTrail = 'switch' | 'chevron' | 'external' | 'none'
 
 const ROW_MIN_HEIGHT = SIZE.row
-/** The Danger zone's outline (Flow 7 `settings`): the destructive colour at 38%. */
-const DANGER_RING = 0.38
 const ROLE = { switch: 'switch', chevron: 'button', external: 'link', none: undefined } as const
 
 export type SettingsRowProps = {
@@ -67,8 +65,13 @@ function useRollbackHaptic(error: boolean) {
 export const SwitchCardContext = createContext(false)
 SwitchCardContext.displayName = 'SwitchCard'
 
-/** Rows inside a SettingsGroup (D-070, mock-up 07): flat on the page, the screen's gutter their inset, a divider under each. */
-const GroupedContext = createContext(false)
+/**
+ * How a SettingsGroup draws its rows (D-070, decided per advisor). `flat` (mock-ups 07, 08, 10): on the page, the gutter their
+ * inset, 64 tall (72 `tall`), the glyph 2 in either side. `list` (19): 56 tall, the glyph on the edge, a 16 pt trail glyph.
+ * `card` (20): 48 tall, 16 in, inside a 10% outline.
+ */
+export type SettingsLook = 'flat' | 'list' | 'card'
+const GroupedContext = createContext<{ look: SettingsLook; tall: boolean } | null>(null)
 
 const rowProps = (row: unknown) => (isValidElement(row) ? (row.props as Partial<SettingsRowProps>) : null)
 
@@ -136,6 +139,7 @@ export function SettingsRow({
   // Text and an accessory share a row that wraps: past the text's measure the accessory goes under it (`useMinMeasure`).
   const beside = !!accessory && !stacked
   const ink = destructive ? COLOR.destructive : COLOR.textPrimary
+  const listTrail = grouped?.look === 'list'
   const press = isSwitch
     ? () => {
         H.toggle(!value)
@@ -179,7 +183,8 @@ export function SettingsRow({
       accessibilityState={{ disabled, busy, checked: isSwitch ? value : undefined }}
       style={({ pressed }) => [
         styles.row,
-        grouped && styles.rowGrouped,
+        grouped && LOOK_ROW[grouped.look],
+        grouped?.tall && styles.rowTall,
         stacked && styles.stacked,
         // Android's live press is the ripple; the wash stands in for it only in the gallery.
         ((pressed && Platform.OS !== 'android') || previewState === 'pressed') && {
@@ -187,7 +192,12 @@ export function SettingsRow({
         },
       ]}
     >
-      {leading ?? (icon ? <Icon name={icon} size={ICON.control} color={destructive ? COLOR.destructive : COLOR.textSecondary} /> : null)}
+      {leading ??
+        (icon ? (
+          <View testID={testID && `${testID}-glyph`} style={grouped?.look === 'flat' && styles.glyphFlat}>
+            <Icon name={icon} size={ICON.control} color={destructive ? COLOR.destructive : COLOR.textSecondary} />
+          </View>
+        ) : null)}
       {beside ? (
         <View testID={testID && `${testID}-body`} style={styles.body}>
           {words}
@@ -210,8 +220,8 @@ export function SettingsRow({
       {trail === 'chevron' || trail === 'external' ? (
         <Icon
           name={trail === 'chevron' ? 'chevron-right' : 'external-link'}
-          size={ICON.control}
-          color={contrast ? COLOR.textPrimary : COLOR.textSecondary}
+          size={listTrail ? ICON.inline : ICON.control}
+          color={contrast ? COLOR.textPrimary : listTrail ? COLOR.textTertiary : COLOR.textSecondary}
         />
       ) : null}
       {focused || previewState === 'focused' ? (
@@ -223,44 +233,65 @@ export function SettingsRow({
 }
 
 /**
- * Settings rows under a section label (D-070, mock-up 07): no card, the rows flat on the page with the screen's gutter as
- * their inset, a full-width 0.08 divider under each, the label in `sectionLabel` 14/20 at 500, sentence case as written.
- * Increase Contrast: the dividers at 50%, the label white. The Danger zone keeps its destructive outline.
+ * Settings rows under a section label (D-070), in sentence case as written: `sectionLabel` 14/20 at 500. `flat` (mock-up 07):
+ * no card, the rows on the page with the screen's gutter as their inset, a full-width 0.08 divider under each. `list` (19): a
+ * 10% line above and below and 10% dividers between the rows, inset to the text. `card` (20): a 10% outline at radius 16,
+ * 10% dividers between the rows. The Danger zone (mock-up 34, decided per advisor): flat rows, the label and glyph in red, no
+ * outline. Increase Contrast: the lines at 50%, the label white.
  */
 export function SettingsGroup({
   title,
   children,
   danger = false,
   switches = false,
+  look = 'flat',
+  tall = false,
   testID,
 }: {
   title?: string
   children: ReactNode
-  /** The Danger zone (Flow 7): a 1 pt outline in the destructive colour at 38%, and 24 pt more room above it. */
+  /** The Danger zone: the label in the destructive red, and 24 pt more room above it. Its rows say `destructive`. */
   danger?: boolean
   /** The group holds a switch row drawn by another component (OffersFromPlacesRow), which `isSwitchCard` cannot see. */
   switches?: boolean
+  /** How the rows are drawn; the Danger zone is always `flat`. */
+  look?: SettingsLook
+  /** `flat` rows at 72 rather than 64 (mock-up 08's "Tell me about", mock-up 10). */
+  tall?: boolean
   testID?: string
 }) {
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
+  const drawn: SettingsLook = danger ? 'flat' : look
+  const rows = Children.toArray(children)
+  // A flat group rules under every row, the last too; a list or card closes on its own edge.
+  const ruled = (i: number) => drawn === 'flat' || i < rows.length - 1
+  const line = contrast ? MATERIAL.hairlineIncreaseContrast : drawn === 'flat' ? COLOR.divider : COLOR.hairline
   return (
     <View testID={testID} style={danger && styles.dangerRoom}>
       {title ? (
-        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.sectionLabel} style={[font('sectionLabel', bold), styles.label, contrast && styles.labelContrast]}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={MAX_FONT_SCALE.sectionLabel}
+          style={[font('sectionLabel', bold), styles.label, danger && styles.labelDanger, contrast && !danger && styles.labelContrast]}
+        >
           {title}
         </Text>
       ) : null}
-      <View testID={testID && `${testID}-card`} style={danger && styles.dangerCard}>
+      <View testID={testID && `${testID}-card`} style={drawn === 'flat' ? undefined : [LOOK_GROUP[drawn], contrast && { borderColor: MATERIAL.hairlineIncreaseContrast }]}>
         <SwitchCardContext.Provider value={isSwitchCard(children, switches)}>
-          <GroupedContext.Provider value={!danger}>
-            {Children.toArray(children).map((row, i) => (
+          <GroupedContext.Provider value={{ look: drawn, tall }}>
+            {rows.map((row, i) => (
               // `toArray` keys each row, so a row's focus and rollback state stay with it when rows come and go.
               <Fragment key={isValidElement(row) ? row.key : i}>
                 {row}
-                {danger && i === Children.count(children) - 1 ? null : (
-                  <View testID={testID && `${testID}-divider`} accessibilityElementsHidden style={[styles.divider, contrast && styles.dividerContrast]} />
-                )}
+                {ruled(i) ? (
+                  <View
+                    testID={testID && `${testID}-divider`}
+                    accessibilityElementsHidden
+                    style={[styles.divider, { backgroundColor: line }, drawn === 'list' && styles.dividerList]}
+                  />
+                ) : null}
               </Fragment>
             ))}
           </GroupedContext.Provider>
@@ -278,8 +309,15 @@ const styles = StyleSheet.create({
     padding: SPACE.lg,
     minHeight: ROW_MIN_HEIGHT,
   },
-  // In a group (mock-up 07): 64 tall, 8 above and below, no side padding (the screen's gutter), 12 to the text.
-  rowGrouped: { minHeight: SIZE.rowTall, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.md },
+  // Flat (mock-up 07): 64 tall, 8 above and below, no side padding (the screen's gutter), 12 to the text.
+  rowFlat: { minHeight: SIZE.rowTall, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.md },
+  rowTall: { minHeight: SIZE.rowTwoLine },
+  // List (mock-up 19): 56 tall, no side padding, the glyph on the edge and 16 to the text (text at 36).
+  rowList: { minHeight: SIZE.row, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.lg },
+  // Card (mock-up 20): 48 tall, 16 in, 12 to the text.
+  rowCard: { minHeight: SIZE.control, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.lg, gap: SPACE.md },
+  // 2 either side of the 20 pt glyph (mock-up 07 flow.css:16-17): the text at gutter + 36.
+  glyphFlat: { marginHorizontal: SPACE.xxs },
   /** Stacked: a column at the card's width, everything from its leading edge. */
   stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: SPACE.md },
   text: { flex: 1, minWidth: 0, gap: SPACE.xxs },
@@ -293,8 +331,14 @@ const styles = StyleSheet.create({
   focus: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: RADIUS.rowInCard, borderWidth: SPACE.xxs, borderColor: COLOR.focusRing },
   label: { color: COLOR.textTertiary, paddingTop: SPACE.xl, paddingBottom: SPACE.sm },
   labelContrast: { color: COLOR.textPrimary },
-  dangerCard: { borderRadius: RADIUS.card, borderWidth: 1, borderColor: tint(COLOR.destructive, DANGER_RING), overflow: 'hidden' },
+  labelDanger: { color: COLOR.destructive },
   dangerRoom: { marginTop: SPACE.xl },
-  divider: { height: 1, backgroundColor: COLOR.divider },
-  dividerContrast: { backgroundColor: MATERIAL.hairlineIncreaseContrast },
+  divider: { height: 1 },
+  // Inset to the text: the 20 pt glyph and its 16.
+  dividerList: { marginLeft: ICON.control + SPACE.lg },
+  groupList: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLOR.hairline },
+  groupCard: { borderWidth: 1, borderColor: COLOR.hairline, borderRadius: RADIUS.card, overflow: 'hidden' },
 })
+
+const LOOK_ROW = { flat: styles.rowFlat, list: styles.rowList, card: styles.rowCard } as const
+const LOOK_GROUP = { list: styles.groupList, card: styles.groupCard } as const

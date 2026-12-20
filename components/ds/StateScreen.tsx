@@ -17,6 +17,8 @@ const WELL = { inline: 56, screen: 80 } as const
 const GLYPH_FRACTION = { inline: 0.5, screen: 0.45 } as const
 /** A whole screen's bare glyph (D-070, mock-ups 13, 17): 32 pt, no well. */
 const SCREEN_GLYPH = 32
+/** The foot's distance from the screen's bottom edge (mock 13 empty.css): 56, or the inset + 16 where that is more. */
+const SCREEN_FOOT = 56
 /** A whole screen's lede stops at 330 pt (mock-ups 13, 17: `bl-empty__body`), so a short line never runs to the edge. */
 const LEDE_MEASURE = 330
 
@@ -62,7 +64,7 @@ export const stateActionKind = (index: number): ButtonKind => (index === 0 ? 'li
 
 export type StateScreenProps = {
   icon: IconName
-  /** The well lit in the screen's hue (fill + glyph): an empty state that is calm, not a failure (Muted rooms, remaining-screens 05 A). */
+  /** The inline well lit in the screen's hue (fill + glyph). A whole screen's bare glyph stays the secondary ink (decided per advisor). */
   litWell?: boolean
   title: string
   /** One paragraph; the server's sentence verbatim where there is one. */
@@ -129,7 +131,6 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const insets = useSafeAreaInsets()
-  const sel = useSelection()
   const screen = variant === 'screen'
 
   useSaidOnArrival(announce === false ? null : (announce ?? (body ? `${title}. ${body}` : title)), screen)
@@ -143,7 +144,7 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
         </View>
       ) : (
         <View testID={testID && `${testID}-glyph`} style={styles.glyph} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Icon name={icon} size={SCREEN_GLYPH} color={litWell ? sel.glyph : contrast ? COLOR.textPrimary : COLOR.textSecondary} />
+          <Icon name={icon} size={SCREEN_GLYPH} color={contrast ? COLOR.textPrimary : COLOR.textSecondary} />
         </View>
       )}
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.stateTitle} style={[font('stateTitle', bold), styles.title, styles.left]}>
@@ -214,7 +215,7 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
   }
   return (
     <View testID={testID} style={styles.fill}>
-      <ScrollView testID={testID && `${testID}-scroll`} contentContainerStyle={[styles.screen, { paddingBottom: insets.bottom + SPACE.lg }]}>
+      <ScrollView testID={testID && `${testID}-scroll`} contentContainerStyle={[styles.screen, { paddingBottom: Math.max(SCREEN_FOOT, insets.bottom + SPACE.lg) }]}>
         {content}
         {buttons.length || foot ? (
           <View testID={testID && `${testID}-dock`} style={styles.dock}>

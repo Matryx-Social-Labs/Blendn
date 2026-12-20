@@ -100,16 +100,36 @@ export function FieldNotes({ error, hint, bold }: { error?: string; hint?: strin
  * 10% hairline at rest (mocks 15, 09; 50% under Increase Contrast), a 2 pt white ring while
  * focused, destructive while in error, until the value changes.
  */
+/**
+ * A field's edge (D-070, decided per advisor): 10% at rest, mock 22's 16% at focus with the orange caret (`FIELD_CARET`).
+ * The error keeps its own colour. Increase Contrast: 50% at rest and the 2 pt white ring at focus, so focus still stands out.
+ */
 export function FieldBorder({ focused, error, contrast, radius, testID }: { focused: boolean; error: boolean; contrast: boolean; radius: number; testID?: string }) {
-  const color = error ? COLOR.destructive : focused ? COLOR.focusRing : contrast ? MATERIAL.hairlineIncreaseContrast : COLOR.hairline
+  const ring = focused && (contrast || error)
+  const color = error ? COLOR.destructive : focused ? (contrast ? COLOR.focusRing : COLOR.hairlineStrong) : contrast ? MATERIAL.hairlineIncreaseContrast : COLOR.hairline
   return (
     <View
       testID={testID}
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: focused ? SPACE.xxs : 1, borderColor: color }]}
+      style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: ring ? SPACE.xxs : 1, borderColor: color }]}
     />
   )
 }
+
+/** The caret and the selection handles (mock 22 `.bl-ob1-input i`): the brand orange. */
+export const FIELD_CARET = { selectionColor: COLOR.brandOrange, cursorColor: COLOR.brandOrange } as const
+
+/**
+ * The field's named sizes (D-070, decided per advisor): one size cannot match the mock-ups within ±1 pt. `compact`: mock 09
+ * (edit profile), 52 pt, the value 16/400. `regular`: mock 15 (new crew), 56 pt, 17/400. `large`: mock 22 (your name), 64 pt,
+ * 24/500, 20 in.
+ */
+export type FieldSize = 'compact' | 'regular' | 'large'
+const FIELD_SIZE = {
+  compact: { height: SIZE.inputCompact, role: 'body', pad: SPACE.lg },
+  regular: { height: SIZE.input, role: 'lede', pad: SPACE.lg },
+  large: { height: SIZE.inputLarge, role: 'entry', pad: SPACE.lg + SPACE.xs },
+} as const
 
 /** Focus as the TextInput reports it, chained to the caller's own handlers. */
 function useFocus({ onFocus, onBlur }: Pick<TextInputProps, 'onFocus' | 'onBlur'>) {
@@ -175,6 +195,7 @@ export function TextField({
   secure = false,
   defaultRevealed = false,
   labelAside,
+  size = 'regular',
   previewState,
   inputRef,
   testID,
@@ -182,6 +203,8 @@ export function TextField({
   onBlur,
   ...rest
 }: FieldProps & {
+  /** The field's height and value type (`FieldSize`); `regular` by default. */
+  size?: FieldSize
   /** How the limit counts, when the server's rule is not characters: `(v) => v.length` for a zod `max()` (UTF-16 units). */
   measure?: (value: string) => number
   /** A password: dots, and the eye. */
@@ -207,7 +230,8 @@ export function TextField({
   const atRest = !secure && !!value && !focus.focused && previewState !== 'focused'
   const [counterWidth, setCounterWidth] = useState(0)
   // The overlay stops where the input does: before the counter and its gap.
-  const restRight = SPACE.lg + (limit !== undefined ? counterWidth + SPACE.md : 0)
+  const box = FIELD_SIZE[size]
+  const restRight = box.pad + (limit !== undefined ? counterWidth + SPACE.md : 0)
   const eye = minTarget()
 
   return (
@@ -224,7 +248,7 @@ export function TextField({
         accessible={false} importantForAccessibility="no"
         onPress={() => input.current?.focus()}
         disabled={disabled}
-        style={[styles.box, secure && { paddingRight: eye + SPACE.sm }]}
+        style={[styles.box, { height: box.height, paddingHorizontal: box.pad }, secure && { paddingRight: eye + SPACE.sm }]}
       >
         <TextInput
           {...rest}
@@ -238,17 +262,16 @@ export function TextField({
           editable={!disabled}
           secureTextEntry={masked}
           placeholderTextColor={COLOR.textTertiary}
-          selectionColor={COLOR.textPrimary}
-          cursorColor={COLOR.textPrimary}
+          {...FIELD_CARET}
           maxFontSizeMultiplier={CONTROL_FONT_CAP}
           accessibilityLabel={label ?? rest.placeholder}
           accessibilityHint={spokenHint(error, value, limit, hint, measure)}
           accessibilityState={{ disabled }}
-          style={[masked ? font('lede', bold, FONT_FAMILY.mono[500]) : font('lede', bold), styles.input, styles.line, masked && styles.dots, atRest && styles.under]}
+          style={[masked ? font(box.role, bold, FONT_FAMILY.mono[500]) : font(box.role, bold), styles.input, styles.line, masked && styles.dots, atRest && styles.under]}
         />
         {atRest ? (
           // At rest a long value ends in an ellipsis (Me + settings A 03: the job title was cut at a word); focused, the input draws it.
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { right: restRight }]}>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { paddingLeft: box.pad, right: restRight }]}>
             <Text
               testID={testID && `${testID}-rest`}
               accessibilityElementsHidden
@@ -256,20 +279,20 @@ export function TextField({
               numberOfLines={1}
               ellipsizeMode="tail"
               maxFontSizeMultiplier={CONTROL_FONT_CAP}
-              style={[font('lede', bold), { color: COLOR.textPrimary }]}
+              style={[font(box.role, bold), { color: COLOR.textPrimary }]}
             >
               {value}
             </Text>
           </View>
         ) : null}
         {ownPlaceholder ? (
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { paddingRight: eye + SPACE.sm }]}>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { paddingLeft: box.pad, paddingRight: eye + SPACE.sm }]}>
             <Text
               accessibilityElementsHidden
               importantForAccessibility="no"
               numberOfLines={1}
               maxFontSizeMultiplier={CONTROL_FONT_CAP}
-              style={[font('lede', bold), { color: COLOR.textTertiary }]}
+              style={[font(box.role, bold), { color: COLOR.textTertiary }]}
             >
               {ownPlaceholder}
             </Text>
@@ -292,7 +315,7 @@ export function TextField({
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={revealed ? 'Hide password' : 'Show password'}
-            style={[styles.eye, { width: eye, height: eye, top: (SIZE.input - eye) / 2, right: (SIZE.input - eye) / 2 }]}
+            style={[styles.eye, { width: eye, height: eye, top: (box.height - eye) / 2, right: (box.height - eye) / 2 }]}
           >
             <Icon name={revealed ? 'eye-off' : 'eye'} size={ICON.control} color={COLOR.textSecondary} />
           </Pressable>
@@ -369,8 +392,7 @@ export function TextArea({
           onBlur={focus.onBlur}
           editable={!disabled}
           placeholderTextColor={COLOR.textTertiary}
-          selectionColor={COLOR.textPrimary}
-          cursorColor={COLOR.textPrimary}
+          {...FIELD_CARET}
           textAlignVertical="top"
           // Reading text in a box that grows with it: the body role's cap, not the one-line control cap (RC drive 3 D-B).
           maxFontSizeMultiplier={MAX_FONT_SCALE.body}

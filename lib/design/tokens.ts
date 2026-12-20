@@ -194,6 +194,12 @@ export const TYPE = {
     lineHeight: 36,
     letterSpacing: 0,
   },
+  entry: {
+    fontFamily: 'Satoshi_500Medium',
+    fontSize: 24,
+    lineHeight: 32,
+    letterSpacing: 0,
+  },
   heading: {
     fontFamily: 'Satoshi_500Medium',
     fontSize: 20,
@@ -287,6 +293,7 @@ export const MAX_FONT_SCALE = {
   display: 1.5,
   stateTitle: 1.5,
   title: 2,
+  entry: 1.3,
   heading: 2,
   button: 2,
   body: 2,
@@ -346,10 +353,13 @@ export const RADIUS = {
 
 export const SIZE = {
   primary: 52,
+  inputCompact: 52,
   input: 56,
+  inputLarge: 64,
   control: 48,
   row: 56,
   rowTall: 64,
+  rowTwoLine: 72,
   tag: 32,
   tagHeader: 36,
   circleButtonSm: 40,

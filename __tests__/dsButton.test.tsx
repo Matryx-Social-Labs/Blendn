@@ -127,10 +127,14 @@ describe('kinds and sizes', () => {
     expect(screen.queryByTestId('gradient')).toBeNull()
   })
 
-  it('line has no fill, only the neutral rim, and a white label (mock-ups 01, 20, 35)', async () => {
+  it('line has no fill, only the mock-ups’ 16% rim, and a white label (mock-ups 01, 20, 35; decided per advisor)', async () => {
     await draw({ kind: 'line', size: 'md' })
     expect(flat('b').backgroundColor).toBe('transparent')
-    expect(flat('b-rim')).toMatchObject({ borderWidth: 1, borderColor: COLOR.inputBorder })
+    expect(flat('b-rim')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
+    // Negative control: not the secondary's 38% rim, which the secondary keeps.
+    expect(flat('b-rim').borderColor).not.toBe(COLOR.inputBorder)
+    await draw({ kind: 'secondary', size: 'md' })
+    expect(flat('b-rim').borderColor).toBe(COLOR.inputBorder)
     expect(StyleSheet.flatten(screen.getByText('I’m going').props.style).color).toBe(COLOR.textOnGradient)
   })
 

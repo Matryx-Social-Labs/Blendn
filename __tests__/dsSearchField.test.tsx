@@ -21,6 +21,9 @@ beforeEach(() => on('ios'))
 const draw = (props: Partial<React.ComponentProps<typeof SearchField>> = {}) =>
   render(<SearchField value="" onChangeText={jest.fn()} placeholder="Search events…" testID="s" {...props} />)
 
+/** Focus (D-070, decided per advisor): mock 22's 1 pt 16% edge. */
+const FOCUS_EDGE = { borderWidth: 1, borderColor: COLOR.hairlineStrong }
+
 describe('<SearchField>', () => {
   it('mock 28: 48 tall, radius 16, the surface fill and no edge at rest, 16 in, 12 between, body 16/400, tertiary placeholder', async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
@@ -48,22 +51,22 @@ describe('<SearchField>', () => {
     expect(input().props.accessibilityLabel).toBe('Search events')
   })
 
-  it('focus or a value takes the 2 pt white ring', async () => {
+  it('focus or a value takes the 16% edge (mock 22), not the white ring', async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
     await draw()
     await act(async () => {})
     await fireEvent(input(), 'focus')
-    expect(flat('s-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('s-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
     await fireEvent(input(), 'blur')
     // Back at rest: no edge at all (mock 28).
     expect(screen.queryByTestId('s-border', { includeHiddenElements: true })).toBeNull()
     await draw({ value: 'jazz' })
-    expect(flat('s-border').borderWidth).toBe(2)
+    expect(flat('s-border')).toMatchObject(FOCUS_EDGE)
   })
 
   it('previewState focused draws the ring with no keyboard', async () => {
     await draw({ previewState: 'focused' })
-    expect(flat('s-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('s-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
   })
 
   it('busy: the glass glyph becomes the spinner', async () => {

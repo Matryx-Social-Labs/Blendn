@@ -14,6 +14,7 @@
  *   `components/ds/shared.ts` (BOLDER); Black (900) is not loaded at all;
  * - the floating tab bar's settle (`lib/tabBarSettle`: the capsule that shrank as a list scrolled) — the bar is docked;
  * - the primary button's rose glow (`HeroGlow`, `MATERIAL.glowHero`) — D-070 draws no shadow under a button;
+ * - the glass sheet (D-075): `components/ds/Sheet.tsx` draws one solid sheet on both platforms, never a `Material`;
  * - the mono uppercase `label` role, by ratchet: the files below may still use it, the list only shrinks, and each screen
  *   task moves its own to `sectionLabel` with sentence-case strings. The last task deletes the role.
  *
@@ -152,6 +153,15 @@ describe('retired looks stay deleted', () => {
     const using = FILES.filter(({ text }) => LABEL.test(text)).map(({ file }) => file).filter((f) => f !== 'lib/design/tokens.ts')
     expect(using.filter((f) => !LABEL_RATCHET.includes(f))).toEqual([])
     expect(LABEL_RATCHET.filter((f) => !using.includes(f))).toEqual([])
+  })
+
+  it('the Sheet draws no glass (D-075: one solid sheet, its fill in one style and one token)', () => {
+    const GLASS = /\bMaterial\b|useMaterialTier|fillOnGlass|['"]glass['"]/
+    // The rule fires on what it retires.
+    expect(GLASS.test('<Material role="sheet" style={styles.sheet}>')).toBe(true)
+    expect(GLASS.test("<GroundProvider value={android ? 'surface' : 'glass'}>")).toBe(true)
+    const sheet = fs.readFileSync(path.join(ROOT, 'components/ds/Sheet.tsx'), 'utf8')
+    expect(sheet.match(GLASS)).toBeNull()
   })
 
   it('lib/theme holds only tint and OPACITY', () => {

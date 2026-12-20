@@ -35,14 +35,22 @@ describe('<TextField>', () => {
     expect(label).toMatchObject({ fontFamily: FONT_FAMILY.mono[500], color: COLOR.textSecondary })
   })
 
-  it('rests on a 1 pt 10% hairline (mock 15); focus is a 2 pt white ring; blur returns it', async () => {
+  it('rests on a 1 pt 10% hairline (mock 15); focus is the 16% edge and the orange caret (mock 22), not the white ring; blur returns it', async () => {
     await render(field())
     expect(flat('f-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairline })
     expect(flat('f-border').borderColor).not.toBe(COLOR.inputBorder)
     await fireEvent(input(), 'focus')
-    expect(flat('f-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('f-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
     await fireEvent(input(), 'blur')
     expect(flat('f-border').borderWidth).toBe(1)
+  })
+
+  it('the caret and selection are the brand orange (mock 22 `.bl-ob1-input i`), not white', async () => {
+    await render(field())
+    expect(input().props.selectionColor).toBe(COLOR.brandOrange)
+    expect(input().props.cursorColor).toBe(COLOR.brandOrange)
+    // Negative control: not the old white caret.
+    expect(input().props.selectionColor).not.toBe(COLOR.textPrimary)
   })
 
   it('error: a destructive ring and one sentence, read as the hint', async () => {
@@ -160,9 +168,9 @@ describe('<TextField>', () => {
     expect(screen.getByText('Email').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.label)
   })
 
-  it('previewState focused draws the focus ring with no keyboard', async () => {
+  it('previewState focused draws the focus edge with no keyboard', async () => {
     await render(field({ previewState: 'focused' }))
-    expect(flat('f-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('f-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
   })
 
 })
@@ -213,12 +221,12 @@ describe('<TextArea>', () => {
     expect(input().props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.body)
   })
 
-  it('error: the ring and the sentence; focus: the 2 pt white ring', async () => {
+  it('error: the ring and the sentence; focus: the 16% edge', async () => {
     await render(area({ error: 'Keep contact details out of your bio.' }))
     expect(flat('f-border').borderColor).toBe(COLOR.destructive)
     expect(screen.getByText('Keep contact details out of your bio.')).toBeTruthy()
     await render(area({ previewState: 'focused' }))
-    expect(flat('f-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('f-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
   })
 })
 
@@ -230,6 +238,14 @@ describe('the accessibility settings', () => {
     await act(async () => {})
     expect(flat('f-border').borderColor).toBe(MATERIAL.hairlineIncreaseContrast)
     expect(StyleSheet.flatten(screen.getByText('Email').props.style).color).toBe(COLOR.textPrimary)
+  })
+
+  it('Increase Contrast: focus keeps the 2 pt white ring, so it still stands apart from the 50% rest', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+    await render(field())
+    await act(async () => {})
+    await fireEvent(input(), 'focus')
+    expect(flat('f-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
   })
 
   it('Bold Text steps the value up a weight', async () => {
@@ -358,5 +374,26 @@ describe('sentence-case labels inside FieldLabelCase "sentence"', () => {
   it('control: outside it, the DS label stays Geist Mono uppercase', async () => {
     await render(field({ label: 'Job title · shown once you reveal' }))
     expect(StyleSheet.flatten(label().props.style)).toMatchObject({ textTransform: 'uppercase' })
+  })
+})
+
+// Decided per advisor: one field cannot match mocks 09, 15 and 22 within ±1 pt, so it takes named sizes from tokens.
+describe('the field’s sizes (mock 09 compact, 15 regular, 22 large)', () => {
+  beforeEach(() => jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(false))
+  it.each([
+    ['compact', 52, 16, 400, 16],
+    ['regular', 56, 17, 400, 16],
+    ['large', 64, 24, 500, 20],
+  ] as const)('%s: %i pt, the value at %i/%i, %i in', async (size, height, fontSize, weight, pad) => {
+    await render(field({ size, value: 'Hemanth' }))
+    await act(async () => {})
+    expect(flat('f-box')).toMatchObject({ height, paddingHorizontal: pad })
+    expect(StyleSheet.flatten(input().props.style)).toMatchObject({ fontSize, fontFamily: FONT_FAMILY.brand[weight] })
+  })
+
+  it('the default is regular (control): the 56 pt field of mock 15', async () => {
+    await render(field())
+    expect(flat('f-box').height).toBe(SIZE.input)
+    expect(flat('f-box').height).not.toBe(SIZE.inputLarge)
   })
 })

@@ -3,7 +3,7 @@ import { StyleSheet, TextInput, View } from 'react-native'
 
 import { COLOR, FONT_FAMILY, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { OPACITY } from '../../lib/theme'
-import { FieldBorder, FieldLabel, FieldNotes } from './TextField'
+import { FIELD_CARET, FieldBorder, FieldLabel, FieldNotes } from './TextField'
 import { CONTROL_FONT_CAP, font, useBoldText, useIncreaseContrast } from './shared'
 
 /** Day, month and year as typed: digits only, not yet a date. The form decides what they mean. */
@@ -90,8 +90,7 @@ export function DateField({
               maxLength={box.length}
               placeholder={box.placeholder}
               placeholderTextColor={COLOR.textTertiary}
-              selectionColor={COLOR.textPrimary}
-              cursorColor={COLOR.textPrimary}
+              {...FIELD_CARET}
               maxFontSizeMultiplier={CONTROL_FONT_CAP}
               accessibilityLabel={`${label}, ${box.name}`}
               accessibilityHint={error}

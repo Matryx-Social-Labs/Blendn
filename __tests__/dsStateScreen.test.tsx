@@ -9,6 +9,7 @@ import React from 'react'
 import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native'
 
 import { GlyphWell, StateScreen } from '../components/ds/StateScreen'
+import { SELECTION } from '../components/ds/shared'
 import { COLOR, MATERIAL, MAX_FONT_SCALE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { AX_XXXL, uncapped } from './helpers/ax'
@@ -104,6 +105,18 @@ describe('<StateScreen>', () => {
     expect(flat('s-dock').marginTop).toBe(32)
     // The state's one CTA is the primary at 52, not the lit 48 a list's state uses.
     expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Go to the Banter' }).props.style).height).toBe(52)
+  })
+
+  it('full screen: the foot sits 56 from the screen’s bottom, and the glyph is always the secondary ink, lit or not (decided per advisor, mock 13 empty.css)', async () => {
+    await render(<StateScreen variant="screen" icon="bell-off" litWell title="No muted rooms" testID="s" />)
+    const column = StyleSheet.flatten(screen.getByTestId('s-scroll').props.contentContainerStyle)
+    expect(column.paddingBottom).toBe(56)
+    // Negative control: not the inset + 16 it was (50 on a 34 pt inset; 16 here, where the inset is 0).
+    expect(column.paddingBottom).not.toBe(16)
+    const strokes = (c: string) => screen.root!.queryAll((n) => n.props.stroke === c && n.props.width === 32).length
+    expect(strokes(COLOR.textSecondary)).toBeGreaterThan(0)
+    // Negative control: never the hue's glyph colour that `litWell` gave it.
+    expect(strokes(SELECTION.rose.glyph)).toBe(0)
   })
 
   it('inline keeps the centred well (control)', async () => {

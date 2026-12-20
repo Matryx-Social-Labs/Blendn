@@ -11,7 +11,7 @@ import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
 import { RowsCard } from '../components/crews/RowsCard'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
 import { HueProvider, PRESSED_WASH, SELECTION } from '../components/ds/shared'
-import { COLOR, FONT_FAMILY, ICON, MATERIAL, TYPE } from '../lib/design/tokens'
+import { COLOR, FONT_FAMILY, ICON, MATERIAL, RADIUS, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 
@@ -226,6 +226,72 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
     expect(flat('r')).toMatchObject({ minHeight: 56, padding: 16 })
   })
 
+  it('the glyph has 2 pt either side, so the text starts 36 in (mock 07 flow.css:16-17; decided per advisor)', async () => {
+    await render(group())
+    await act(async () => {})
+    expect(flat('r-glyph')).toMatchObject({ marginHorizontal: 2 })
+    // 2 + 20 + 2 + the 12 gap: the text at gutter + 36, not the 32 it was.
+    expect(2 + ICON.control + 2 + flat('r').gap).toBe(36)
+  })
+
+  it('tall: 72 pt rows (mock 08 "Tell me about", all of mock 10); the default stays 64 (control)', async () => {
+    await render(
+      <SettingsGroup title="Tell me about" tall testID="g">
+        <SettingsRow icon="bell" title="Waves" trail="switch" value onValueChange={jest.fn()} testID="r" />
+      </SettingsGroup>
+    )
+    await act(async () => {})
+    expect(flat('r').minHeight).toBe(72)
+    await render(group())
+    expect(flat('r').minHeight).toBe(64)
+  })
+
+  describe('look="list" (mock 19, About)', () => {
+    const list = () => (
+      <SettingsGroup look="list" testID="g">
+        <SettingsRow icon="file-text" title="Terms" trail="external" onPress={jest.fn()} testID="r" />
+        <SettingsRow icon="lock" title="Privacy" trail="external" onPress={jest.fn()} />
+        <SettingsRow icon="flag" title="Guidelines" trail="external" onPress={jest.fn()} />
+      </SettingsGroup>
+    )
+    it('56 pt rows with no side padding, the glyph on the edge and 16 to the text (text at 36)', async () => {
+      await render(list())
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: 56, paddingHorizontal: 0, gap: 16 })
+      expect((flat('r-glyph') ?? {}).marginHorizontal).toBeUndefined()
+    })
+    it('a 10% line above and below the list, and 10% dividers between rows, inset 36', async () => {
+      await render(list())
+      await act(async () => {})
+      expect(flat('g-card')).toMatchObject({ borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLOR.hairline })
+      const lines = screen.getAllByTestId('g-divider', { includeHiddenElements: true })
+      expect(lines).toHaveLength(2)
+      expect(StyleSheet.flatten(lines[0].props.style)).toMatchObject({ height: 1, backgroundColor: COLOR.hairline, marginLeft: 36 })
+    })
+    it('the trail glyph is 16 pt in textTertiary', async () => {
+      await render(list())
+      await act(async () => {})
+      expect(screen.root!.queryAll((n) => n.props.stroke === COLOR.textTertiary && n.props.width === ICON.inline).length).toBe(3)
+    })
+  })
+
+  describe('look="card" (mock 20, Support)', () => {
+    it('a 10% outlined card at radius 16, 48 pt rows 16 in, 10% dividers between rows only', async () => {
+      await render(
+        <SettingsGroup look="card" testID="g">
+          <SettingsRow title="Version" accessory={<Text>1.0.0 (1)</Text>} testID="r" />
+          <SettingsRow title="System" accessory={<Text>26.5</Text>} />
+        </SettingsGroup>
+      )
+      await act(async () => {})
+      expect(flat('g-card')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairline, borderRadius: RADIUS.card, overflow: 'hidden' })
+      expect(flat('r')).toMatchObject({ minHeight: 48, paddingHorizontal: 16, gap: 12 })
+      const lines = screen.getAllByTestId('g-divider', { includeHiddenElements: true })
+      expect(lines).toHaveLength(1)
+      expect(StyleSheet.flatten(lines[0].props.style)).toMatchObject({ height: 1, backgroundColor: COLOR.hairline })
+    })
+  })
+
   it('Increase Contrast: the dividers at 50%', async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
     await render(group())
@@ -249,16 +315,21 @@ describe('a leading mark and an accessory (Flow 6: Crews, Friend requests)', () 
   })
 })
 
-describe('the Danger zone keeps its outline, the label in the section label face (sentence case, not mono)', () => {
-  it('the brand face at 14/500, as written, and the destructive outline', async () => {
+describe('the Danger zone: flat rows, the label and glyph in red, no outline (mock 34; decided per advisor)', () => {
+  beforeEach(() => jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false))
+  it('the brand face at 14/500, as written, in the destructive red; the rows flat, with no outline', async () => {
     await render(
       <SettingsGroup title="Danger zone" danger testID="g">
-        <SettingsRow icon="trash" title="Delete account" trail="chevron" onPress={jest.fn()} />
+        <SettingsRow icon="trash" title="Delete account" trail="chevron" onPress={jest.fn()} destructive testID="r" />
       </SettingsGroup>
     )
+    await act(async () => {})
     const label = StyleSheet.flatten(screen.getByRole('header', { name: 'Danger zone' }).props.style)
-    expect(label).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.sectionLabel.fontSize })
+    expect(label).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.sectionLabel.fontSize, color: COLOR.destructive })
     expect(label.textTransform).toBeUndefined()
-    expect(flat('g-card').borderWidth).toBe(1)
+    // Negative control: the 38% destructive outline is gone.
+    expect((flat('g-card') ?? {}).borderWidth).toBeUndefined()
+    expect(flat('r')).toMatchObject({ minHeight: 64, paddingHorizontal: 0 })
+    expect(screen.root!.queryAll((n) => n.props.stroke === COLOR.destructive && n.props.width === ICON.control).length).toBeGreaterThan(0)
   })
 })

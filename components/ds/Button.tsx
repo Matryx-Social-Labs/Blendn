@@ -186,7 +186,7 @@ export type ButtonProps = {
  *   owner 2026-11-17): the tinted gradient (`GRADIENT.lit`) inside the hold's 1.5 pt gradient rim, a white label and glyph.
  *   Press-in pours `GRADIENT.litPressed` in from the leading edge, and a busy button holds it. The screen's hue no longer tints
  *   it (chips, segments and toggles keep theirs). Never `lg`.
- * - `secondary`: one tier up from its ground (`neutralFill`) inside a 1 pt `inputBorder` rim. `line`: the rim alone, no fill.
+ * - `secondary`: one tier up from its ground (`neutralFill`) inside a 1 pt `inputBorder` rim. `line`: no fill, a 1 pt 16% rim (decided per advisor).
  *   `light`: the light fill with an ink label (mock-up 01). `tertiary`: text.
  * - `destructive`: `destructiveFill`, never the text red.
  * - `danger`: the one irreversible act on a sheet that also offers a way back (Delete account, Me + settings A, owner
@@ -377,7 +377,7 @@ export function Button({
           <Animated.View
             testID={testID && `${testID}-${refused ? 'refused' : outlined ? 'contrast' : 'rim'}`}
             pointerEvents="none"
-            style={[StyleSheet.absoluteFill, refused ? styles.refused : outlined ? IC_HAIRLINE : danger ? styles.dangerRim : styles.neutralRim, shape]}
+            style={[StyleSheet.absoluteFill, refused ? styles.refused : outlined ? IC_HAIRLINE : danger ? styles.dangerRim : kind === 'line' ? styles.lineRim : styles.neutralRim, shape]}
           />
         ) : null}
       </ScalePress>
@@ -410,4 +410,6 @@ const styles = StyleSheet.create({
   refused: { borderWidth: SPACE.xxs, borderColor: COLOR.destructive },
   dangerRim: { borderWidth: LIT_RIM, borderColor: COLOR.destructive },
   neutralRim: { borderWidth: 1, borderColor: NEUTRAL_RIM },
+  // The line's own rim, as the mock-ups draw it (ui.css:10, mock 01 `.bl-btn--line`): its label identifies it (SC 1.4.11).
+  lineRim: { borderWidth: 1, borderColor: COLOR.hairlineStrong },
 })
