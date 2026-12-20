@@ -115,7 +115,7 @@ describe('<Material>', () => {
 
   it('is a blur tinted harder on older iOS, at the full system material', async () => {
     on('ios')
-    await draw('sheet')
+    await draw('bar')
     expect(screen.getByTestId('blur').props).toMatchObject({ tint: 'systemChromeMaterialDark', intensity: 100 })
     expect(screen.getByText('Pulse')).toBeTruthy()
   })
@@ -171,8 +171,8 @@ describe('<Material>', () => {
 
   it('is Tier B solid on Android: near-opaque, a top hairline and the inner highlight', async () => {
     on('android')
-    await draw('sheet')
-    expect(flat('material')).toMatchObject({ backgroundColor: MATERIAL.solidSheet, borderTopColor: MATERIAL.solidTopHairline })
+    await draw('bar')
+    expect(flat('material')).toMatchObject({ backgroundColor: MATERIAL.solidBar, borderTopColor: MATERIAL.solidTopHairline })
     expect(screen.getByTestId('highlight').props.colors).toEqual(MATERIAL.solidInnerHighlight.colors)
     expect(screen.queryByTestId('glass')).toBeNull()
     expect(screen.queryByTestId('blur')).toBeNull()
@@ -182,6 +182,21 @@ describe('<Material>', () => {
     on('android')
     await draw(role)
     expect(flat('material')).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.solidTopHairline })
+  })
+
+  /* D-075, decided per advisor: no glass surface is drawn with the sheet material (the menu, the venue pass, the reveal bar). */
+  it.each([
+    ['iOS 26+ glass', 'ios', { glass: true }],
+    ['older iOS blur', 'ios', {}],
+    ['Android', 'android', {}],
+  ] as const)('the sheet role is the solid sheet on %s: #171515, a 10%% line all round, no glass, blur or highlight', async (_name, os, opts) => {
+    on(os, opts)
+    await draw('sheet')
+    expect(screen.queryByTestId('glass')).toBeNull()
+    expect(screen.queryByTestId('blur')).toBeNull()
+    expect(screen.queryByTestId('highlight')).toBeNull()
+    expect(flat('material')).toMatchObject({ backgroundColor: COLOR.surfaceSheet, borderWidth: 1, borderColor: COLOR.hairline })
+    expect(screen.getByText('Pulse')).toBeTruthy()
   })
 
   it('a solid bar keeps its top hairline only', async () => {

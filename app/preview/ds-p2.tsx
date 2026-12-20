@@ -19,6 +19,7 @@ import { SectionHeader } from '../../components/ds/SectionHeader'
 import { TimeRing } from '../../components/ds/TimeRing'
 import { TonightCard, type DeckEvent } from '../../components/ds/TonightCard'
 import { DoorCode, VenuePass } from '../../components/ds/VenuePass'
+import { Material } from '../../components/ui/Material'
 import { COLOR, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
 
 /**
@@ -499,7 +500,7 @@ const HANDLERS = { onWave: noop, onMessage: noop, onSayHi: noop, onMore: noop, o
 function SheetFrame({ children }: { children: ReactNode }) {
   return (
     <View style={styles.sheetFrame}>
-      <View style={[StyleSheet.absoluteFill, styles.sheetRadius, styles.sheetFill]} />
+      <Material role="sheet" style={[StyleSheet.absoluteFill, styles.sheetRadius]} />
       <View style={styles.handle} />
       {children}
     </View>
@@ -684,6 +685,5 @@ const styles = StyleSheet.create({
   roadB: { top: 0, bottom: 0, left: '62%', width: ROAD, transform: [{ rotate: '6deg' }] },
   sheetFrame: { paddingHorizontal: SPACE.gutter, paddingTop: SPACE.xl, paddingBottom: SPACE.lg, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet, overflow: 'hidden' },
   sheetRadius: { borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet },
-  sheetFill: { backgroundColor: COLOR.surfaceSheet, borderTopWidth: 1, borderTopColor: COLOR.hairline },
   handle: { position: 'absolute', top: SPACE.sm, alignSelf: 'center', width: SPACE.xxl + SPACE.xs, height: SPACE.xs, borderRadius: RADIUS.capsule, backgroundColor: COLOR.hairlineStrong },
 })

@@ -49,8 +49,8 @@ export type VenuePassProps = {
 
 /**
  * The pass that appears when the phone is inside the event's fence
- * (guidelines/components/VenuePass.html): a sheet-tier panel (glass on iOS,
- * solid on Android and under Reduce Transparency) pinned above the tab bar.
+ * (guidelines/components/VenuePass.html): a panel on the solid sheet material
+ * (D-075, both platforms) pinned above the tab bar.
  * The thumb, the Geist Mono "You're here", the title, how many are inside,
  * three "?" discs with "N+ here share your taste" (never who), then the
  * HoldToConfirm and the consequence in one line.

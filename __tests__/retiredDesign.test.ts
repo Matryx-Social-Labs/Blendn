@@ -14,7 +14,9 @@
  *   `components/ds/shared.ts` (BOLDER); Black (900) is not loaded at all;
  * - the floating tab bar's settle (`lib/tabBarSettle`: the capsule that shrank as a list scrolled) — the bar is docked;
  * - the primary button's rose glow (`HeroGlow`, `MATERIAL.glowHero`) — D-070 draws no shadow under a button;
- * - the glass sheet (D-075): `components/ds/Sheet.tsx` draws one solid sheet on both platforms, never a `Material`;
+ * - the glass sheet (D-075): `components/ds/Sheet.tsx` draws one solid sheet on both platforms, never a `Material`, and
+ *   no glass surface is drawn with the sheet material: `Material`'s `sheet` role is that same solid sheet on every tier,
+ *   and the sheet's glass and blur tints are gone;
  * - the mono uppercase `label` role, by ratchet: the files below may still use it, the list only shrinks, and each screen
  *   task moves its own to `sectionLabel` with sentence-case strings. The last task deletes the role.
  *
@@ -162,6 +164,16 @@ describe('retired looks stay deleted', () => {
     expect(GLASS.test("<GroundProvider value={android ? 'surface' : 'glass'}>")).toBe(true)
     const sheet = fs.readFileSync(path.join(ROOT, 'components/ds/Sheet.tsx'), 'utf8')
     expect(sheet.match(GLASS)).toBeNull()
+  })
+
+  it('no surface draws the sheet material as glass (D-075, decided per advisor: the menu, the venue pass, the reveal bar)', () => {
+    const SHEET_GLASS = /glass-?tint-?sheet|blur-?tint-?sheet|solid-?sheet/i
+    // The rule fires on what it retires.
+    expect(SHEET_GLASS.test('sheet: MATERIAL.glassTintSheet,')).toBe(true)
+    expect(SHEET_GLASS.test('"blur-tint-sheet": "rgba(13,12,12,0.94)",')).toBe(true)
+    expect(SHEET_GLASS.test('sheet: MATERIAL.solidSheet,')).toBe(true)
+    const hits = [...DIRS.flatMap(sources), 'design/tokens.json'].filter((f) => SHEET_GLASS.test(fs.readFileSync(path.join(ROOT, f), 'utf8')))
+    expect(hits).toEqual([])
   })
 
   it('lib/theme holds only tint and OPACITY', () => {

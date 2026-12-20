@@ -9,7 +9,7 @@
  */
 import { NEUTRAL_RIM, neutralFill } from '../components/ds/Button'
 import { PRESSED_WASH, SELECTION } from '../components/ds/shared'
-import { BLUR, GLASS, SOLID, type MaterialRole } from '../components/ui/Material'
+import { BLUR, GLASS, SOLID, type GlassRole, type MaterialRole } from '../components/ui/Material'
 import { COLOR, GRADIENT, MAX_FONT_SCALE as DESIGN_MAX_FONT_SCALE, TYPE as DESIGN_TYPE } from '../lib/design/tokens'
 
 jest.mock('expo-glass-effect', () => ({}))
@@ -209,10 +209,11 @@ describe('the neutral reads as a button on every ground', () => {
   const GROUNDS: [string, Rgb, 'ink' | 'surface' | 'glass'][] = [
     ['the page (ink)', rgb(COLOR.ink), 'ink'],
     ['a surface card', rgb(COLOR.surface), 'surface'],
-    ['the Android sheet (solid)', rgb(SOLID.sheet), 'surface'],
-    ['the iOS sheet (glass over white)', over(GLASS.sheet, white), 'glass'],
-    ['the iOS sheet (glass over grey)', over(GLASS.sheet, grey), 'glass'],
-    ['the iOS sheet (blur over white)', over(BLUR.sheet.tint, white), 'glass'],
+    ['the sheet (solid on both platforms, D-075)', rgb(SOLID.sheet), 'surface'],
+    // The sheet left glass; a bar (the home drawer, a dock) is the glass a secondary still sits on.
+    ['an iOS bar (glass over white)', over(GLASS.bar, white), 'glass'],
+    ['an iOS bar (glass over grey)', over(GLASS.bar, grey), 'glass'],
+    ['an iOS bar (blur over white)', over(BLUR.bar.tint, white), 'glass'],
   ]
 
   for (const [name, ground, kind] of GROUNDS) {
@@ -225,7 +226,7 @@ describe('the neutral reads as a button on every ground', () => {
     }
   }
 
-  it('the fill is never the ground: it steps up on a surface card and on the Android sheet', () => {
+  it('the fill is never the ground: it steps up on a surface card and on the sheet', () => {
     expect(neutralFill('lg', 'surface')).not.toBe(SOLID.sheet)
     expect(luminance(rgb(neutralFill('lg', 'surface')))).toBeGreaterThan(luminance(rgb(SOLID.sheet)))
   })
@@ -254,12 +255,13 @@ describe('on <Material>, over the worst backdrop', () => {
   const MEDIA_DIM = 'rgba(0,0,0,0.45)'
 
   const tiers: [string, (role: MaterialRole) => string][] = [
-    ['glass', (role) => GLASS[role]],
-    ['blur', (role) => BLUR[role].tint],
+    ['glass', (role) => GLASS[role as GlassRole]],
+    ['blur', (role) => BLUR[role as GlassRole].tint],
     ['solid', (role) => SOLID[role]],
   ]
   for (const [tier, paint] of tiers) {
-    for (const role of Object.keys(ON) as MaterialRole[]) {
+    // The sheet role draws solid on every tier (D-075), so it has no glass or blur to check.
+    for (const role of Object.keys(tier === 'solid' ? SOLID : GLASS) as MaterialRole[]) {
       for (const [name, backdrop] of Object.entries(BACKDROPS)) {
         it(`${role} on ${tier}, over ${name}`, () => {
           const [fg, min] = ON[role]

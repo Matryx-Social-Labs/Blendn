@@ -269,7 +269,7 @@ describe('<Sheet>', () => {
     await render(signOut({ actions: [{ label: 'Sign out', kind: 'secondary', onPress: jest.fn(), testID: 'out' }] }))
     expect(flat('out').backgroundColor).toBe(COLOR.surfaceRaised)
     expect(flat('out').backgroundColor).not.toBe(MATERIAL.fillOnGlass)
-    expect(flat('out').backgroundColor).not.toBe(MATERIAL.solidSheet)
+    expect(flat('out').backgroundColor).not.toBe(COLOR.surfaceSheet)
     expect(flat('out-rim').borderColor).toBe(COLOR.inputBorder)
   })
 

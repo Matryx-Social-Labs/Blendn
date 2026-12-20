@@ -45,7 +45,7 @@ export type ContextMenuProps = {
 
 /**
  * What a long-press offers (guidelines/components/ContextMenu.html): a 220 pt
- * column on the sheet glass tier (Android: solid, no blur), 48 pt rows with a
+ * column on the solid sheet material (D-075, both platforms), 48 pt rows with a
  * glyph, hairlines between, the destructive one last in red. Every item is
  * also reachable without the gesture (the bubble's accessibility actions, the
  * info screen, the PersonCard): the menu is a shortcut, never the only door.
