@@ -2,3 +2,4 @@ blendn-ui/*.otf
 shots/
 refs/
 done/
+node_modules/
