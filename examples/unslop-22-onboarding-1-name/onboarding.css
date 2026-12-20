@@ -1,0 +1,17 @@
+.bl.bl-ob {
+  & .bl-ob-page { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 64px 24px 40px; }
+  & .bl-ob-head { flex: none; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+  & .bl-ob-back { width: 44px; height: 44px; margin-left: -12px; display: grid; place-items: center; }
+  & .bl-ob-notyou { margin-left: auto; font-size: 15px; font-weight: 500; color: var(--text-2); }
+  & .bl-ob-bar { flex: none; display: flex; gap: 4px; margin-top: 8px; }
+  & .bl-ob-bar i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  & .bl-ob-bar i[data-on] { background: var(--text); }
+  & .bl-screen h2.bl-ob-title { margin: 32px 0 0; font-size: 32px; line-height: 40px; font-weight: 500; text-wrap: balance; }
+  & .bl-ob-sub { margin-top: 12px; font-size: 16px; line-height: 24px; color: var(--text-2); text-wrap: pretty; }
+  & .bl-ob-label { font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-ob-dock { flex: none; margin-top: auto; display: flex; flex-direction: column; padding-top: 16px; }
+  & .bl-ob-caption { margin-bottom: 12px; text-align: center; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-ob-primary { flex: none; transition: scale 120ms ease; }
+  & .bl-ob-primary[data-pressed] { scale: .97; }
+  & .bl-ob-secondary { margin-top: 8px; height: 44px; display: grid; place-items: center; font-size: 16px; font-weight: 500; color: var(--text-2); }
+}
