@@ -287,6 +287,29 @@ function Settings() {
           <SettingsRow icon="download" title="Get a copy of your data" trail="chevron" onPress={() => {}} />
         </SettingsGroup>
       </Cell>
+      <Cell label="tall · 72 (08, 10)" testID="ds-settings-group-tall">
+        <SettingsGroup title="Tell me about" tall>
+          <SettingsRow icon="users" title="Waves" hint="When someone waves at you in a room" trail="switch" value={on} onValueChange={setOn} />
+          <SettingsRow icon="bell" title="Rooms opening" hint="When a room you’re going to opens" trail="switch" value={false} onValueChange={() => {}} />
+        </SettingsGroup>
+      </Cell>
+      <Cell label="list · 56, dividers inset 36 (19)" testID="ds-settings-group-list">
+        <SettingsGroup look="list">
+          <SettingsRow icon="shield" title="Community guidelines" trail="chevron" onPress={() => {}} />
+          <SettingsRow icon="eye" title="Privacy policy" trail="chevron" onPress={() => {}} />
+        </SettingsGroup>
+      </Cell>
+      <Cell label="card · 48, outlined (20)" testID="ds-settings-group-card">
+        <SettingsGroup look="card">
+          <SettingsRow icon="map-pin" title="City" hint="Bengaluru" />
+          <SettingsRow icon="users" title="Member since" hint="2026" />
+        </SettingsGroup>
+      </Cell>
+      <Cell label="danger zone · flat, red (34)" testID="ds-settings-group-danger">
+        <SettingsGroup title="Danger zone" danger>
+          <SettingsRow icon="trash" title="Delete account" trail="chevron" destructive onPress={() => {}} />
+        </SettingsGroup>
+      </Cell>
     </Section>
   )
 }

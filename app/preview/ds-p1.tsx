@@ -96,7 +96,7 @@ function TextFields() {
     ['counter', { label: 'Crew name', value: 'Nebula', limit: 32 }],
   ] as const
   return (
-    <Section title="TextField" note="56 pt surface capsule · focus is the 2 pt white ring · no haptic (H.error is the submit button’s)">
+    <Section title="TextField" note="radius 16 on #242121 · 10% edge at rest, 16% and the orange caret at focus (the 2 pt white ring under Increase Contrast) · no haptic (H.error is the submit button’s)">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-textfield-${state}`}>
           <TextField label="Email" value="" onChangeText={noop} {...props} />
@@ -108,6 +108,11 @@ function TextFields() {
       <Cell label="secure · eye on (revealed)" testID="ds-textfield-secure-revealed">
         <TextField label="Password" value="hunter2hunter2" onChangeText={noop} secure defaultRevealed />
       </Cell>
+      {(['compact', 'regular', 'large'] as const).map((size) => (
+        <Cell key={size} label={`size · ${size}`} testID={`ds-textfield-size-${size}`}>
+          <TextField label="Crew name" value="Nebula" onChangeText={noop} size={size} />
+        </Cell>
+      ))}
       <Cell label="live · type, focus, reveal" testID="ds-textfield-live">
         <TextField testID="ds-textfield-live-email" label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
         <TextField testID="ds-textfield-live-password" label="Password" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure error={password && password.length < 12 ? 'Use at least 12 characters.' : undefined} />
