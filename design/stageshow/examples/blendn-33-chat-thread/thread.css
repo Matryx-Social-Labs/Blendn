@@ -1,0 +1,10 @@
+.bl {
+  & .bt-img { position: absolute; display: block; }
+  & .bt-glass { background: #111010; border: 1px solid rgba(255,255,255,.1); }
+  & .bt-mine { background: #433247; border: 1px solid rgba(146,93,169,.75); border-radius: 19px 19px 6px 19px; }
+  & .bt-theirs { background: #232120; border-radius: 19px 19px 19px 6px; }
+  & .bt-friend { display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+  & .bt-label { display: flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap; }
+  & .bt-send { color: #b3aead; }
+  & .bl-thread .bx-mono, &.bl-thread .bx-mono, &.bl-menu .bx-mono { word-spacing: -.22em; }
+}

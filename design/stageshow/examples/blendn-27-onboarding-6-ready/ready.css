@@ -1,0 +1,6 @@
+.bl.bl-ob {
+  & .bl-ob6-card { position: absolute; left: 86px; top: 154px; width: 231px; height: 261px; rotate: -4deg; border-radius: 30px; overflow: hidden; background: var(--surface); }
+  & .bl-ob6-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--violet); }
+  & .bl-ob6-card b { display: grid; place-items: center; height: 200px; background: var(--raised); font-size: 34px; color: var(--text-2); }
+  & .bl-ob6-card span { display: block; padding-left: 17px; font-size: 24px; font-weight: 700; line-height: 61px; }
+}

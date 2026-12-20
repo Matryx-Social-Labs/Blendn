@@ -1,0 +1,12 @@
+.bl.unslop {
+  & .bm-scrim { opacity: 0; pointer-events: none; transition: opacity 240ms ease; }
+  & .bm-sheet { translate: 0 100%; transition: translate 320ms cubic-bezier(.32,.72,0,1); }
+  & .bm-scrim[data-open] { opacity: 1; }
+  & .bm-sheet[data-open] { translate: 0 0; }
+  & .bm-row { display: flex; align-items: center; gap: 12px; height: 56px; font-size: 16px; }
+  & .bm-row + .bm-row { border-top: 1px solid var(--line); }
+  & .bm-row > svg { color: var(--text-2); }
+  & .bm-row--danger, & .bm-row--danger > svg { color: #ff6b61; }
+  & .bm-row--danger > svg:last-child { margin-left: auto; color: var(--text-3); }
+  & .bm-cancel { margin-top: 16px; }
+}

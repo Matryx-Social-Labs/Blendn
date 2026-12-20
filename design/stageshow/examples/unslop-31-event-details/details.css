@@ -1,0 +1,13 @@
+.bl.unslop {
+  & .bd-page { position: absolute; left: 24px; right: 24px; top: 120px; display: flex; flex-direction: column; gap: 24px; border-top: 1px solid var(--line); }
+  & .bd-page .be-rows { margin-bottom: -4px; }
+  & .bd-days { display: flex; gap: 8px; }
+  & .bd-day { flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px; border: 1px solid var(--line); }
+  & .bd-day s { font-size: 16px; line-height: 20px; color: var(--text-3); }
+  & .bd-day--on { background: var(--raised); border-color: var(--text-2); }
+  & .bd-section { display: flex; flex-direction: column; gap: 12px; }
+  & .bd-section .un-body b { color: var(--text); font-weight: 400; }
+  & .bd-access { display: flex; flex-direction: column; }
+  & .bd-access > div { padding: 8px 0; }
+  & .bd-access > div + div { border-top: 1px solid var(--line); }
+}

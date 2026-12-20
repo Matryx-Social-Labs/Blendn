@@ -1,0 +1,11 @@
+.bl.bl-tips {
+  & .bl-tips-intro { position: absolute; left: 24px; top: 126.5px; font-size: 15px; line-height: 20px; color: var(--text-2); white-space: nowrap; }
+  & .bl-tips-label { position: absolute; font-weight: 500; left: 40px; font-size: 14px; line-height: 18px; color: var(--text-2); }
+  & .bl-tips-card { position: absolute; left: 24px; width: 354px; background: var(--surface); border-radius: 24px; }
+  & .bl-tips-card > div { position: relative; padding: 16px 16px 12px; }
+  & .bl-tips-card > div + div { padding-top: 16.5px; }
+  & .bl-tips-card > div + div::before { content: ''; position: absolute; top: 0; left: 52px; right: 0; height: .5px; background: var(--line); }
+  & .bl-tips-card p span { display: block; white-space: nowrap; font-size: 17px; line-height: 24px; }
+  & .bl-tips-card small i { font-style: normal; font-size: .75em; }
+  & .bl-tips-card small { display: block; margin-top: 3px; font-size: 14px; line-height: 19px; color: var(--text-3); white-space: nowrap; }
+}

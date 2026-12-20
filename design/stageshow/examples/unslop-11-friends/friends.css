@@ -1,0 +1,14 @@
+@font-face { font-family: 'Bl Geist Mono'; font-weight: 500; src: url('./GeistMono-Medium.ttf'); }
+@font-face { font-family: 'Bl Geist Mono'; font-weight: 700; src: url('./GeistMono-Bold.ttf'); }
+/* 11 and 12: 24 gutter, the statement up top, your card and the actions down where the thumb is. */
+.bl.unslop:is(.bl-friends, .bl-add) {
+  & .bl-header { left: 24px; right: 24px; }
+  & .bl-linkcard { position: absolute; left: 24px; right: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  & .bl-linkcard__face { position: absolute; left: 19px; top: 19px; width: 56px; height: 56px; border-radius: 50%; }
+  & .bl-screen .bl-linkcard__name { position: absolute; left: 91px; top: 23px; font-size: 20px; font-weight: 500; line-height: 28px; }
+  & .bl-screen .bl-linkcard__on { position: absolute; left: 91px; top: 51px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-linkcard__url { position: absolute; left: 19px; right: 19px; top: 95px; height: 48px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding-left: 16px; background: var(--ink); font: 500 15px/20px 'Bl Geist Mono', monospace; white-space: pre; }
+  & .bl-linkcard__url svg { color: var(--text-2); }
+  & .bl-screen .bl-share { position: absolute; left: 24px; right: 24px; transition: scale 120ms ease; }
+  & .bl-screen .bl-share[data-pressed] { scale: .97; }
+}

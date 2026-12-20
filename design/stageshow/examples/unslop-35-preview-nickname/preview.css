@@ -1,0 +1,29 @@
+.bl.unslop {
+  & .bp-me { position: absolute; left: 24px; right: 24px; top: 124px; display: flex; flex-direction: column; gap: 16px; }
+  & .bp-id { display: flex; align-items: center; gap: 16px; }
+  & .bp-face { position: relative; flex: none; width: 88px; height: 88px; }
+  & .bp-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  & .bp-face span { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--raised); border: 2px solid var(--ink); }
+  & .bp-actions { display: flex; gap: 8px; }
+  & .bp-actions .un-btn { flex: 1; height: 44px; padding: 0 12px; font-size: 15px; }
+  & .bp-list > div { display: flex; align-items: center; gap: 16px; height: 64px; }
+  & .bp-list > div + div { border-top: 1px solid var(--line); }
+  & .bp-list svg { flex: none; color: var(--text-3); }
+  & .bp-nights { display: flex; align-items: center; gap: 8px; }
+  & .bp-nights .un-caption:last-child { margin-left: auto; font-size: 14px; color: var(--text-2); }
+  & .bp-thumbs { display: flex; gap: 8px; }
+  & .bp-thumbs img { flex: 1; min-width: 0; border-radius: 16px 16px 0 0; }
+  & .bp-sheet { top: 484px; padding-bottom: 32px; transition: top 320ms cubic-bezier(.32,.72,0,1); }
+  & .bp-sheet[data-shown] { top: 116px; }
+  & .bp-seg { position: relative; flex: none; display: flex; height: 48px; margin: 12px 0 16px; padding: 4px; border-radius: 16px; background: #0d0c0c; }
+  & .bp-seg > span { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; color: var(--text-2); }
+  & .bp-seg > span[data-on] { color: var(--text); }
+  & .bp-seg > i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: var(--raised); transition: translate 240ms cubic-bezier(.32,.72,0,1); }
+  & .bp-seg > i[data-shown] { translate: 100% 0; }
+  & .bp-who { flex: none; display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  & .bp-who img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+  & .bp-label { margin-bottom: 4px; }
+  & .bp-about { font-size: 15px; line-height: 22px; margin-bottom: 16px; }
+  & .bp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+  & .bp-tags span { display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); font-size: 13px; white-space: nowrap; }
+}

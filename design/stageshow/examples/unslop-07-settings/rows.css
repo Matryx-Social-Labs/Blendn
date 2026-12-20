@@ -1,0 +1,6 @@
+.bl {
+  & .bl-switch { transition: background-color 200ms ease; }
+  & .bl-switch i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: translate 200ms ease; }
+  & .bl-switch i[data-on] { translate: 20px 0; }
+  & .bl-screen .bl-switch[data-pressed] { scale: 1; }
+}

@@ -1,0 +1,7 @@
+.bl.bl-ob {
+  & .bl-ob6-card { flex: 1; min-height: 0; margin-top: 16px; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+  & .bl-ob6-card b { flex: 1; display: grid; place-items: center; font-size: 128px; font-weight: 500; color: var(--text-2); }
+  & .bl-ob6-card span { padding: 16px 20px; border-top: 1px solid var(--line); font-size: 24px; line-height: 32px; font-weight: 500; }
+  & .bl-screen h2.bl-ob-title { margin-top: 24px; }
+  & .bl-ob-dock { padding-top: 24px; }
+}

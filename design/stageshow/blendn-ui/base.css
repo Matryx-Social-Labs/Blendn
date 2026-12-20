@@ -1,0 +1,14 @@
+@font-face { font-family: 'Satoshi'; font-weight: 400; src: url('../../../assets/fonts/satoshi/Regular.otf'); }
+@font-face { font-family: 'Satoshi'; font-weight: 500; src: url('../../../assets/fonts/satoshi/Medium.otf'); }
+@font-face { font-family: 'Satoshi'; font-weight: 700; src: url('../../../assets/fonts/satoshi/Bold.otf'); }
+@font-face { font-family: 'Satoshi'; font-weight: 900; src: url('../../../assets/fonts/satoshi/Black.otf'); }
+.bl {
+  --ink: #0d0c0c; --surface: #242121; --raised: #2e2a2a; --text: #fff; --text-2: #b3aead; --text-3: #9a9594;
+  --line: rgba(255,255,255,.10); --line-strong: rgba(255,255,255,.16);
+  --orange: #f05423; --rose: #be5c71; --violet: #925da9;
+  --gradient: linear-gradient(100deg, #d83f0f, #bb556b 55%, #925da9);
+  & .ss-phone { margin-inline: auto; }
+  & .bl-screen { position: absolute; inset: 0; overflow: hidden; background: var(--ink); color: var(--text); font-family: 'Satoshi', system-ui, sans-serif; }
+  & .bl-screen *, & .bl-screen *::before, & .bl-screen *::after { box-sizing: border-box; }
+  & .bl-screen p { margin: 0; }
+}

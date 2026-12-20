@@ -1,0 +1,10 @@
+@font-face { font-family: 'Geist Mono'; font-weight: 500; src: url('./GeistMono_500Medium.ttf'); }
+@font-face { font-family: 'Geist Mono'; font-weight: 700; src: url('./GeistMono_700Bold.ttf'); }
+.bl {
+  & .bl-at { position: absolute; }
+  & .bl-t { white-space: nowrap; }
+  & .bl-mono { font-family: 'Geist Mono', ui-monospace, monospace; }
+  & .bl-screen [data-target] { transition: scale 120ms ease; }
+  & .bl-screen [data-pressed] { scale: .96; }
+  & .bl-mid { display: flex; align-items: center; justify-content: center; }
+}

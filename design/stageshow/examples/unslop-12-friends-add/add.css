@@ -1,0 +1,10 @@
+.bl.unslop.bl-add {
+  & .bl-screen .bl-why { position: absolute; top: 136px; left: 24px; right: 24px; font-size: 28px; font-weight: 500; line-height: 36px; text-wrap: pretty; }
+  & .bl-linkcard::before { content: ''; position: absolute; left: 19px; right: 19px; top: 159px; height: 48px; border-radius: 12px; background: var(--ink); }
+  & .bl-seg { position: absolute; top: 163px; width: calc(50% - 23px); height: 40px; border-radius: 8px; display: grid; place-items: center; font-size: 15px; font-weight: 500; color: var(--text-2); z-index: 1; }
+  & .bl-seg[data-on] { background: var(--raised); color: var(--text); }
+  & .bl-seg--link { left: 23px; }
+  & .bl-seg--qr { right: 23px; }
+  & .bl-code { position: absolute; left: 19px; right: 19px; top: 19px; height: 124px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: var(--ink); z-index: 2; }
+  & .bl-screen .bl-reset { position: absolute; top: 790px; left: 24px; right: 24px; height: 44px; display: grid; place-items: center; font-size: 16px; font-weight: 500; color: var(--text-2); }
+}

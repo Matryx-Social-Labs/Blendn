@@ -1,0 +1,12 @@
+.bl.unslop {
+  & .bf-map { position: absolute; top: 0; left: 0; width: 402px; display: block; }
+  & .bf-sheet { top: 264px; padding-bottom: 36px; }
+  & .bf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  & .bf-label { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bf-label span:last-child:not(:first-child) { color: var(--text-3); }
+  & .bf-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  & .bf-chip { display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); font-size: 14px; white-space: nowrap; transition: scale 120ms ease, background-color 160ms ease; }
+  & .bf-chip.bf-chip--on { background: var(--text); border-color: var(--text); color: var(--ink); font-weight: 500; }
+  & .bf-empty { margin-top: auto; margin-bottom: 16px; text-align: center; }
+  & .bf-show { background: var(--raised); color: var(--text-3); }
+}

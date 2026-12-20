@@ -1,0 +1,5 @@
+.bl {
+  & .br-thumb { position: absolute; display: block; border-radius: 12px; }
+  & .br-num { display: flex; align-items: center; justify-content: center; font: 700 20px 'GeistMono', monospace; }
+  & .br-num--on { background: #552d21; border-color: var(--orange); }
+}

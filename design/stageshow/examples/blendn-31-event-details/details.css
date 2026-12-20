@@ -1,0 +1,6 @@
+.bl {
+  & .bd-glow { position: absolute; left: -100px; right: -100px; top: 0; height: 520px; background: radial-gradient(50% 50% at 50% 45%, rgba(100,40,20,.28), transparent 100%); }
+  & .bd-head { position: absolute; left: -1px; right: -1px; top: -1px; background: #111010; border: 1px solid rgba(255,255,255,.1); }
+  & .bd-day { background: rgba(255,255,255,.055); }
+  & .bd-day--on { background: #552d21; border: 1px solid var(--orange); }
+}

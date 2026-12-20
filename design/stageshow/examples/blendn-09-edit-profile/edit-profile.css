@@ -1,0 +1,8 @@
+.bl.bl-s09 {
+  & .bl-save { display: grid; place-items: center; width: 68px; height: 44px; border-radius: 22px; font-size: 16px; font-weight: 700; background: linear-gradient(135deg, #d83f0f, #bb556b 50%, #925da9); box-shadow: 0 6px 18px rgba(187,85,107,.3); }
+  & .bl-main { background: #fff; color: #0d0c0c; font-size: 12.5px; font-weight: 500; }
+  & .bl-x { background: rgba(20,20,20,.62); }
+  & .bl-blurred { gap: 7px; background: #24221e; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  & .bl-slot { background: #1a1818; border: 1px dashed rgba(255,255,255,.2); }
+  & .bl-input { display: flex; align-items: center; padding-left: 23px; border: 1px solid rgba(255,255,255,.38); font-size: 17px; }
+}

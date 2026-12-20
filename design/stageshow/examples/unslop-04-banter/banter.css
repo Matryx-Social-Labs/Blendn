@@ -1,0 +1,8 @@
+.bl.bl-s04 {
+  & .ul-row { height: 80px; gap: 16px; }
+  & .bl-face { flex: none; width: 48px; height: 48px; border-radius: 50%; }
+  & .bl-name { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  & .bl-name > span { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  & .ul-row small.bl-start { color: var(--text-3); }
+  & .bl-swap { display: inline-flex; align-items: center; gap: 4px; height: 24px; margin-top: 0; padding: 0 8px; border-radius: 8px; background: var(--surface); font-size: 12px; font-weight: 500; }
+}

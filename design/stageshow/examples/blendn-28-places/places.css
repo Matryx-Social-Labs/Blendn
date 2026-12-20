@@ -1,0 +1,25 @@
+.bl.bl-pl {
+  & .bl-screen p { position: absolute; white-space: nowrap; }
+  & .bl-pl-map { position: absolute; left: 0; top: 0; width: 402px; }
+  & .bl-pl-sheet { position: absolute; left: 0; right: 0; top: 358px; bottom: -2px; border-radius: 34px 34px 0 0; border: 1px solid var(--line-strong); background: radial-gradient(150px 130px at 30px 32px, rgba(120,45,18,.28), transparent), var(--ink); }
+  & .bl-pl-handle { position: absolute; left: 187px; top: 366px; width: 36px; height: 5px; border-radius: 3px; background: #959090; }
+  & .bl-pl-tab { position: absolute; top: 412px; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--text-3); }
+  & .bl-pl-tab[data-on] { color: #fff; }
+  & .bl-pl-line { position: absolute; top: 444px; height: 4px; border-radius: 2px; background: var(--orange); transition: left 220ms, width 220ms; }
+  & .bl-pl-city { position: absolute; left: 254px; width: 132px; top: 408px; height: 36px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; padding-left: 9px; gap: 6px; font-size: 15px; font-weight: 500; }
+  & .bl-pl-city svg { color: var(--text-2); flex: none; }
+  & .bl-screen p.bl-pl-stats { left: 24px; top: 466px; font: 500 12px/16px 'BlGeistMonoOb', monospace; letter-spacing: .08em; color: var(--text-2); }
+  & .bl-pl-search { position: absolute; left: 24px; width: 302px; top: 502px; height: 48px; border-radius: 24px; background: var(--surface); border: 1px solid rgba(255,255,255,.38); display: flex; align-items: center; padding-left: 16px; gap: 10px; font-size: 17px; color: #8f949d; }
+  & .bl-pl-search svg { color: var(--text-2); }
+  & .bl-pl-filter { position: absolute; left: 334px; top: 504px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; }
+  & .bl-screen p.bl-pl-h { left: 24px; font-size: 20px; line-height: 24px; font-weight: 700; }
+  & .bl-pl-h em { font-style: normal; color: var(--text-2); }
+  & .bl-screen p.bl-pl-all { right: 25px; top: 564px; font-size: 14px; line-height: 20px; font-weight: 700; }
+  & .bl-pl-card { position: absolute; top: 596.5px; width: 200px; height: 132px; border-radius: 24px; overflow: hidden; }
+  & .bl-pl-card svg { position: absolute; left: 58px; top: 61px; color: rgba(255,255,255,.66); }
+  & .bl-screen p.bl-pl-name { top: 737.5px; font-weight: 500; font-size: 17px; line-height: 24px; }
+  & .bl-screen p.bl-pl-addr { top: 763px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-tabbar { background: rgba(13,12,12,.88); }
+  & .bl-screen p.bl-pl-near { top: 831px; z-index: 4; }
+  & .bl-pl-next { position: absolute; left: 24px; width: 354px; top: 866px; height: 40px; border-radius: 20px; background: var(--surface); }
+}
