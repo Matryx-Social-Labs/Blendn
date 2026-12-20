@@ -1,0 +1,35 @@
+/* Shared layout for screens 2 to 10: 24 gutter, 4px steps, plain rows with hairlines. */
+.bl.ul {
+  & h1, & h2, & p { margin: 0; }
+  & .ul-page { position: absolute; top: 64px; left: 24px; right: 24px; }
+  & .ul-top { display: flex; align-items: center; gap: 8px; height: 40px; margin: 0 -8px; }
+  & .ul-top > :nth-child(2) { margin-left: auto; }
+  & .ul-icon { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; }
+  & .ul-badge { position: absolute; top: 0; right: -4px; min-width: 20px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; background: #f4f1f0; color: var(--ink); font-size: 11px; font-weight: 500; }
+  & h1 { font-size: 28px; line-height: 36px; font-weight: 500; }
+  & .ul-top + h1 { margin-top: 8px; }
+  & .ul-head { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-right: -8px; }
+  & .ul-head h1 { font-size: 32px; line-height: 40px; }
+  & .ul-head > span { display: flex; gap: 8px; }
+  & h1 + .ul-row { margin-top: 12px; }
+  & .ul-label { display: flex; align-items: baseline; gap: 8px; padding: 24px 0 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-3); }
+  & .ul-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  & .ul-row > svg { flex: none; width: 20px; height: 20px; margin: 0 2px; color: var(--text-2); }
+  & .ul-grow { flex: 1; min-width: 0; }
+  & .ul-row b { display: block; font-size: 16px; line-height: 24px; font-weight: 500; }
+  & .ul-row small { display: block; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .ul-one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .ul-chevron { flex: none; color: var(--text-3); }
+  & .ul-note { font-size: 13px; line-height: 20px; color: var(--text-3); }
+  & .ul-btn { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 96px; padding: 0 16px; border-radius: 12px; background: var(--raised); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  & .ul-main { background: var(--gradient); }
+  & .ul-switch { position: relative; flex: none; width: 52px; height: 32px; border-radius: 16px; background: #3d3838; transition: background-color 200ms ease; }
+  & .ul-switch i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #b3aead; transition: translate 200ms ease, background-color 200ms ease; }
+  & .ul-switch[data-on] { background: #f4f1f0; }
+  & .ul-switch[data-on] i { translate: 20px 0; background: var(--ink); }
+  & .ul-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(transparent, var(--ink) 90%); pointer-events: none; z-index: 2; }
+  & .bl-screen [data-target] { transition: scale 120ms ease; }
+  & .bl-screen [data-pressed] { scale: .97; }
+  & .bl-screen .ul-switch[data-pressed] { scale: 1; }
+  & .bl-screen .bl-tabbar { padding: 4px 16px 32px; background: var(--ink); }
+}
