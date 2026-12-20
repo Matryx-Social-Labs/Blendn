@@ -409,9 +409,9 @@ describe('the action row is one height (M4)', () => {
 
   it('Wave and Message are 52 (the board’s .db), and so is ✓ Waved; ⋯ is a 44 target', async () => {
     await draw({ onWave: jest.fn(), onMore: jest.fn() })
-    for (const id of ['p-message', 'p-wave']) expect(flat(id).height).toBe(SIZE.tabBarCompact)
+    for (const id of ['p-message', 'p-wave']) expect(flat(id).height).toBe(SIZE.primary)
     await draw({ wave: 'waved' })
-    expect(flat('p-waved').height).toBe(SIZE.tabBarCompact)
+    expect(flat('p-waved').height).toBe(SIZE.primary)
     await draw({ onMore: jest.fn() })
     expect(flat('p-ellipsis').height).toBe(SIZE.targetIos)
   })

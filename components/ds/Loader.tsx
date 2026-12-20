@@ -162,7 +162,7 @@ export function Loader({
       ) : null}
       {stage === 'retry' && onRetry ? (
         <Pressable accessibilityRole="button" hitSlop={hit} onPress={onRetry}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.retry]}>Try again</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.retry]}>Try again</Text>
         </Pressable>
       ) : null}
     </View>

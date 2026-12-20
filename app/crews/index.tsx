@@ -233,7 +233,7 @@ function CrewsScreenContent() {
 function CrewsSkeleton() {
   return (
     <View accessible style={styles.sections} accessibilityLabel="Loading your crews">
-      <SkeletonBlock width="100%" height={(SIZE.primary + SPACE.sm) * SKELETON_ROWS} borderRadius={RADIUS.sheet} />
+      <SkeletonBlock width="100%" height={(SIZE.row + SPACE.sm) * SKELETON_ROWS} borderRadius={RADIUS.sheet} />
     </View>
   )
 }

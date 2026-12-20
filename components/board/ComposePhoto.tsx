@@ -91,7 +91,7 @@ export function ComposePhoto({ onChange, disabled = false }: { onChange: (next: 
         <View testID="compose-warning" style={styles.warn}>
           <View style={styles.warnHead}>
             <Icon name="eye-off" size={WARN_GLYPH} color={VIOLET.glyph} />
-            <RNText accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+            <RNText accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[500]), styles.ink]}>
               You go by a nickname here
             </RNText>
           </View>

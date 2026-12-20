@@ -30,7 +30,7 @@ const CLOSED_GLYPH_ROW = 26
 /** `.lcomp`: the composer row is a 52 pt capsule. */
 const COMPOSER_HEIGHT = 52
 
-function Line({ children, strong, lede, style, testID }: { children: string; strong?: 'group' | 'rowTitle' | 'heading'; lede?: boolean; style?: object; testID?: string }) {
+function Line({ children, strong, lede, style, testID }: { children: string; strong?: 'rowTitle' | 'heading'; lede?: boolean; style?: object; testID?: string }) {
   const bold = useBoldText()
   // A second line is 15 pt regular: 15/22 where the board draws it so (`.lro`, `.lend`: the lede role), else 15/20.
   const role = strong ? font(strong, bold) : lede ? font('lede', bold) : font('control', bold, FONT_FAMILY.brand[400])
@@ -86,7 +86,7 @@ export function ReadOnlyBanner({ closesAt, timeZone, onOpenRoom }: { closesAt?: 
     <View testID="lobby-read-only" style={[styles.card, styles.readOnly]}>
       <View style={styles.row}>
         <Icon name="door-open" size={BANNER_GLYPH} color={ROSE.glyph} />
-        <Line strong="group">The doors are open</Line>
+        <Line strong="rowTitle">The doors are open</Line>
       </View>
       <Line lede>{readOnlyLine(closesAt, timeZone)}</Line>
       <Button kind="lit" size="pill" icon="door-open" label="Open the room" onPress={onOpenRoom} style={styles.start} testID="lobby-open-room" />
@@ -100,7 +100,7 @@ export function LiveEmptyCard({ onOpenRoom }: { onOpenRoom: () => void }) {
     <View testID="lobby-live-empty" style={[styles.card, styles.readOnly]}>
       <View style={styles.row}>
         <Icon name="door-open" size={BANNER_GLYPH} color={ROSE.glyph} />
-        <Line strong="group">Nobody posted in the Lobby.</Line>
+        <Line strong="rowTitle">Nobody posted in the Lobby.</Line>
       </View>
       <Line lede>The room is open.</Line>
       <Button kind="lit" size="pill" icon="door-open" label="Open the room" onPress={onOpenRoom} style={styles.start} testID="lobby-open-room" />

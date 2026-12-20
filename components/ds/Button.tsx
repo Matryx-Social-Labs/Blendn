@@ -45,7 +45,7 @@ const RAISED_HEIGHT = 44
 const PILL_HEIGHT = 40
 const ROW_ACTION_MIN_WIDTH = 72
 /** Flow 4's one-line dock (`.dock4 .db`): 52 tall, 22 in, an 18 pt glyph, beside the state it acts on. */
-const DOCK_HEIGHT = SIZE.tabBarCompact
+const DOCK_HEIGHT = SIZE.primary
 // design-exception: the board's dock button is 22 pt in (`.db` padding 0 22px) and its glyph 18 (`ic(icon,18)`); both off-scale.
 const DOCK_PAD = 22
 /** The dock button's glyph, 18 pt (`.dock4`): anything drawn in its place keeps this size. */
@@ -261,7 +261,7 @@ export function Button({
   const slop = (minTarget() - height) / 2
   // A small text button has no fill to pad: its label sits on the gutter, and the hit area reaches out past it instead.
   const textOnly = sm && kind === 'tertiary'
-  const labelFont = sm ? font('meta', bold, FONT_FAMILY.brand[700]) : pill ? font('control', bold, FONT_FAMILY.brand[700]) : font('button', bold)
+  const labelFont = sm ? font('meta', bold, FONT_FAMILY.brand[500]) : pill ? font('control', bold, FONT_FAMILY.brand[500]) : font('button', bold)
   const outlined = contrast && (kind === 'secondary' || kind === 'tertiary')
   const neutral = kind === 'secondary'
   const settled = useSettled(count)

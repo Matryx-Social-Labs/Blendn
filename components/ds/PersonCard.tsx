@@ -454,7 +454,7 @@ function TextAction({ label, onPress, testID }: { label: string; onPress?: () =>
       accessibilityLabel={label}
       style={[styles.textAction, { minHeight: minTarget() }]}
     >
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>{label}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>{label}</Text>
     </Control>
   )
 }
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   /** The ⋯ in the head: 44 on iOS, 48 on Android. */
   circle: { width: minTarget(), height: minTarget(), borderRadius: RADIUS.capsule, alignItems: 'center', justifyContent: 'center' },
   pill: {
-    height: SIZE.tabBarCompact,
+    height: SIZE.primary,
     borderRadius: RADIUS.capsule,
     flexDirection: 'row',
     alignItems: 'center',

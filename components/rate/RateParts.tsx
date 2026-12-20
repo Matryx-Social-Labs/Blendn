@@ -54,7 +54,7 @@ export function EventRow({
   return (
     <View testID="rate-event" accessible accessibilityLabel={[title, day, venue].filter(Boolean).join(', ')} style={styles.row}>
       <View style={styles.thumb}>
-        <EventCover uri={cover} height={SIZE.primary} radius={THUMB_RADIUS} category={category} />
+        <EventCover uri={cover} height={SIZE.row} radius={THUMB_RADIUS} category={category} />
       </View>
       <View style={styles.text}>
         <Text testID="rate-event-title" numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('rowTitle', bold), styles.ink]}>
@@ -85,7 +85,7 @@ export const PersonRow = forwardRef<View, { name: string; photo: string | null; 
   const lines = useWindowDimensions().fontScale >= WRAP_FROM_SCALE ? 2 : 1
   return (
     <View ref={ref} testID="rate-person" accessible accessibilityRole="header" accessibilityLabel={`${name}. You both waved at this event`} style={styles.row}>
-      <Avatar {...personFace({ named, name, photo })} size={SIZE.primary} label={name} />
+      <Avatar {...personFace({ named, name, photo })} size={SIZE.row} label={name} />
       <View style={styles.text}>
         <Text testID="rate-person-name" numberOfLines={lines} maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('rowTitle', bold), styles.ink]}>
           {name}
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLOR.hairline,
   },
-  thumb: { width: SIZE.primary, height: SIZE.primary },
+  thumb: { width: SIZE.row, height: SIZE.row },
   text: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   issues: { gap: SPACE.sm },
   issue: {

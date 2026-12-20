@@ -22,7 +22,7 @@ export type ShareTarget =
 /** #46: Copy reads "Copied" for 2 s; Android 13+ shows its own clipboard confirmation, so we skip ours. */
 const COPIED_MS = 2000
 const ANDROID_CLIPBOARD_TOAST_API = 33
-const DISC = SIZE.primary
+const DISC = SIZE.row
 
 function previewOf(share: ShareTarget): LinkPreview {
   if (share.kind === 'event') return { template: 'event', event: share.event }

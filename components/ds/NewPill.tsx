@@ -69,7 +69,7 @@ export function NewPill({ label, direction = 'up', count, top, bottom, accessibi
             style={styles.press}
           >
             <Icon name={direction === 'up' ? 'arrow-up' : 'arrow-down'} size={ICON.inline} color={COLOR.textPrimary} />
-            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>
               {count ? <Text style={[font('meta', bold, FONT_FAMILY.mono[700]), styles.tabular]}>{`${count} `}</Text> : null}
               {label}
             </Text>

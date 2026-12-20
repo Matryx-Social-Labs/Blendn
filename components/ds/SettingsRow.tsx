@@ -14,7 +14,7 @@ import { Toggle } from './Toggle'
 
 export type SettingsTrail = 'switch' | 'chevron' | 'external' | 'none'
 
-const ROW_MIN_HEIGHT = SIZE.primary
+const ROW_MIN_HEIGHT = SIZE.row
 /** The tile a switch row's glyph sits in: 32 pt, `RADIUS.thumb`, `surfaceRaised`; the hue's light pours into it when the switch is on. */
 const TILE = SPACE.xxl
 /** The Danger zone's outline (Flow 7 `settings`): the destructive colour at 38%. */
@@ -276,7 +276,7 @@ export function SettingsGroup({
   return (
     <View testID={testID} style={[styles.group, danger && styles.dangerRoom]}>
       {title ? (
-        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.label} style={[sentence ? font('note', bold, FONT_FAMILY.brand[500]) : font('label', bold, FONT_FAMILY.brand[700]), styles.label, contrast && styles.labelContrast]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.label} style={[sentence ? font('note', bold, FONT_FAMILY.brand[500]) : font('label', bold, FONT_FAMILY.brand[500]), styles.label, contrast && styles.labelContrast]}>
           {title}
         </Text>
       ) : null}

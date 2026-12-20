@@ -72,7 +72,7 @@ export function RoomBar({
       <View style={styles.titleRow}>
         <IconButton icon="chevron-down" accessibilityLabel="Close the room" onPress={onClose} testID="room-close" />
         <View ref={titleRef} style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={`The room, ${event}`}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tab} numberOfLines={1} style={[font('group', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tab} numberOfLines={1} style={[font('rowTitle', bold, FONT_FAMILY.brand[500]), styles.ink]}>
             The room
           </Text>
           <Text testID="room-bar-event" maxFontSizeMultiplier={MAX_FONT_SCALE.tab} numberOfLines={1} style={[font('note', bold), styles.secondary]}>
@@ -114,7 +114,7 @@ function TabWord({ label, spoken, badge, on, onPress, onLayout, testID }: { labe
       accessibilityState={{ selected: on }}
       style={styles.tab}
     >
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tab} numberOfLines={1} style={[font('group', bold, FONT_FAMILY.brand[700]), on ? styles.ink : styles.secondary]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tab} numberOfLines={1} style={[font('rowTitle', bold, FONT_FAMILY.brand[500]), on ? styles.ink : styles.secondary]}>
         {label}
       </Text>
       {badge ? (

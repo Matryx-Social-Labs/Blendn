@@ -75,12 +75,12 @@ export type SegmentedControlProps = Choice & {
 const LABEL_MIN_SCALE = 0.8
 
 /**
- * A segment's label and badge, drawn twice: 500 on the track, 700 inside the thumb. One line on both platforms, shrinking to
+ * A segment's label and badge, drawn twice, on the track and inside the thumb, both at 500 (the mock-ups set nothing heavier, D-070). One line on both platforms, shrinking to
  * fit (to 80%) rather than wrapping: a second line in the fixed 48 capsule was sliced (A2, D-L10), and the capsule cannot
  * grow (the thumb and the ink row are laid out against it).
  */
 function SegmentLabel({ item, badge, ink, pair, bold, segment }: { item: string; badge: SegmentBadge; ink: boolean; pair: boolean; bold: boolean; segment: number }) {
-  const family = ink ? FONT_FAMILY.brand[700] : FONT_FAMILY.brand[500]
+  const family = FONT_FAMILY.brand[500]
   const role = pair ? 'meta' : 'button'
   // The control cap, or less where the segment is shorter than the capped line (the line's 25 pt segment): a line taller
   // than its segment was shrunk and pushed to the bottom edge on iOS, cut to nothing at the largest text (task 02 drive).

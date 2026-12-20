@@ -12,7 +12,7 @@ import { CONTROL_FONT_CAP, font, IC_HAIRLINE, useBoldText, useIncreaseContrast }
 import { Title } from './Title'
 import { ContainedCover } from './LinkPreviewCard'
 
-const THUMB = SIZE.primary
+const THUMB = SIZE.row
 /** The tease's "?" discs: three at 32, overlapping by 8, ringed in 80% ink. */
 const TEASE_DISC = SIZE.tag
 const TEASE_SHOWN = 3

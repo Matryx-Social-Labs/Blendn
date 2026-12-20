@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE.md,
-    minHeight: SIZE.primary,
+    minHeight: SIZE.row,
     paddingVertical: SPACE.sm,
     paddingHorizontal: SPACE.md,
     borderRadius: RADIUS.rowInCard,

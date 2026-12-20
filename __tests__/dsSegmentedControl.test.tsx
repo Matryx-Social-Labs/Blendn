@@ -58,13 +58,13 @@ describe('<SegmentedControl>', () => {
     expect(flat('s-rim').borderColor).toBe(COLOR.brandRose)
   })
 
-  it('the labels are white at 500 on the track; white at 700 is inside the thumb', async () => {
+  it('the labels are white at 500 on the track; white at 500 inside the thumb too (D-070)', async () => {
     await draw()
     expect(text('Sign in')).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[500] })
     expect(text('Create account')).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[500] })
     const ink = within(screen.getByTestId('s-ink', { includeHiddenElements: true })).getAllByText(/./, { includeHiddenElements: true })
     expect(ink).toHaveLength(2)
-    for (const label of ink) expect(StyleSheet.flatten(label.props.style)).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[700] })
+    for (const label of ink) expect(StyleSheet.flatten(label.props.style)).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[500] })
   })
 
   it('is a tab-like group: each segment a tab, the current one selected', async () => {

@@ -1,7 +1,7 @@
 import { StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated from 'react-native-reanimated'
 
-import { COLOR, RADIUS, SPACE } from '../../lib/design/tokens'
+import { COLOR, FONT_FAMILY, RADIUS, SPACE } from '../../lib/design/tokens'
 import { useReducedMotion } from '../../lib/motion'
 import { MapGlass } from '../ds/Banner'
 import { CONTROL_FONT_CAP, font } from '../ds/shared'
@@ -31,7 +31,7 @@ export function MoreLine({ line, top, onZoomIn }: { line: Line | null; top: numb
         {suffix ? (
           <>
             {' · '}
-            <Text variant="caption" color={COLOR.textPrimary} style={font('caption', true)}>
+            <Text variant="caption" color={COLOR.textPrimary} style={font('caption', false, FONT_FAMILY.brand[500])}>
               Zoom in
             </Text>
           </>

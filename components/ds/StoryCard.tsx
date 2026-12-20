@@ -141,7 +141,7 @@ function Story({ event, going, k, testID }: { event: ShareEvent; going?: boolean
           <EventText event={event} k={k} gap={STORY.text.gap} />
           {going ? (
             <View style={[styles.going, { height: STORY.going.height * k, paddingHorizontal: STORY.going.side * k, borderRadius: (STORY.going.height * k) / 2, marginTop: STORY.going.top * k }]}>
-              <TemplateText style={[templateType('caption', k, FONT_FAMILY.brand[700]), { color: COLOR.selectionInk }]}>I’m going</TemplateText>
+              <TemplateText style={[templateType('caption', k, FONT_FAMILY.brand[500]), { color: COLOR.selectionInk }]}>I’m going</TemplateText>
             </View>
           ) : null}
         </View>

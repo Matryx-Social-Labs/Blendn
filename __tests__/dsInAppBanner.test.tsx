@@ -65,7 +65,7 @@ describe('<InAppBanner>', () => {
     await render(wave())
     expect(screen.getByTestId('glass')).toBeTruthy()
     expect(flat('b')).toMatchObject({ top: SPACE.sm, left: SPACE.sm, right: SPACE.sm })
-    expect(flat('glass')).toMatchObject({ minHeight: SIZE.primary, borderRadius: RADIUS.capsule })
+    expect(flat('glass')).toMatchObject({ minHeight: SIZE.row, borderRadius: RADIUS.capsule })
     expect(screen.getByText('Cosmic Panda waved at you').props.numberOfLines).toBe(1)
     expect(screen.getByText('Vinyl Night · now').props.numberOfLines).toBe(1)
   })

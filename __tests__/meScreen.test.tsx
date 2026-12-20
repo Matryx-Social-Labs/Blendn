@@ -188,8 +188,8 @@ it('clears the tab bar by the inset, the bar and one gutter, so the last card is
 })
 
 it.each([0, 24, 34])('Android, bottom inset %i: the foot of the page is above the bar’s top edge by a gutter', async (inset) => {
-  // The bar floats `inset + 12 + 64` up from the screen's foot (`tabBarTop`); the page reserves `inset + clearance + gutter`.
-  const barHeightFromFoot = inset + SPACE.tabBarBottomGapAndroid + SIZE.tabBar
+  // The docked bar is `62 + max(inset, 8)` from the screen's foot (`tabBarHeight`); the page reserves `inset + clearance + gutter`.
+  const barHeightFromFoot = SIZE.tabBar + Math.max(inset, SPACE.sm)
   expect(inset + 98 + SPACE.xl - barHeightFromFoot).toBeGreaterThanOrEqual(SPACE.xl)
 })
 

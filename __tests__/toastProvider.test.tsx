@@ -12,7 +12,7 @@ let mockPath = '/events'
 let mockFocused = true
 jest.mock('expo-router', () => ({ usePathname: () => mockPath, useIsFocused: () => mockFocused }))
 
-import { TAB_BAR_HINT_RISE } from '../components/ds/TabBar'
+import { TAB_BAR_HINT_RISE, tabBarHeight } from '../components/ds/TabBar'
 import { isTabRoot, ToastProvider, useToast, useToastDock, useToastInset } from '../components/Toast'
 import { SIZE, SPACE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
@@ -243,7 +243,7 @@ describe('docks and the room left under a snackbar (Android)', () => {
       </ToastProvider>
     )
     await fireEvent.press(screen.getByRole('button', { name: 'save' }))
-    expect(bottomOf()).toBe(SPACE.tabBarBottomGapAndroid + SIZE.tabBar + TAB_BAR_HINT_RISE + SPACE.md)
+    expect(bottomOf()).toBe(tabBarHeight(0) + TAB_BAR_HINT_RISE + SPACE.md)
   })
 
   it('the last registrant wins', async () => {

@@ -131,7 +131,7 @@ export function LensBlocks({ lead, tonight, common, bio, openers, onOpener, ask,
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.title} style={[font('heading', bold), compact ? SHEET_QUESTION : ANSWER_LINE, styles.ink, styles.answer]}>{ask}</Text>
           <View style={styles.askRow}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), { color: quiet }]}>Not answered yet</Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', true), { color: sel.glyph }]}>Ask in a message</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), { color: sel.glyph }]}>Ask in a message</Text>
           </View>
         </ScalePress>
       ) : null}

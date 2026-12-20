@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   cell: { width: '33.3%', alignItems: 'center', gap: SPACE.sm, paddingTop: LABEL_ROOM },
   caption: { ...TYPE.label, color: COLOR.textTertiary, textAlign: 'center' },
   stage: { height: SIZE.tabBar, marginTop: LABEL_ROOM, alignItems: 'center', justifyContent: 'center' },
-  bar: { ...StyleSheet.absoluteFill, borderRadius: RADIUS.tabBar },
+  bar: StyleSheet.absoluteFill,
   next: {
     alignSelf: 'center',
     paddingHorizontal: SPACE.xl,

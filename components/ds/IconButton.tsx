@@ -88,7 +88,7 @@ export function IconButton({
   const glyph = label ? (
     <View testID={testID && `${testID}-glyph`} style={[styles.labelled, disabled && { opacity: OPACITY.disabled }]}>
       <Glyph name={icon} size={PILL_GLYPH} color={glyphColor} play={selected} filled={selected} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('control', bold, FONT_FAMILY.brand[700]), styles.word]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('control', bold, FONT_FAMILY.brand[500]), styles.word]}>
         {label}
       </Text>
     </View>

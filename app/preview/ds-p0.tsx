@@ -474,8 +474,8 @@ const styles = StyleSheet.create({
   photo: { backgroundColor: VENUE_PLATES.brewery[1] },
   white: { backgroundColor: COLOR.textPrimary, alignItems: 'center' },
   whiteDot: {
-    width: SIZE.primary,
-    height: SIZE.primary,
+    width: SIZE.row,
+    height: SIZE.row,
     borderRadius: RADIUS.capsule,
     backgroundColor: COLOR.textPrimary,
     alignItems: 'center',

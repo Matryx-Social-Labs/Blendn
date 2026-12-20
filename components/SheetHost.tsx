@@ -280,7 +280,7 @@ function PersonHead({ person, focus }: { person: { name: string; photo: string |
   return (
     <View ref={focus} accessible accessibilityRole="header" accessibilityLabel={person.name} style={styles.person} testID="sheet-person">
       <Avatar {...personFace({ named: true, name: person.name, photo: person.photo })} size={PERSON_FACE} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.group} style={[font('group', bold), styles.personName]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.personName]}>
         {person.name}
       </Text>
     </View>

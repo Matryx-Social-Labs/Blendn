@@ -2,7 +2,7 @@ import { Marker } from '@maplibre/maplibre-react-native'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated'
 
-import { COLOR, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
+import { COLOR, FONT_FAMILY, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
 import { locateRide } from '../../lib/homeMap'
 import { MAP_THEME } from '../../lib/mapTheme'
 import { MapGlass } from '../ds/Banner'
@@ -56,7 +56,7 @@ export function ApproximateLine({
         <MapGlass radius={RADIUS.capsule} />
         <Text variant="caption" color={COLOR.textPrimary} numberOfLines={1}>
           Approximate ·{' '}
-          <Text variant="caption" color={COLOR.textPrimary} style={font('caption', true)}>
+          <Text variant="caption" color={COLOR.textPrimary} style={font('caption', false, FONT_FAMILY.brand[500])}>
             Use precise
           </Text>
         </Text>

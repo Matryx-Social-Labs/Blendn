@@ -388,8 +388,8 @@ describe('<MomentPour> · the check-in success (motion #9)', () => {
     // The flood is the panel's, not the screen's.
     const panel = screen.getByTestId('p-panel', HIDDEN)
     expect(within(panel).getByTestId('p-flood', HIDDEN)).toBeTruthy()
-    expect(flat('p-venue')).toMatchObject({ position: 'absolute', left: 16, top: 16, fontSize: 20, lineHeight: 26 })
-    expect(flat('p-youre-in')).toMatchObject({ position: 'absolute', left: 16, right: 16, bottom: 24, fontSize: 28, lineHeight: 32, letterSpacing: -0.8, fontFamily: 'Satoshi_900Black' })
+    expect(flat('p-venue')).toMatchObject({ position: 'absolute', left: 16, top: 16, fontSize: 20, lineHeight: 28 })
+    expect(flat('p-youre-in')).toMatchObject({ position: 'absolute', left: 16, right: 16, bottom: 24, fontSize: 28, lineHeight: 32, letterSpacing: -0.8, fontFamily: 'Satoshi_500Medium' })
     expect(flat('p-youre-in').top).toBeUndefined()
     expect(within(panel).getByText('Toit')).toBeTruthy()
     expect(within(panel).getByText('You’re in.')).toBeTruthy()

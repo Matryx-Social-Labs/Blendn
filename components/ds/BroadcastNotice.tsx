@@ -96,7 +96,7 @@ export function BroadcastNotice({ kind, from, text, time, media, testID }: Broad
         <View style={styles.head}>
           {announcement ? (
             <View style={styles.mark}>
-              <Text maxFontSizeMultiplier={1} style={[font('caption', bold, FONT_FAMILY.brand[700]), styles.markText]}>
+              <Text maxFontSizeMultiplier={1} style={[font('caption', bold, FONT_FAMILY.brand[500]), styles.markText]}>
                 {from.slice(0, 1).toUpperCase()}
               </Text>
             </View>
@@ -230,7 +230,7 @@ function Video({ media, testID }: { media: Extract<BroadcastMedia, { kind: 'vide
               setState('playing')
             }}
           >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.white]}>Try again</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.white]}>Try again</Text>
           </Pressable>
         </View>
       ) : null}

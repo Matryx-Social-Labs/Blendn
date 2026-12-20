@@ -21,7 +21,7 @@ import { ContainedCover } from '../ds/LinkPreviewCard'
 
 /** The ring around the live card (the design's 88, a 56 face inside). */
 const RING = 88
-const FACE = SIZE.primary
+const FACE = SIZE.row
 const EVENT_HEIGHT = 220
 const READ_LINES = 3
 /** The date column on "Coming up here" and the Board row's height (fullpages.js). */
@@ -234,7 +234,7 @@ export function About({ text }: { text: string }) {
           hitSlop={(minTarget() - TYPE.meta.lineHeight) / 2}
           style={({ pressed }) => [styles.readMore, pressed && styles.dim]}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>{open ? 'Show less' : 'Read more'}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>{open ? 'Show less' : 'Read more'}</Text>
         </Pressable>
       ) : null}
     </Section>
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: PRESSED_WASH.ios },
   dim: { opacity: OPACITY.pressed },
   // `.gr4.v`: 64 at least, 8 above and below, 12 between the stamp, the words and the chevron.
-  upcoming: { minHeight: SIZE.tabBar, paddingVertical: SPACE.sm, flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  upcoming: { minHeight: SIZE.rowTall, paddingVertical: SPACE.sm, flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   // `.tn`: the surface, 20 corners, 12 in, a hairline; nothing on is 16 in.
   tonight: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.md, borderRadius: TONIGHT_RADIUS, backgroundColor: COLOR.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: COLOR.hairline },
   tonightNone: { padding: SPACE.lg },

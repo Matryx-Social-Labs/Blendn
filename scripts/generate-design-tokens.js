@@ -142,6 +142,8 @@ function build(json) {
       Object.entries(families).map(([key, family]) => {
         const used = Object.values(type.roles).filter((r) => r.family === key).map((r) => r.weight)
         if (key === 'mono') used.push(type.numeric.weight)
+        // The weight Bold Text steps up to (components/ds/shared.ts BOLDER): loaded though no role names it.
+        used.push(type['bold-text'][key])
         const weights = [...new Set(used)].sort((a, b) => a - b)
         return [key, Object.fromEntries(weights.map((w) => [w, fontName(family, w, type.weights)]))]
       })
@@ -187,7 +189,7 @@ function build(json) {
 
 const DOCS = {
   COLOR: 'Colour, DESIGN-BRIEF §4. Dark only. `textOnGradient` is white on `GRADIENT.fill`; `textOnOrangeFlat` is ink on `brandOrange` (white on it is 3.50:1).',
-  GRADIENT: 'The two gradients, 135° top-left → bottom-right (§4.3). `brand` for the mark and graphics, `fill` for any surface with white text on it. Drawn only by `<GradientFill>`.',
+  GRADIENT: 'The gradients. `brand` for the mark and graphics (135°); `fill` for any surface with white text on it, at 100° (the mock-ups’ primary button, D-070). Drawn only by `<GradientFill>`, which turns the angle into start and end points for the size it draws.',
   MATERIAL: 'Material tiers (§5): glass (iOS 26+), blur (iOS 16.4–25), solid (Android Tier B, Reduce Transparency). Drawn only by `<Material>`.',
   FONT_FAMILY: 'Registered font names by family and weight (`lib/fonts.ts` loads them). Weight lives in the name: Android ignores `fontWeight` on custom fonts.',
   TYPE: 'Type roles (§6): Satoshi for words, Geist Mono for labels and numbers.',

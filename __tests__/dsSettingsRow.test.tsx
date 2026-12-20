@@ -311,7 +311,7 @@ describe('the group label is words, so it is set in the brand face, not Geist Mo
       </SettingsGroup>
     )
     const label = StyleSheet.flatten(screen.getByRole('header', { name: 'Danger zone' }).props.style)
-    expect(label.fontFamily).toBe(FONT_FAMILY.brand[700])
+    expect(label.fontFamily).toBe(FONT_FAMILY.brand[500])
     expect(label).toMatchObject({ textTransform: 'uppercase', fontSize: TYPE.label.fontSize })
   })
 })

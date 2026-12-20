@@ -73,7 +73,7 @@ describe('the sheet, through the work lens', () => {
   it('Wave and Message stand level at 52 (the board’s .db); there is no Like (Wave dock A)', async () => {
     await draw(bison())
     expect(screen.queryByTestId('p-like')).toBeNull()
-    for (const id of ['p-wave', 'p-message']) expect(StyleSheet.flatten(screen.getByTestId(id).props.style).height ?? SIZE.tabBarCompact).toBe(SIZE.tabBarCompact)
+    for (const id of ['p-wave', 'p-message']) expect(StyleSheet.flatten(screen.getByTestId(id).props.style).height ?? SIZE.primary).toBe(SIZE.primary)
   })
 
   it('⋯ is in the head and opens Block or Report; the head opens their profile; there is no separate View profile line', async () => {

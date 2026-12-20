@@ -1,12 +1,11 @@
 import { usePathname } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Easing, Platform, StyleSheet, View } from 'react-native'
-import { useDerivedValue } from 'react-native-reanimated'
+import { AppState, Easing, StyleSheet, View } from 'react-native'
 
 import { BlendnScreen } from '../../components/blendn/BlendnScreen'
 import { InAppBanner } from '../../components/ds/InAppBanner'
-import { TabBar, type Tab } from '../../components/ds/TabBar'
+import { TabBar, tabBarHeight, type Tab } from '../../components/ds/TabBar'
 import { TextSizeBoundary, textSizeLayout } from '../../components/TextSizeBoundary'
 import { useCoachMarkSpot } from '../../components/ds/CoachMarkHost'
 import { ForegroundBanners } from '../../components/notifications/ForegroundBanners'
@@ -28,7 +27,6 @@ import { watchRoomUnread } from '../../lib/roomUnread'
 import { toastTitle } from '../../lib/receivedWaves'
 import { listenForWaves, useRoomWaves, waveKey, waveShown } from '../../lib/roomWaves'
 import { useKeyboardShown } from '../../lib/keyboard'
-import { expandTabBar, TAB_BAR_PROGRESS, TAB_BAR_SETTLE } from '../../lib/tabBarSettle'
 
 /**
  * The bar. `Pulse · Going · [Blend'n] · Banter · Me`.
@@ -96,8 +94,6 @@ const BlendnTabBar = memo(({ state, navigation }: BottomTabBarProps) => {
   const rereadUnread = useRef<(force?: boolean) => void>(() => {})
   useEffect(() => {
     if (!blendnOpen) rereadUnread.current(true)
-    // Blend'n closing brings the full bar back.
-    if (!blendnOpen) expandTabBar()
   }, [blendnOpen])
   const pathname = usePathname()
   const lastPath = useRef(pathname)
@@ -209,8 +205,6 @@ const BlendnTabBar = memo(({ state, navigation }: BottomTabBarProps) => {
         void refreshAuthUserOnForeground()
         void read()
         rereadUnread.current(true)
-        // The app returning brings the full bar back.
-        expandTabBar()
       }
     })
     return () => {
@@ -241,19 +235,9 @@ const BlendnTabBar = memo(({ state, navigation }: BottomTabBarProps) => {
     [navigation, state.index, state.routes]
   )
 
-  /*
-   * The compact pill (SCRUM-1023): the Pulse's bar answers its drawer's snap, every other tab's its list's scroll
-   * (`lib/tabBarSettle`). A tab switch brings the full bar back; arriving on the Pulse, the drawer's answer stands.
-   */
   const selected = TAB_OF[state.routes[state.index]?.name] ?? 'pulse'
-  const onPulse = selected === 'pulse'
-  const settle = useDerivedValue(() => (onPulse ? TAB_BAR_SETTLE.drawer.get() : TAB_BAR_SETTLE.scroll.get()))
-  useEffect(() => TAB_BAR_SETTLE.scroll.set(0), [selected])
-  // It steps away while the keyboard is up, and comes back full when it goes.
+  // It steps away while the keyboard is up.
   const keyboardUp = useKeyboardShown()
-  useEffect(() => {
-    if (!keyboardUp) expandTabBar()
-  }, [keyboardUp])
 
   return (
       <TabBar
@@ -264,12 +248,7 @@ const BlendnTabBar = memo(({ state, navigation }: BottomTabBarProps) => {
         meName={authUser?.name ?? undefined}
         banterUnread={banter}
         discRef={discRef}
-        settle={settle}
-        progress={TAB_BAR_PROGRESS}
-        // While the disc's coach mark points at it, the bar stays full: the hole is cut for the full disc.
-        holdFull={centreCoach.visible}
         hidden={keyboardUp}
-        onTouch={expandTabBar}
       />
   )
 })
@@ -403,19 +382,11 @@ export default function TabLayout() {
 }
 
 /**
- * How far the bar floats above the screen's bottom edge: the safe area, and
- * on Android 12 dp more over the gesture bar (§13, `components/ds/TabBar`).
- */
-export function tabBarBottomGap(bottomInset: number) {
-  return bottomInset + (Platform.OS === 'android' ? SPACE.tabBarBottomGapAndroid : 0)
-}
-
-/**
- * Where the bar's top edge sits, measured from the top of the screen: the
- * 64 pt capsule (`SIZE.tabBar`) above its bottom gap.
+ * Where the bar's top edge sits, measured from the top of the screen: the docked bar is as tall as
+ * `tabBarHeight` (`components/ds/TabBar`), from the screen's bottom edge.
  */
 export function tabBarTop(screenHeight: number, bottomInset: number) {
-  return screenHeight - tabBarBottomGap(bottomInset) - SIZE.tabBar
+  return screenHeight - tabBarHeight(bottomInset)
 }
 
 /**
@@ -426,7 +397,7 @@ export function tabBarTop(screenHeight: number, bottomInset: number) {
  * (`__tests__/featuredCardLayout.test.tsx`): it once drifted 20 pt from it.
  */
 const HOME_INDICATOR_INSET = 34
-export const TAB_BAR_CLEARANCE = SIZE.tabBar + HOME_INDICATOR_INSET
+export const TAB_BAR_CLEARANCE = tabBarHeight(HOME_INDICATOR_INSET)
 
 const styles = StyleSheet.create({
   host: { flex: 1, backgroundColor: COLOR.ink },

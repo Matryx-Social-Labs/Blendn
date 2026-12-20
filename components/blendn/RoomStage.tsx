@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useState } from 'react'
-import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { StyleSheet, View, useWindowDimensions } from 'react-native'
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, {
   Easing,
@@ -19,6 +19,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 
 import { COLOR, EASING, RADIUS, SIZE, SPACE, SPRING } from '../../lib/design/tokens'
 import { Grain } from '../ds/Grain'
+import { TAB_TOP, tabBarHeight } from '../ds/TabBar'
 import { Orbs } from '../ds/Orbs'
 import { useSelection } from '../ds/shared'
 import { GradientFill } from '../ui/GradientFill'
@@ -43,18 +44,11 @@ const PAGE_FROM = 0.45
 const PAGE_RISE = SPACE.xl
 
 /**
- * Where the Blend'n disc's centre is, from the screen's top-left.
- *
- * Mirrors the bar's geometry (`components/ds/TabBar`, `tabBarTop` in
- * `app/(tabs)/_layout.tsx`): the 64 pt capsule floats at the safe area, 12 dp
- * higher on Android, and the disc is centred in it. Duplicated as arithmetic
- * rather than imported because importing the tab layout from a root route
- * would pull the whole bar module into this screen; `__tests__` pins the two
- * together.
+ * Where the Blend'n disc's centre is, from the screen's top-left: in the docked bar (`components/ds/TabBar`), its tabs'
+ * row `TAB_TOP` under the bar's top edge. `__tests__/roomStageOrigin.test.ts` pins it to the bar.
  */
 export function centreButtonOrigin(width: number, height: number, bottomInset: number) {
-  const gap = bottomInset + (Platform.OS === 'android' ? SPACE.tabBarBottomGapAndroid : 0)
-  return { x: width / 2, y: height - gap - SIZE.tabBar / 2 }
+  return { x: width / 2, y: height - tabBarHeight(bottomInset) + TAB_TOP + SIZE.tab / 2 }
 }
 
 interface StageApi {

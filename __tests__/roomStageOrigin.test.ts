@@ -10,8 +10,9 @@ jest.mock('../lib/socketClient', () => ({}))
 jest.mock('../components/blendn/BlendnScreen', () => ({ BlendnScreen: () => null }))
 jest.mock('expo-router/js-tabs', () => ({ Tabs: () => null }))
 
-import { tabBarBottomGap, tabBarTop } from '../app/(tabs)/_layout'
+import { tabBarTop } from '../app/(tabs)/_layout'
 import { centreButtonOrigin } from '../components/blendn/RoomStage'
+import { TAB_TOP, tabBarHeight } from '../components/ds/TabBar'
 import { SIZE } from '../lib/design/tokens'
 
 /**
@@ -37,14 +38,14 @@ describe('centreButtonOrigin sits on the centre button', () => {
     const origin = centreButtonOrigin(width, height, inset)
     // Horizontally, the middle of the bar.
     expect(origin.x).toBe(width / 2)
-    // Vertically, the middle of the 64 pt capsule the disc is centred in.
-    expect(origin.y).toBe(tabBarTop(height, inset) + SIZE.tabBar / 2)
-    // Said the other way up: half the capsule above its bottom gap.
-    expect(origin.y).toBe(height - tabBarBottomGap(inset) - SIZE.tabBar / 2)
+    // Vertically, the middle of the 56 pt tab row, TAB_TOP under the docked bar's top edge.
+    expect(origin.y).toBe(tabBarTop(height, inset) + TAB_TOP + SIZE.tab / 2)
+    // Said the other way up: from the screen's foot, the bar's height less the row's.
+    expect(origin.y).toBe(height - tabBarHeight(inset) + TAB_TOP + SIZE.tab / 2)
   })
 
   it('starts the circle at the disc’s own size', () => {
-    // `RoomStage` scales from `SIZE.disc`, centred in the capsule.
-    expect(SIZE.disc).toBeLessThanOrEqual(SIZE.tabBar)
+    // `RoomStage` scales from `SIZE.disc`, which fills its 56 pt slot.
+    expect(SIZE.disc).toBe(SIZE.tab)
   })
 })

@@ -51,7 +51,7 @@ export { CREW_SCENES, huddleKey, tierOf, type CrewScene } from './crewHuddle'
 /** The squircle (continuous corners) every emblem is cut to, in a 100 × 100 box: a cut-out behind an overlapping pair. */
 export const EMBLEM_SQUIRCLE = 'M50 0C86 0 100 14 100 50C100 86 86 100 50 100C14 100 0 86 0 50C0 14 14 0 50 0Z'
 
-const Z_FAMILY = FONT_FAMILY.brand[900]
+const Z_FAMILY = FONT_FAMILY.brand[500]
 
 // ── at most one moving emblem on screen; the Mix's two clink together ─────────────────────────────────────────────
 const moving = new Map<string, CrewScene>()

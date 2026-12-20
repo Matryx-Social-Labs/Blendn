@@ -101,7 +101,7 @@ it('the action is its own button, 700 14 white, silent, reaching the 44 pt targe
   const onPress = jest.fn()
   const haptics = Object.keys(H).map((k) => jest.spyOn(H, k as keyof typeof H).mockImplementation(() => {}))
   await render(<SectionHeader title="Tonight" action={{ label: 'See all', onPress }} testID="h" />)
-  expect(style('See all')).toMatchObject({ fontFamily: FONT_FAMILY.brand[700], fontSize: TYPE.meta.fontSize, color: COLOR.textPrimary })
+  expect(style('See all')).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.meta.fontSize, color: COLOR.textPrimary })
   const button = screen.getByRole('button', { name: 'See all' })
   await fireEvent.press(button)
   expect(onPress).toHaveBeenCalledTimes(1)
@@ -148,8 +148,8 @@ it('Bold Text steps the title to 900 and the action to 900', async () => {
   jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(true)
   await render(<SectionHeader title="Tonight" action={{ label: 'See all', onPress: jest.fn() }} />)
   await act(async () => {})
-  expect(style('Tonight').fontFamily).toBe(FONT_FAMILY.brand[900])
-  expect(style('See all').fontFamily).toBe(FONT_FAMILY.brand[900])
+  expect(style('Tonight').fontFamily).toBe(FONT_FAMILY.brand[700])
+  expect(style('See all').fontFamily).toBe(FONT_FAMILY.brand[700])
 })
 
 it('the action is a control: it stops at the control cap, so "Nights out" and "See all" never run together at AX (You hand-off 1)', async () => {

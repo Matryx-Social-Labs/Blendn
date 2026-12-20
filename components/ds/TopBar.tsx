@@ -122,7 +122,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', onBack, close
         <View testID={testID && `${testID}-condensed`} pointerEvents="none" style={[styles.condensed, { top, height: circle, left: inset, right: inset }]}>
           <Text
             accessibilityRole="header"
-            style={[font('bodyStrong', bold, FONT_FAMILY.brand[700]), styles.ink, styles.centre]}
+            style={[font('bodyStrong', bold, FONT_FAMILY.brand[500]), styles.ink, styles.centre]}
             maxFontSizeMultiplier={CONTROL_FONT_CAP}
             numberOfLines={1}
           >

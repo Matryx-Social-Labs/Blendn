@@ -103,9 +103,9 @@ export function PendingInvite({ signIn = false }: { signIn?: boolean }) {
       <View testID="pending-crew-invite" accessible accessibilityLabel={pendingCrewLine(preview.name, preview.crew, signIn)} style={pill}>
         <CrewEmblem seed={preview.emblemSeed} size={AVATAR} />
         <Text style={[font('meta', bold), styles.line, styles.fill]} numberOfLines={3} maxFontSizeMultiplier={1.4}>
-          <Text style={font('meta', bold, FONT_FAMILY.brand[700])}>{preview.name}</Text>
+          <Text style={font('meta', bold, FONT_FAMILY.brand[500])}>{preview.name}</Text>
           {' invited you to '}
-          <Text style={font('meta', bold, FONT_FAMILY.brand[700])}>{preview.crew}</Text>
+          <Text style={font('meta', bold, FONT_FAMILY.brand[500])}>{preview.crew}</Text>
           {signIn ? '. Sign in to join.' : ''}
         </Text>
       </View>
@@ -116,7 +116,7 @@ export function PendingInvite({ signIn = false }: { signIn?: boolean }) {
     <View testID="pending-invite" accessible accessibilityLabel={pendingInviteLine(preview.name, signIn)} style={pill}>
       <Avatar {...personFace({ named: true, name: preview.name, photo: preview.photoUrl })} size={AVATAR} />
       <Text style={[font('meta', bold), styles.line, styles.fill]} numberOfLines={2} maxFontSizeMultiplier={1.4}>
-        <Text style={font('meta', bold, FONT_FAMILY.brand[700])}>{preview.name}</Text>
+        <Text style={font('meta', bold, FONT_FAMILY.brand[500])}>{preview.name}</Text>
         {signIn ? ' invited you. Sign in to accept.' : ' invited you'}
       </Text>
     </View>

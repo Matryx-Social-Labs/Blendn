@@ -5,7 +5,7 @@ import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, withTiming } from 'rea
 
 import { Glyph } from '../ui/Glyph'
 import { Icon, type IconName } from '../ui/Icon'
-import { COLOR, DURATION, EASING, FONT_FAMILY, ICON, PRESS, RADIUS, SPACE, MAX_FONT_SCALE } from '../../lib/design/tokens'
+import { COLOR, DURATION, EASING, ICON, PRESS, RADIUS, SPACE, MAX_FONT_SCALE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { useReducedMotion } from '../../lib/motion'
 import { Avatar } from './Avatar'
@@ -280,7 +280,7 @@ export function NotificationRow({
         <View style={styles.text}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong}
             numberOfLines={large ? AX_TITLE_LINES : TITLE_LINES}
-            style={[font('bodyStrong', bold, fresh ? FONT_FAMILY.brand[700] : FONT_FAMILY.brand[500]), { color: stale ? COLOR.textSecondary : COLOR.textPrimary }]}
+            style={[font('bodyStrong', bold), { color: stale ? COLOR.textSecondary : COLOR.textPrimary }]}
           >
             {title}
           </Text>

@@ -163,7 +163,7 @@ export const RoomYouCard = memo(function RoomYouCard({
           accessibilityLabel={hidden ? 'Turn on Show online status' : 'Change your room name and who sees you'}
           testID={`${testID}-change`}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[700]), styles.youChange]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[500]), styles.youChange]}>
             {hidden ? 'Turn on' : 'Change'}
           </Text>
         </Pressable>

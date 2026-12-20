@@ -777,7 +777,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
             onPress={headerAction.onPress}
             style={headerAction.disabled && { opacity: OPACITY.disabled }}
           >
-            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.title]}>{headerAction.label}</Text>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.title]}>{headerAction.label}</Text>
           </Pressable>
         ) : null}
       </View>

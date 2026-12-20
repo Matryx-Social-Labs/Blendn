@@ -83,7 +83,7 @@ export function RoomGuidelinesBanner({ userId, chatRoomId }: { userId?: string; 
         >
           {({ pressed }) => (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} textBreakStrategy="balanced" style={[font('meta', bold), styles.ink, styles.centre, pressed && styles.pressed]}>
-              {AI_MODERATION_NOTICE} See the <Text style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.link]}>privacy policy</Text>.
+              {AI_MODERATION_NOTICE} See the <Text style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.link]}>privacy policy</Text>.
             </Text>
           )}
         </Pressable>
@@ -97,7 +97,7 @@ export function RoomGuidelinesBanner({ userId, chatRoomId }: { userId?: string; 
         >
           {({ pressed }) => (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.ink, styles.centre, pressed && styles.pressed]}>
-              Read the <Text style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.link]}>community guidelines</Text>.
+              Read the <Text style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.link]}>community guidelines</Text>.
             </Text>
           )}
         </Pressable>
@@ -109,7 +109,7 @@ export function RoomGuidelinesBanner({ userId, chatRoomId }: { userId?: string; 
             accessibilityLabel="Got it"
             accessibilityHint="Hides this for this room"
           >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>Got it</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>Got it</Text>
           </Pressable>
         </View>
       </View>

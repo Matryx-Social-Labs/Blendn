@@ -24,7 +24,7 @@ const SERVER = {
   noArea: 'You can’t go live here yet.',
 }
 /** The dial's rows: 56 pt (Flow 11 `goLive`). */
-const ROW_HEIGHT = SIZE.primary
+const ROW_HEIGHT = SIZE.row
 const noop = () => {}
 
 /** What each refusal sheet needs to say; `message` is the server's sentence, verbatim, where there is one. */

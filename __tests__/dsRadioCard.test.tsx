@@ -12,7 +12,7 @@ import * as Reanimated from 'react-native-reanimated'
 import { LookingForCard } from '../components/ds/LookingForCard'
 import { RadioCard } from '../components/ds/RadioCard'
 import { HueProvider, SELECTION } from '../components/ds/shared'
-import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS } from '../lib/design/tokens'
+import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY, tint } from '../lib/theme'
 
@@ -153,14 +153,14 @@ describe('<LookingForCard>', () => {
     expect(screen.getByRole('checkbox', { name: 'Friendship' }).props.accessibilityState).toMatchObject({ checked: true })
   })
 
-  it('tall (Flow 4 `.icd`): 132 pt, radius 20, the ring inside the tile, the word on two lines 12 in and 10 up', async () => {
+  it('tall (Flow 4 `.icd`): 132 pt, radius 12 (RADIUS.tile, D-070), the ring inside the tile, the word on two lines 12 in and 10 up', async () => {
     await render(tile({ size: 'tall', selected: true }))
-    expect(flat('l-tile')).toMatchObject({ height: 132, borderRadius: 20 })
+    expect(flat('l-tile')).toMatchObject({ height: 132, borderRadius: RADIUS.tile })
     const ring = screen.getByTestId('l-ring', { includeHiddenElements: true })
-    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({ position: 'absolute', top: 0, left: 0, borderWidth: 2, borderRadius: 20 })
+    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({ position: 'absolute', top: 0, left: 0, borderWidth: 2, borderRadius: RADIUS.tile })
     const word = screen.getByText('Friendship')
     expect(word.props.numberOfLines).toBe(2)
-    expect(StyleSheet.flatten(word.props.style)).toMatchObject({ left: 12, right: 12, bottom: 10, fontSize: 15, lineHeight: 20, fontFamily: 'Satoshi_700Bold' })
+    expect(StyleSheet.flatten(word.props.style)).toMatchObject({ left: 12, right: 12, bottom: 10, fontSize: 15, lineHeight: 20, fontFamily: 'Satoshi_500Medium' })
     expect(flat('l-check')).toMatchObject({ top: 12, right: 12 })
   })
 
@@ -214,7 +214,7 @@ describe('<RadioCard layout="lead"> (Flow 4 `.rc`, SCRUM-1025)', () => {
     expect(screen.getByTestId('r-detail').props).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail', children: 'Quiet Lynx' })
     // The card's width, so a long value ellipsizes at the card's edge.
     expect(StyleSheet.flatten(screen.getByTestId('r-detail').props.style)).toMatchObject({ alignSelf: 'stretch' })
-    expect(StyleSheet.flatten(screen.getByText('Nickname').props.style)).toMatchObject({ fontSize: 17, lineHeight: 22, marginTop: 8 })
+    expect(StyleSheet.flatten(screen.getByText('Nickname').props.style)).toMatchObject({ fontSize: TYPE.rowTitle.fontSize, lineHeight: TYPE.rowTitle.lineHeight, marginTop: 8 })
     expect(screen.getByRole('radio', { name: 'Nickname, Quiet Lynx, That’s all people here see, plus what you have in common.' })).toBeTruthy()
   })
 
@@ -261,10 +261,10 @@ describe('<RadioCard layout="lead"> (Flow 4 `.rc`, SCRUM-1025)', () => {
 })
 
 describe('<RadioCard layout="row"> (Flow 4 `.jr`, SCRUM-1025)', () => {
-  it('a short row, radius 20, 12 by 16 in, its text clear of the check disc', async () => {
+  it('a short row, radius 12 (RADIUS.tile), 12 by 16 in, its text clear of the check disc', async () => {
     await render(card({ layout: 'row', icon: undefined, title: 'Just here for the event', hint: 'Not looking to meet anyone', deselectable: true }))
-    expect(flat('r')).toMatchObject({ alignItems: 'flex-start', borderRadius: 20, paddingVertical: 12, paddingLeft: 16, paddingRight: 44 })
-    expect(StyleSheet.flatten(screen.getByText('Just here for the event').props.style)).toMatchObject({ fontSize: 17, lineHeight: 22, fontFamily: 'Satoshi_500Medium' })
+    expect(flat('r')).toMatchObject({ alignItems: 'flex-start', borderRadius: RADIUS.tile, paddingVertical: 12, paddingLeft: 16, paddingRight: 44 })
+    expect(StyleSheet.flatten(screen.getByText('Just here for the event').props.style)).toMatchObject({ fontSize: TYPE.rowTitle.fontSize, lineHeight: TYPE.rowTitle.lineHeight, fontFamily: 'Satoshi_500Medium' })
     expect(screen.getByRole('checkbox', { name: 'Just here for the event, Not looking to meet anyone' })).toBeTruthy()
   })
 })

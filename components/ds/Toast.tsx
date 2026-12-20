@@ -13,8 +13,7 @@ import { COLOR, DURATION, EASING, FONT_FAMILY, ICON, MATERIAL, RADIUS, SIZE, SPA
 import { H } from '../../lib/haptics'
 import { motionTokens, useReducedMotion } from '../../lib/motion'
 import { font, IC_HAIRLINE, minTarget, useBoldText, useIncreaseContrast, useScreenReader } from './shared'
-import { TAB_BAR_PROGRESS } from '../../lib/tabBarSettle'
-import { TAB_BAR_HINT_RISE } from './TabBar'
+import { TAB_BAR_HINT_RISE, tabBarHeight } from './TabBar'
 
 export type ToastKind = 'success' | 'error' | 'info'
 
@@ -107,8 +106,7 @@ export type ToastProps = {
  * #19: in from 16 pt on `M.snap`, out over `quick`, a swipe its own way to
  * dismiss. `leave` plays the exit once, then calls `onDismiss`.
  */
-/** `onTabBar`: a snackbar over the tab bar, which follows the bar's top edge down as it settles into its pill. */
-function useToastMotion(onDismiss: () => void, onTabBar: boolean) {
+function useToastMotion(onDismiss: () => void) {
   // The keyboard's own frame (read from the context, not `useReanimatedKeyboardAnimation`, which flips Android's input mode).
   const kb = useKeyboardContext().reanimated
   const android = Platform.OS === 'android'
@@ -170,10 +168,7 @@ function useToastMotion(onDismiss: () => void, onTabBar: boolean) {
     opacity: opacity.get(),
     transform: [
       {
-        translateY:
-          offset.get() -
-          (android ? Math.max(0, -kb.height.get() - insets.bottom) : 0) +
-          (onTabBar ? TAB_BAR_PROGRESS.get() * (SIZE.tabBar - SIZE.tabBarCompact) : 0),
+        translateY: offset.get() - (android ? Math.max(0, -kb.height.get() - insets.bottom) : 0),
       },
     ],
   }))
@@ -202,7 +197,7 @@ export function Toast({ kind = 'info', text, action, onDismiss, aboveTabBar = fa
   const screenReader = useScreenReader()
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
-  const { leave, swipe, motion, height } = useToastMotion(onDismiss, aboveTabBar && android)
+  const { leave, swipe, motion, height } = useToastMotion(onDismiss)
   const dwell = useDwell(toastDwell(text, { action: !!action, screenReader }), leave)
 
   // Success draws its check on the frame the haptic plays: `Glyph` plays on a false → true, so it is lit as the toast mounts.
@@ -220,7 +215,7 @@ export function Toast({ kind = 'info', text, action, onDismiss, aboveTabBar = fa
 
   const place = android
     ? // Above the bar and above the check-in pill that rises from it (drive 3: the pill covered the snackbar's second line).
-      { bottom: insets.bottom + (aboveTabBar ? SPACE.tabBarBottomGapAndroid + SIZE.tabBar + TAB_BAR_HINT_RISE + SPACE.md : dock + SPACE.lg) }
+      { bottom: aboveTabBar ? tabBarHeight(insets.bottom) + TAB_BAR_HINT_RISE + SPACE.md : insets.bottom + dock + SPACE.lg }
     : { top: insets.top + SPACE.sm }
   const look = LOOK[kind]
   const radius = android ? RADIUS.pressedAndroid : RADIUS.sheet
@@ -239,7 +234,7 @@ export function Toast({ kind = 'info', text, action, onDismiss, aboveTabBar = fa
             leave()
           }}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.action, !android && styles.underline]}>{action.label}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.action, !android && styles.underline]}>{action.label}</Text>
         </Pressable>
       ) : null}
     </>

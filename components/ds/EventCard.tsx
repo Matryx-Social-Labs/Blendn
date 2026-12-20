@@ -105,7 +105,7 @@ const OVERLINE_ALPHA = 0.78
 /** A row's height at one line of title; a two-line title grows it (a minimum, never a box). */
 const ROW_HEIGHT = 64
 /** A search result's photo (board `.urow .ph`): 72 pt. */
-const RESULT_THUMB = SIZE.primary + SPACE.lg
+const RESULT_THUMB = SIZE.row + SPACE.lg
 /**
  * The distance column: 64 at least, so the rows' thumbs line up at the default size, and sized to its words past that
  * (a larger font scale, "9.9 km") up to 96, which holds six Geist Mono characters at the 1.3 cap. A fixed 64 clipped
@@ -220,7 +220,7 @@ export function EventCard(props: EventCardProps) {
             ) : plate ? (
               <VenuePlate type={plate} />
             ) : (
-              <CategoryPlate category={category} size={SIZE.primary} testID={testID && `${testID}-plate`} />
+              <CategoryPlate category={category} size={SIZE.row} testID={testID && `${testID}-plate`} />
             )}
       </View>
     )
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
   row: { minHeight: ROW_HEIGHT, paddingVertical: SPACE.xs, flexDirection: 'row', alignItems: 'center', gap: SPACE.md, borderRadius: RADIUS.rowInCard },
   rowPressed: { backgroundColor: PRESSED_WASH.ios },
   lead: { minWidth: LEAD_WIDTH, maxWidth: LEAD_MAX, flexShrink: 0, color: COLOR.textPrimary, fontVariant: ['tabular-nums'] },
-  thumb: { width: SIZE.primary, height: SIZE.primary, borderRadius: RADIUS.thumb, overflow: 'hidden', backgroundColor: COLOR.surface },
+  thumb: { width: SIZE.row, height: SIZE.row, borderRadius: RADIUS.thumb, overflow: 'hidden', backgroundColor: COLOR.surface },
   rowText: { flex: 1, minWidth: 0 },
   // Board `.urow`: 88 tall at least, 16 between the words and a 72 pt photo with a 16 corner.
   resultRow: { minHeight: RESULT_THUMB + 2 * SPACE.sm, paddingVertical: SPACE.sm, gap: SPACE.lg },

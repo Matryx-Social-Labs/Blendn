@@ -77,7 +77,7 @@ describe('kinds and sizes', () => {
     await draw({ size: 'pill' })
     expect(flat('b')).toMatchObject({ height: 40, paddingHorizontal: SPACE.lg })
     expect(flat('b').minWidth).toBeUndefined()
-    expect(StyleSheet.flatten(screen.getByText('I’m going').props.style)).toMatchObject({ fontSize: 15, lineHeight: 20, fontFamily: FONT_FAMILY.brand[700] })
+    expect(StyleSheet.flatten(screen.getByText('I’m going').props.style)).toMatchObject({ fontSize: 15, lineHeight: 20, fontFamily: FONT_FAMILY.brand[500] })
   })
 
   it('primary is the fill gradient with a white label', async () => {
@@ -456,7 +456,7 @@ describe('accessibility settings', () => {
     jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(true)
     await draw()
     await act(async () => {})
-    expect(StyleSheet.flatten(screen.getByText('I’m going').props.style).fontFamily).toBe(FONT_FAMILY.brand[900])
+    expect(StyleSheet.flatten(screen.getByText('I’m going').props.style).fontFamily).toBe(FONT_FAMILY.brand[700])
   })
 
   it('Increase Contrast adds the 50% hairline to secondary and tertiary only', async () => {

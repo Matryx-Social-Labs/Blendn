@@ -14,7 +14,7 @@ const style = (t: string) => StyleSheet.flatten(screen.getByText(t).props.style)
 
 it('the date is Satoshi 700 at 17/24, white; the weekday meta in textSecondary beside it', async () => {
   await render(<DayHeading date="Sat 4 Oct" weekday="Saturday" testID="d" />)
-  expect(style('Sat 4 Oct')).toMatchObject({ fontFamily: FONT_FAMILY.brand[700], fontSize: TYPE.bodyStrong.fontSize, lineHeight: TYPE.bodyStrong.lineHeight, color: COLOR.textPrimary })
+  expect(style('Sat 4 Oct')).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.bodyStrong.fontSize, lineHeight: TYPE.bodyStrong.lineHeight, color: COLOR.textPrimary })
   expect(style('Saturday')).toMatchObject({ fontFamily: TYPE.meta.fontFamily, fontSize: TYPE.meta.fontSize, color: COLOR.textSecondary })
   expect(StyleSheet.flatten(screen.getByTestId('d').props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'baseline' })
 })
@@ -31,10 +31,10 @@ it('the weekday is optional', async () => {
   expect(screen.getByRole('header', { name: 'Sun 2 Nov' })).toBeTruthy()
 })
 
-it('Bold Text steps the date to 900 and the weekday to 700', async () => {
+it('Bold Text steps the date and the weekday to 700', async () => {
   jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(true)
   await render(<DayHeading date="Sat 4 Oct" weekday="Saturday" />)
   await act(async () => {})
-  expect(style('Sat 4 Oct').fontFamily).toBe(FONT_FAMILY.brand[900])
+  expect(style('Sat 4 Oct').fontFamily).toBe(FONT_FAMILY.brand[700])
   expect(style('Saturday').fontFamily).toBe(FONT_FAMILY.brand[700])
 })

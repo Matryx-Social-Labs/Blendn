@@ -14,7 +14,7 @@ import { bucketLabel, distanceText, foldNoun, guestTypeLabel, moreLine, placeAre
 import { openPlace } from './openPlace'
 
 /** The quiet row: 56 tall, a 40 thumb. */
-const QUIET_ROW = SIZE.primary
+const QUIET_ROW = SIZE.row
 const QUIET_THUMB = 40
 // design-exception: places.js quiet rows draw the thumb at radius 10 (RADIUS.thumb is 8, rowInCard 16)
 const QUIET_THUMB_RADIUS = 10

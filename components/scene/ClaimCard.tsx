@@ -35,11 +35,11 @@ export function ClaimCard({ title, before, after, onPress, testID }: ClaimCardPr
     >
       <Icon name="info" size={GLYPH} color={COLOR.textSecondary} />
       <View style={styles.words}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('control', bold, FONT_FAMILY.brand[900]), styles.ink]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('control', bold, FONT_FAMILY.brand[500]), styles.ink]}>
           {title}
         </Text>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('note', bold), styles.secondary, styles.line]}>
-          {before} <Text style={[font('note', bold, FONT_FAMILY.brand[700]), styles.ink, styles.underline]}>Claim it</Text> {after}
+          {before} <Text style={[font('note', bold, FONT_FAMILY.brand[500]), styles.ink, styles.underline]}>Claim it</Text> {after}
         </Text>
       </View>
     </ScalePress>

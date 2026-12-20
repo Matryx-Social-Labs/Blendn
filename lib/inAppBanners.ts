@@ -64,7 +64,7 @@ export function bannerPresentation(data: Record<string, unknown> | undefined): P
  * toast keeps its own dwell and its own look). Android's snackbar is at the bottom and never meets it.
  * Counted, so a banner leaving as the next lands never lets the toast jump up between them.
  */
-export const BANNER_LANE_DROP = SIZE.primary + SPACE.sm
+export const BANNER_LANE_DROP = SIZE.row + SPACE.sm
 
 let showing = 0
 const showingListeners = new Set<() => void>()

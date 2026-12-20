@@ -15,7 +15,7 @@ import { Title } from './Title'
 
 /** The emblem: 96 on a card, 56 compact (the page); 40 in a row. */
 const EMBLEM = { full: 96, compact: 56, row: 40 } as const
-const ROW_MIN_HEIGHT = SIZE.primary + SPACE.sm
+const ROW_MIN_HEIGHT = SIZE.row + SPACE.sm
 
 export type CrewCardCrew = {
   name: string
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   lit: { backgroundColor: COLOR.selectionRoseFill, borderWidth: 1, borderColor: COLOR.brandRose },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm },
   liked: {
-    minHeight: SIZE.primary,
+    minHeight: SIZE.row,
     paddingHorizontal: SPACE.lg,
     paddingVertical: SPACE.sm,
     flexDirection: 'row',

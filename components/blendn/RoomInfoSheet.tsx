@@ -71,7 +71,7 @@ export function RoomInfoSheet({ visible, onClose, eventId, title, chatGroupId, h
             {cover ? <ContainedCover uri={cover} auto /> : <CategoryPlate />}
           </View>
           <View style={styles.words}>
-            <Text numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+            <Text numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold, FONT_FAMILY.brand[500]), styles.ink]}>
               {event?.title ?? title}
             </Text>
             {line ? (
@@ -128,7 +128,7 @@ export function RoomInfoSheet({ visible, onClose, eventId, title, chatGroupId, h
             hintTail={count ? ' here now' : undefined}
             label={count ? `In the room, ${count} here now, See all` : 'In the room, See all'}
             trail={
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[700]), { color: ROSE.glyph }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[500]), { color: ROSE.glyph }]}>
                 See all
               </Text>
             }
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   card: { borderRadius: RADIUS.tile, overflow: 'hidden' },
   row: {
-    minHeight: SIZE.primary,
+    minHeight: SIZE.row,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE.md,

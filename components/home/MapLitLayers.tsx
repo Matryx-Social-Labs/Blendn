@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   // Board `.mlabel`: 3 / 8 in, a 10 corner, ink at 72%, Satoshi 700 12/16.
   // design-exception: the board's 3 pt pill padding (a 22 pt label), between SPACE.xxs and SPACE.xs.
   reachLabel: { paddingVertical: 3, paddingHorizontal: SPACE.sm, borderRadius: SPACE.sm + SPACE.xxs, backgroundColor: tint(COLOR.ink, 0.72) },
-  reachText: { fontFamily: FONT_FAMILY.brand[700] },
+  reachText: { fontFamily: FONT_FAMILY.brand[500] },
   chipWrap: { alignItems: 'center', justifyContent: 'flex-end', minHeight: MAP_THEME.chip.minTouchPx },
   chip: {
     flexDirection: 'row',

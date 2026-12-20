@@ -106,7 +106,7 @@ export function LobbyCompose({
           <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.secondary]}>Cancel</RNText>
         </Pressable>
         <View ref={titleRef} accessible accessibilityRole="header" style={styles.headTitle}>
-          <RNText numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.group} style={[font('group', bold), styles.ink, styles.center]}>New post</RNText>
+          <RNText numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink, styles.center]}>New post</RNText>
         </View>
         <Button
             label="Post"

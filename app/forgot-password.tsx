@@ -201,7 +201,7 @@ export default function ForgotPassword() {
           </Title>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('body', bold), styles.body, styles.centre]} testID="forgot-sent-body">
             If{address.length > LONG_ADDRESS ? '\n' : ' '}
-            <Text style={[font('body', bold, FONT_FAMILY.brand[700]), styles.address]}>{address}</Text>
+            <Text style={[font('body', bold, FONT_FAMILY.brand[500]), styles.address]}>{address}</Text>
             {address.length > LONG_ADDRESS ? '\n' : ' '}
             has an account, a reset link is on its way. It opens in your browser and expires in an hour.
           </Text>
