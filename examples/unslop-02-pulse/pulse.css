@@ -1,0 +1,24 @@
+.bl.bl-s02 {
+  & .bl-map { position: absolute; left: 0; top: 0; width: 100%; }
+  & .bl-over { position: absolute; top: 64px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--ink); border: 1px solid var(--line); }
+  & .bl-word { left: 24px; padding: 0 16px; font-size: 20px; font-weight: 500; }
+  & .bl-bell { right: 24px; width: 44px; }
+  & .bl-locate { right: 24px; top: 232px; width: 44px; }
+  & .bl-sheet { position: absolute; left: 0; right: 0; top: 288px; bottom: 0; padding: 8px 24px 0; border-radius: 24px 24px 0 0; border-top: 1px solid var(--line); background: var(--ink); }
+  & .bl-grab { display: block; width: 32px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: #4a4545; }
+  & .bl-switcher { display: flex; align-items: center; gap: 16px; height: 40px; }
+  & .bl-switcher > b, & .bl-switcher > span:not(.bl-pill) { font-size: 28px; line-height: 36px; font-weight: 500; }
+  & .bl-switcher > b { box-shadow: inset 0 -2px var(--text); }
+  & .bl-switcher > span:not(.bl-pill) { color: var(--text-3); }
+  & .bl-pill { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  & .bl-pill--on { background: #f4f1f0; border-color: #f4f1f0; color: var(--ink); }
+  & .bl-switcher .bl-city { margin-left: auto; gap: 4px; padding: 0 8px; }
+  & .bl-switcher .bl-search { width: 36px; padding: 0; margin-left: -8px; }
+  & .bl-chips { display: flex; gap: 8px; margin-top: 16px; }
+  & .bl-city-art { display: block; width: 100%; height: 120px; margin-top: 16px; object-fit: cover; border-radius: 16px; }
+  & .bl-empty { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 16px; }
+  & .bl-empty > svg { color: var(--text-3); }
+  & .bl-empty h2 { margin-top: 8px; font-size: 20px; line-height: 28px; font-weight: 500; }
+  & .bl-empty p { margin-top: 4px; max-width: 280px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-empty .ul-btn { align-self: stretch; height: 52px; margin-top: 16px; border-radius: 16px; font-size: 17px; }
+}
