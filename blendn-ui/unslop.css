@@ -1,0 +1,14 @@
+/* The cleaned-up look, shared by every unslop-* screen (skill: unslop by @heydamir, CC BY 4.0). */
+.bl.unslop {
+  & .bl-screen b, & .bl-screen strong, & .bl-screen h1, & .bl-screen h2, & .bl-screen h3 { font-weight: 500; }
+  & .bl-header__title { font-weight: 500; }
+  & .bl-circle { background: transparent; }
+  & .bl-primary { height: 52px; border-radius: 16px; font-size: 17px; font-weight: 500; box-shadow: none; }
+  & .bl-card { border-radius: 16px; }
+  /* A solid docked bar: nothing shows through it and cut-off content fades out above it. */
+  & .bl-tabbar { left: 0; right: 0; bottom: 0; height: 96px; padding: 4px 16px 32px; border-radius: 0; border-width: 1px 0 0; background: var(--ink); }
+  & .bl-tabbar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 40px; background: linear-gradient(transparent, var(--ink)); pointer-events: none; }
+  & .bl-tab { height: 56px; border-radius: 16px; }
+  & .bl-tab[data-on] { background: var(--raised); }
+  & .bl-tab--centre { border-radius: 50%; }
+}
