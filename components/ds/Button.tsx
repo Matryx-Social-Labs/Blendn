@@ -235,7 +235,7 @@ export function Button({
   const pressed = previewState === 'pressed'
   /** Android squares off while pressed and while busy (the page); iOS stays round. */
   const rest = android && (pressed || loading) ? RADIUS.pressedAndroid : round
-  const radius = useSharedValue(rest)
+  const radius = useSharedValue<number>(rest)
   useEffect(() => {
     if (android) radius.set(withSpring(rest, PRESS_SPRING))
   }, [android, rest, radius])
