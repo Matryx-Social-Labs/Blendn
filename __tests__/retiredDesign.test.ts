@@ -13,6 +13,7 @@
  * - Satoshi above 500 (D-070: the mock-ups set 400 and 500 only) — Bold (700) is loaded for Bold Text alone, stepped to in
  *   `components/ds/shared.ts` (BOLDER); Black (900) is not loaded at all;
  * - the floating tab bar's settle (`lib/tabBarSettle`: the capsule that shrank as a list scrolled) — the bar is docked;
+ * - the primary button's rose glow (`HeroGlow`, `MATERIAL.glowHero`) — D-070 draws no shadow under a button;
  * - the mono uppercase `label` role, by ratchet: the files below may still use it, the list only shrinks, and each screen
  *   task moves its own to `sectionLabel` with sentence-case strings. The last task deletes the role.
  *
@@ -81,6 +82,11 @@ const RULES: readonly { name: string; pattern: RegExp; sample: string; except?: 
     pattern: /tabBarSettle|\b(tabBarShape|tabBarGeometry|TAB_BAR_SETTLE|TAB_BAR_PROGRESS|expandTabBar)\b/,
     sample: "import { tabBarShape } from '../../lib/tabBarSettle'",
   },
+  {
+    name: 'the primary’s rose glow (HeroGlow)',
+    pattern: /\bHeroGlow\b|\bglowHero\b/,
+    sample: '<HeroGlow radius={28} disabled={false} />',
+  },
 ]
 
 /** The files that still draw the retired mono uppercase `label` role. Remove a file once it moves to `sectionLabel`; never add one. */
@@ -108,7 +114,6 @@ const LABEL_RATCHET: readonly string[] = [
   'components/ds/MomentRecap.tsx',
   'components/ds/OfferCard.tsx',
   'components/ds/ReactionBar.tsx',
-  'components/ds/SettingsRow.tsx',
   'components/ds/ShareSheet.tsx',
   'components/ds/TextField.tsx',
   'components/ds/UnreadDivider.tsx',

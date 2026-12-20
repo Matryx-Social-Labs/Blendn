@@ -25,7 +25,7 @@ import { PresentsHere, useClosedByLink, useTurnGate, useTurnWatch } from '../../
 import { openerNow, returnFocus } from '../../lib/focusReturn'
 import { motionTokens, useReducedMotion } from '../../lib/motion'
 import { notifySheetDismissed } from '../../lib/sheetDismissed'
-import { OPACITY, tint } from '../../lib/theme'
+import { OPACITY } from '../../lib/theme'
 import { Button, type ButtonKind, type ButtonProps } from './Button'
 import { CONTROL_FONT_CAP, FADE_END_ONLY, font, GroundProvider, IC_HAIRLINE, minTarget, useBoldText, useIncreaseContrast, useLargeText } from './shared'
 import { Title } from './Title'
@@ -41,10 +41,8 @@ const DISMISS_FRACTION = 0.3
 const FLING_VELOCITY = 800
 /** Above the top detent the sheet follows the finger at half speed. ponytail: #18's pull resistance; the brief names none for sheets. */
 const RUBBER_BAND = 0.5
-/** Android's scrim (§13); iOS uses `COLOR.backdrop`, 60%. */
-const ANDROID_SCRIM = 0.5
-const HANDLE = { ios: { width: 36, height: 5 }, android: { width: 32, height: 4 } } as const
-const HANDLE_ALPHA = 0.3
+/** The grabber (D-070, mock-ups 34–37): 36×4 at 16% white, the same on both platforms. */
+const HANDLE = { width: 36, height: 4 } as const
 
 /**
  * Where a released drag settles: a detent's index, or 'dismiss'. `height` is
@@ -536,8 +534,8 @@ function useSheetMotion({
 
 /**
  * The one L3 surface (guidelines/components/Sheet.html): an action tray, a
- * refusal, a confirm. iOS: sheet-tier glass under a 60% backdrop, 24 pt top
- * radius, a 36×5 handle. Android: solid under a 50% scrim, a 32×4 handle;
+ * refusal, a confirm. iOS: sheet-tier glass, Android: the solid #171515 sheet (D-070); both under the 64% backdrop, a 24 pt top
+ * radius and the 36×4 grabber at 16% white;
  * system back dismisses. The body states the consequence; irreversible actions
  * sit lowest, in `destructiveFill`.
  *
@@ -861,7 +859,6 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     if (visible && titleRef.current) AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus')
   }, [title, visible])
 
-  const handle = android ? HANDLE.android : HANDLE.ios
 
   return (
     <Modal
@@ -907,7 +904,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
         <View style={styles.end}>
           <Animated.View
             testID={testID && `${testID}-scrim`}
-            style={[StyleSheet.absoluteFill, { backgroundColor: android ? tint(COLOR.ink, ANDROID_SCRIM) : COLOR.backdrop }, scrimStyle]}
+            style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}
           >
             <Pressable style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no" onPress={dismissible ? requestClose : undefined} />
           </Animated.View>
@@ -937,7 +934,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                         hitSlop={{ bottom: minTarget() - SPACE.xl }}
                         style={styles.handleHit}
                       >
-                        <View testID={testID && `${testID}-handle`} style={[styles.handle, handle]} />
+                        <View testID={testID && `${testID}-handle`} style={styles.handle} />
                       </Pressable>
                     ) : null}
                   </View>
@@ -1059,7 +1056,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: SPACE.sm,
   },
-  handle: { borderRadius: RADIUS.capsule, backgroundColor: tint(COLOR.textPrimary, HANDLE_ALPHA) },
+  handle: { ...HANDLE, borderRadius: HANDLE.height / 2, backgroundColor: COLOR.hairlineStrong },
+  scrim: { backgroundColor: COLOR.backdrop },
   well: {
     width: SIZE.circleButton,
     height: SIZE.circleButton,

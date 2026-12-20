@@ -33,7 +33,7 @@ function TipsContent() {
       >
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.intro]}>{INTRO}</Text>
         {TIP_NIGHT.map((night) => (
-          <SettingsGroup key={night} title={night} sentence testID={`tips-${slug(night)}`}>
+          <SettingsGroup key={night} title={night} testID={`tips-${slug(night)}`}>
             {/* Plain text in the card: a tip is read, never pressed, so no glyph and no row to ripple. */}
             {COACH_TIPS.filter((tip) => tip.night === night).map((tip) => (
               <View key={tip.id} style={styles.tip}>

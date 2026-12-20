@@ -5,18 +5,14 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import ScalePress from '../motion/ScalePress'
 import { Glyph } from '../ui/Glyph'
 import { Icon, type IconName } from '../ui/Icon'
-import { COLOR, DURATION, EASING, FONT_FAMILY, ICON, MATERIAL, PRESS, RADIUS, SIZE, SPACE, SPRING } from '../../lib/design/tokens'
+import { COLOR, DURATION, EASING, FONT_FAMILY, ICON, MATERIAL, PRESS, RADIUS, SIZE, SPACE, SPRING, type TYPE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { useReducedMotion } from '../../lib/motion'
 import { OPACITY, tint } from '../../lib/theme'
 import { DashedFrame } from './DashedFrame'
 import { monoCaption } from './MonoFamily'
-import { chipRest, CONTROL_FONT_CAP, focusRing, font, LIGHT, minTarget, PRESSED_WASH, useBoldText, useGround, useIncreaseContrast, useSelection } from './shared'
+import { CONTROL_FONT_CAP, focusRing, font, minTarget, PRESSED_WASH, useBoldText, useIncreaseContrast } from './shared'
 
-/** The off chip's edge: a 0.5 pt hairline (1 pt at 50% under Increase Contrast). */
-const HAIRLINE = 0.5
-/** The selected chip's rim in the hue's edge colour: 1 pt, drawn as the hairline fades out. */
-const RIM = 1
 /** `outline`: clear, with a 1 pt edge at 22% white (A31: crew tags, overlap labels). */
 const OUTLINE_EDGE = {
   borderWidth: 1,
@@ -24,9 +20,9 @@ const OUTLINE_EDGE = {
 } as const
 
 /**
- * DS Flow 10, 10.2: "tag chip · H.select · fill 0 → 1 on quick". The fill crosses over `quick` on the gentle curve, as a CSS
- * transition (Reanimated 4), the way `CountTicks` does: interruptible, off the JS thread, no shared value for a two-state
- * flip. The label's ink steps at t0 (text colour does not cross-fade cleanly); the fill carries the change.
+ * A selected chip is a solid light fill under ink type (D-070): it crosses over `quick` on the gentle curve, as a CSS
+ * transition (Reanimated 4), the way `CountTicks` does: interruptible, off the JS thread, never played on mount. A colour
+ * change is not movement, so Reduce Motion keeps it. The label's ink steps at t0 (text colour does not cross-fade cleanly).
  */
 const CURVE = `cubic-bezier(${EASING.gentle.join(', ')})`
 // ScalePress is a Reanimated Pressable, so the transition applies; its style prop is typed as a plain ViewStyle.
@@ -37,17 +33,6 @@ export const FILL = {
 const EDGE_FADE = {
   transition: `opacity ${DURATION.quick}ms ${CURVE}`,
 } as unknown as ViewStyle
-/**
- * The light (foundations, direction C): on select an absolute layer in the hue's fill slides in from the leading edge, where the
- * glyph is, and on deselect it drains back. Each state's style carries its own `transition`, so the pour and the drain have
- * different curves (CSS transitions, Reanimated 4: off the JS thread, retargeted from the presented value on a quick re-tap,
- * and never played on mount: a chip that mounts selected is already lit). Under Reduce Motion nothing translates: the fill
- * crossfades over the Reduce Motion `quick`.
- */
-export const POUR = LIGHT.pour
-export const DRAIN = LIGHT.drain
-export const POUR_REDUCED = LIGHT.pourReduced
-export const DRAIN_REDUCED = LIGHT.drainReduced
 /** The + → ✓ slot: the plus fades out as the check fades in and draws itself (`Glyph`); the slot never changes width. */
 const SLOT_FADE = {
   transition: `opacity ${DURATION.quick}ms ${CURVE}`,
@@ -80,9 +65,33 @@ export type ChipSize = 'md' | 'lg' | 'header'
 /** `single` picks one of a set; `multi` is pick-any and draws the + / ✓ slot. */
 export type ChipSelection = 'single' | 'multi'
 
+/** Mock 24's interest chip is 40 tall: between the 36 header chip and the 44 target, and no size token holds it. */
+const CHIP_LG = 40
+
+type Look = {
+  height: number
+  /** The type role off and on (mock 37 steps a filter's label to 500 when it is chosen). */
+  role: keyof typeof TYPE
+  weightOn: 400 | 500
+  edge: string
+  /** The selected fill. */
+  on: string
+}
+
+/**
+ * The three chips the mock-ups draw (D-070). All are 12-radius, clear, with a 1 pt edge, and fill solid light when chosen,
+ * the type going ink. `md`: mock 37's filter (36, 0 12, 14/400 → 500, a 16% edge, white on). `lg`: mock 24's interest (40,
+ * 0 16 0 12 beside a glyph, 15/500, a 16% edge, white on). `header`: mock 02's pill (36, 0 12, 14/500, a 10% edge, #F4F1F0 on).
+ */
+const LOOK: Record<ChipSize, Look> = {
+  md: { height: SIZE.tagHeader, role: 'meta', weightOn: 500, edge: COLOR.hairlineStrong, on: COLOR.textPrimary },
+  lg: { height: CHIP_LG, role: 'control', weightOn: 500, edge: COLOR.hairlineStrong, on: COLOR.textPrimary },
+  header: { height: SIZE.tagHeader, role: 'meta', weightOn: 500, edge: COLOR.hairline, on: COLOR.lightFill },
+}
+
 export type ChipProps = {
   label: string
-  /** On: lit in the screen's hue (`HueProvider`), the label unchanged. */
+  /** On: the solid light fill under ink type (mock 24, 37). */
   selected?: boolean
   /** A pick: toggles. `H.select` plays first. */
   onPress?: () => void
@@ -131,16 +140,13 @@ export type ChipProps = {
 }
 
 /**
- * The chip (DESIGN-BRIEF §12, guidelines/components/Chip.html): one 32 pt
- * capsule for every pick-from-a-set. Off is surface with a hairline; on is lit
- * from behind in the screen's hue: the fill pours in from the glyph, a 1 pt rim
- * fades in, the glyph takes the hue and the label stays white. A cap dims the
- * rest; as a filter it carries ×.
+ * The chip (D-070, mocks 24, 37 and 02): a 12-radius chip for every pick-from-a-set. Off is clear with a 1 pt edge and a
+ * tertiary glyph; on fills solid light, the edge fading out under it, and the label and glyph go ink. A cap dims the rest;
+ * as a filter it carries ×.
  *
  * `H.select` on every change of state (on, off, × removed); none on a dimmed
- * chip. iOS presses scale 0.97; Android ripples at 12% white and squares the
- * corner to 8 dp. The label caps at 1.3× inside the 32 pt; the target reaches
- * 44 / 48 with slop. Increase Contrast: the off hairline at 1 pt, 50%.
+ * chip. iOS presses scale 0.97; Android ripples at 12% white. The label caps at 1.3×; the target reaches
+ * 44 / 48 with slop. Increase Contrast: the off edge at 1 pt, 50%.
  *
  * With neither `onPress` nor `onRemove` it is read-only: see `InterestChip`.
  */
@@ -170,21 +176,19 @@ export function Chip({
   const more = kind === 'more'
   const selected = !more && selectedProp
   const multi = selection === 'multi' && !more
-  const ground = useGround()
-  const reduceMotion = useReducedMotion()
-  const outline = (variant === 'outline' || variant === 'dashed') && !selected
+  const look = LOOK[size]
   const android = Platform.OS === 'android'
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
-  const [down, setDown] = useState(false)
   const [focused, setFocused] = useState(false)
   const act = onRemove ?? onPress
-  const pressed = down || previewState === 'pressed'
-  const sel = useSelection()
-  const lit = !more && !shared
-  const ink = COLOR.textPrimary
-  const radius = android && pressed ? RADIUS.thumb : RADIUS.capsule
-  const slop = (minTarget() - SIZE.tag) / 2
+  const pressed = previewState === 'pressed'
+  const lit = selected && !shared
+  const ink = lit ? COLOR.ink : COLOR.textPrimary
+  const glyphTone = lit ? COLOR.ink : COLOR.textTertiary
+  const radius = RADIUS.control
+  const slop = (minTarget() - look.height) / 2
+  const lead0 = !!lead || multi || !!icon
 
   // The edge the chip has when it is off; a selected chip keeps it drawn at 0 opacity, so it fades out as the fill comes in.
   const edge = shared
@@ -195,19 +199,19 @@ export function Chip({
         ? null
         : variant === 'outline'
           ? OUTLINE_EDGE
-          : { borderWidth: HAIRLINE, borderColor: COLOR.hairline }
+          : { borderWidth: 1, borderColor: look.edge }
 
   // The + → ✓ slot of a multi chip: before the label, or after it when a `lead` picture leads.
   const slot = multi ? (
     <View testID={testID && `${testID}-slot`} style={styles.slot16}>
       <Animated.View style={[styles.stack, { opacity: selected ? 0 : 1 }, SLOT_FADE]}>
-        <Icon name={icon ?? 'plus'} size={ICON.inline} color={icon ? COLOR.textPrimary : COLOR.textSecondary} />
+        <Icon name={icon ?? 'plus'} size={ICON.inline} color={COLOR.textTertiary} />
       </Animated.View>
       <Animated.View
         testID={testID && `${testID}-check`}
         style={[styles.stack, { opacity: selected ? 1 : 0 }, SLOT_FADE]}
       >
-        <Glyph name="check" size={ICON.inline} color={sel.glyph} play={selected} testID={testID && `${testID}-check-glyph`} />
+        <Glyph name="check" size={ICON.inline} color={COLOR.ink} play={selected} testID={testID && `${testID}-check-glyph`} />
       </Animated.View>
     </View>
   ) : null
@@ -215,23 +219,12 @@ export function Chip({
   const body = (
     <>
       {/* Android's live press is the ripple; the wash stands in for it only in the gallery. */}
-      {lit ? (
-        <Animated.View
-          testID={testID && `${testID}-light`}
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { borderRadius: radius, backgroundColor: sel.fill },
-            selected ? (reduceMotion ? POUR_REDUCED : POUR) : reduceMotion ? DRAIN_REDUCED : DRAIN,
-          ]}
-        />
-      ) : null}
       {previewState === 'pressed' && android ? <View style={[StyleSheet.absoluteFill, styles.wash]} /> : null}
       {lead ?? null}
       {multi && !lead ? slot : null}
-      {!multi && !lead && icon ? <Glyph name={icon} size={ICON.inline} color={selected ? sel.glyph : ink} active={selected} play={selected} /> : null}
+      {!multi && !lead && icon ? <Glyph name={icon} size={ICON.inline} color={glyphTone} active={selected} play={selected} /> : null}
       <Text
-        style={[font(size === 'lg' ? 'body' : size === 'header' ? 'control' : 'meta', bold, FONT_FAMILY.brand[500]), styles.label, { color: ink }]}
+        style={[font(look.role, bold, FONT_FAMILY.brand[lit ? look.weightOn : size === 'md' ? 400 : 500]), styles.label, { color: ink }]}
         maxFontSizeMultiplier={CONTROL_FONT_CAP}
         // Past its lines it ends in an ellipsis; it is read whole either way (the label is the accessibility label).
         numberOfLines={lines}
@@ -245,9 +238,8 @@ export function Chip({
           maxFontSizeMultiplier={CONTROL_FONT_CAP}
           style={[
             monoCaption(bold),
-            // Lit with its chip (board `.qc.on .n`): the hue's light tone on the fill, never grey on ember. White while pressed:
-            // the tone is 3.0–3.6:1 under the press wash, white 8:1 (colour re-audit 2026-11-17, themeContrast).
-            { color: selected ? (pressed ? COLOR.textPrimary : sel.glyph) : COLOR.textSecondary },
+            // Ink on the light fill, as the label is.
+            { color: lit ? COLOR.ink : COLOR.textSecondary },
           ]}
         >
           {count}
@@ -259,35 +251,21 @@ export function Chip({
       <Animated.View
         testID={testID && `${testID}-edge`}
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, edge, { borderRadius: radius, opacity: selected && !shared ? 0 : 1 }, EDGE_FADE]}
+        style={[StyleSheet.absoluteFill, edge, { borderRadius: radius, opacity: lit ? 0 : 1 }, EDGE_FADE]}
       />
-      {lit ? (
-        <Animated.View
-          testID={testID && `${testID}-rim`}
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { borderWidth: RIM, borderColor: sel.edge, borderRadius: radius, opacity: selected ? 1 : 0 },
-            EDGE_FADE,
-          ]}
-        />
-      ) : null}
     </>
   )
-  const look = [
+  const box = [
     styles.chip,
-    size === 'lg' && styles.chipLg,
-    size === 'header' && (chevron ? styles.chipPicker : styles.chipHeader),
-    {
-      borderRadius: radius,
-      backgroundColor: outline ? 'transparent' : chipRest(ground),
-    },
+    { minHeight: look.height, borderRadius: radius, backgroundColor: lit ? look.on : 'transparent' },
+    size === 'lg' && (lead0 ? styles.chipLgLed : styles.chipLg),
+    size === 'header' && chevron && styles.chipPicker,
     (dimmed || disabled) && { opacity: OPACITY.disabled },
   ]
 
   if (!act) {
     return (
-      <View testID={testID} accessible accessibilityLabel={accessibilityLabel ?? (shared ? `${label}, shared` : label)} style={look}>
+      <View testID={testID} accessible accessibilityLabel={accessibilityLabel ?? (shared ? `${label}, shared` : label)} style={box}>
         {body}
       </View>
     )
@@ -304,8 +282,6 @@ export function Chip({
         disabled={dimmed || disabled}
         hitSlop={{ top: slop, bottom: slop, left: 0, right: 0 }}
         pressedScale={android ? 1 : PRESS.scale}
-        onPressIn={() => android && setDown(true)}
-        onPressOut={() => setDown(false)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         android_ripple={{ color: PRESSED_WASH.android, foreground: true }}
@@ -318,12 +294,12 @@ export function Chip({
           disabled: dimmed || disabled,
         }}
         // Kept under Reduce Motion: a colour change is not movement (animate-expo §9). A read-only chip never changes.
-        style={[look, FILL]}
+        style={[box, FILL]}
       >
         {body}
       </ScalePress>
       {focused || previewState === 'focused'
-        ? focusRing(RADIUS.capsule).map((ring, i) => (
+        ? focusRing(RADIUS.control).map((ring, i) => (
             <View key={i} testID={i ? undefined : testID && `${testID}-focus`} pointerEvents="none" style={ring} />
           ))
         : null}
@@ -349,8 +325,7 @@ const styles = StyleSheet.create({
   label: { flexShrink: 1 },
   pressedIos: { transform: [{ scale: PRESS.scale }] },
   chip: {
-    // A minimum: one line is the 32 pt capsule; a two-line label (`lines`) grows it (shared.ts: a height is a minimum).
-    minHeight: SIZE.tag,
+    // The height is a minimum (LOOK): a two-line label (`lines`) grows it (shared.ts: a height is a minimum).
     paddingVertical: SPACE.xs,
     flexDirection: 'row',
     alignItems: 'center',
@@ -360,9 +335,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE.md,
     overflow: 'hidden',
   },
-  chipLg: { minHeight: SIZE.targetIos, paddingHorizontal: SPACE.lg },
-  // Board `.qc`: 36 tall, 14 either side, 6 between its parts; `.cc` (a picker with a leading pin): 8 before, 10 after.
-  chipHeader: { minHeight: SIZE.tagHeader, paddingHorizontal: SPACE.md + SPACE.xxs, gap: SPACE.xs + SPACE.xxs },
-  chipPicker: { minHeight: SIZE.tagHeader, paddingLeft: SPACE.sm, paddingRight: SPACE.md - SPACE.xxs, gap: SPACE.xs + SPACE.xxs },
+  // Mock 24: 16 either side, 12 before a leading glyph.
+  chipLg: { paddingHorizontal: SPACE.lg },
+  chipLgLed: { paddingLeft: SPACE.md, paddingRight: SPACE.lg },
+  // Mock 02's city pill (`.bl-city`): 8 either side, 4 between its parts.
+  chipPicker: { paddingHorizontal: SPACE.sm, gap: SPACE.xs },
   wash: { backgroundColor: PRESSED_WASH.android },
 })

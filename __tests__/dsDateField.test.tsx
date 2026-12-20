@@ -65,7 +65,9 @@ describe('<DateField>', () => {
   it('a focused box takes the 2 pt white ring', async () => {
     await render(<Controlled previewFocus={1} />)
     expect(flat('d-1-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
-    expect(flat('d-0-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.inputBorder })
+    // The shared field edge at rest: the 10% hairline (D-070, mocks 15 and 09), not the old 38% inputBorder.
+    expect(flat('d-0-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairline })
+    expect(flat('d-0-border').borderColor).not.toBe(COLOR.inputBorder)
   })
 
   it('an impossible date is the ring only; a refusal adds one sentence, the hint of every box', async () => {

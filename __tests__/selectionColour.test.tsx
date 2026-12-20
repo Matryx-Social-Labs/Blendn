@@ -50,15 +50,21 @@ describe('the white selection that is left', () => {
     expect(why.length).toBeGreaterThan(10)
   })
 
-  it.each(['Chip', 'SegmentedControl', 'RadioCard', 'LookingForCard', 'ProgressBar', 'MakeSteps', 'TitleTabs', 'Toggle'])(
-    '%s lights in the hue, never in white',
-    (name) => {
-      const file = [...walk('components')].find((f) => path.basename(f) === `${name}.tsx`)!
-      const src = fs.readFileSync(path.join(ROOT, file), 'utf8')
-      expect(src).not.toMatch(/selectionFill|selectionInk\b.*backgroundColor/)
-      expect(src).toMatch(/useSelection|SELECTION/)
-    }
-  )
+  const source = (name: string) => fs.readFileSync(path.join(ROOT, [...walk('components')].find((f) => path.basename(f) === `${name}.tsx`)!), 'utf8')
+
+  it.each(['RadioCard', 'LookingForCard', 'ProgressBar', 'MakeSteps', 'TitleTabs'])('%s lights in the hue, never in white', (name) => {
+    const src = source(name)
+    expect(src).not.toMatch(/selectionFill|selectionInk\b.*backgroundColor/)
+    expect(src).toMatch(/useSelection|SELECTION/)
+  })
+
+  // D-070 (the mock-up wins): the chip, the segment and the switch are drawn in the mock-ups' neutral light (mocks 24 / 37,
+  // 36 / 12, 07), not in a hue; still never through the retired `selectionFill`.
+  it.each(['Chip', 'SegmentedControl', 'Toggle'])('%s is neutral (D-070): no hue, and no selectionFill', (name) => {
+    const src = source(name)
+    expect(src).not.toMatch(/selectionFill|selectionInk\b.*backgroundColor/)
+    expect(src).not.toMatch(/useSelection|SELECTION/)
+  })
 })
 
 describe('the crew friend pick', () => {

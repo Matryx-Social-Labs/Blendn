@@ -1,6 +1,5 @@
 /*
- * <TextField> and <TextArea> (guidelines/components/TextField.html,
- * TextArea.html; ROUND3 "one field"): the solid surface capsule and its
+ * <TextField> and <TextArea> (D-070, mocks 15 and 09; ROUND3 "one field"): the solid surface field and its
  * multi-line sibling, every state the pages draw, the counter, the secure eye,
  * no haptic, and the accessibility matrix.
  */
@@ -9,7 +8,7 @@ import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet, TextInput } from 'react-native'
 
 import { FieldLabelCase, TextArea, TextField } from '../components/ds/TextField'
-import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../lib/design/tokens'
+import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 
@@ -26,16 +25,20 @@ const field = (props: Partial<React.ComponentProps<typeof TextField>> = {}) => (
 )
 
 describe('<TextField>', () => {
-  it('is a 56 pt surface capsule under a Geist Mono label', async () => {
+  it('mock 15: a 56 pt surface field, radius 16, 16 in, under a Geist Mono label', async () => {
     await render(field())
-    expect(flat('f-box')).toMatchObject({ height: SIZE.input, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surface })
+    expect(flat('f-box')).toMatchObject({ height: SIZE.input, borderRadius: RADIUS.button, backgroundColor: COLOR.surface, paddingHorizontal: SPACE.lg })
+    // Negative control: not the old capsule, 24 in.
+    expect(flat('f-box').borderRadius).not.toBe(RADIUS.capsule)
+    expect(flat('f-box').paddingHorizontal).not.toBe(SPACE.xl)
     const label = StyleSheet.flatten(screen.getByText('Email').props.style)
     expect(label).toMatchObject({ fontFamily: FONT_FAMILY.mono[500], color: COLOR.textSecondary })
   })
 
-  it('rests on a 1 pt inputBorder; focus is a 2 pt white ring; blur returns it', async () => {
+  it('rests on a 1 pt 10% hairline (mock 15); focus is a 2 pt white ring; blur returns it', async () => {
     await render(field())
-    expect(flat('f-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.inputBorder })
+    expect(flat('f-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairline })
+    expect(flat('f-border').borderColor).not.toBe(COLOR.inputBorder)
     await fireEvent(input(), 'focus')
     expect(flat('f-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
     await fireEvent(input(), 'blur')
@@ -131,9 +134,23 @@ describe('<TextField>', () => {
     expect(input().props.placeholder).toBe('you@example.com')
   })
 
+  it('the value is 17/400 (mock 15 `.bl-field__value`: the lede role), the placeholder tertiary', async () => {
+    await render(field({ value: 'Nebula' }))
+    await fireEvent(input(), 'focus')
+    expect(StyleSheet.flatten(input().props.style)).toMatchObject({ fontSize: TYPE.lede.fontSize, fontFamily: FONT_FAMILY.brand[400] })
+    expect(StyleSheet.flatten(input().props.style).fontSize).toBe(17)
+    expect(input().props.placeholderTextColor).toBe(COLOR.textTertiary)
+    // Negative control: not the old 16 pt body.
+    expect(StyleSheet.flatten(input().props.style).fontSize).not.toBe(TYPE.body.fontSize)
+  })
+
   it('a counter inside the box counts characters, not UTF-16 units, and reads as the hint', async () => {
     await render(field({ label: 'Crew name', value: 'Neb🌌', limit: 32 }))
     expect(screen.getByText('4/32', { includeHiddenElements: true })).toBeTruthy()
+    // Mock 15 `.bl-field__count`: Satoshi 13, tabular, tertiary; not Geist Mono.
+    const counter = StyleSheet.flatten(screen.getByText('4/32', { includeHiddenElements: true }).props.style)
+    expect(counter).toMatchObject({ fontSize: TYPE.note.fontSize, fontFamily: FONT_FAMILY.brand[400], color: COLOR.textTertiary, fontVariant: ['tabular-nums'] })
+    expect(counter.fontFamily).not.toBe(FONT_FAMILY.mono[500])
     expect(input().props.accessibilityHint).toBe('4 of 32 characters')
   })
 
@@ -308,30 +325,34 @@ describe('a long value at rest ends in an ellipsis', () => {
   })
 })
 
-/* Me + settings A 03/04: the editors' labels in sentence case, Satoshi 13/18 500 (the board's `field`), not SHOUTED. */
+/* Mock 09 (edit profile, `.bl-field > span`): the editors' labels in sentence case, Satoshi 14/20 400 in textSecondary, not SHOUTED. */
 describe('sentence-case labels inside FieldLabelCase "sentence"', () => {
   const label = () => screen.getByText('Job title · shown once you reveal')
   // Bold Text's last answer is shared across components: an earlier test turned it on.
   beforeEach(async () => {
     jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(false)
+    // And Increase Contrast's (it whitens the label).
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
   })
   const settle = () => act(async () => {})
 
-  it('draws the label as written, in Satoshi 500 at 13/18', async () => {
+  it('draws the label as written, in Satoshi 400 at 14/20, textSecondary', async () => {
     await render(
       <FieldLabelCase.Provider value="sentence">
         {field({ label: 'Job title · shown once you reveal' })}
       </FieldLabelCase.Provider>
     )
     await settle()
-    expect(StyleSheet.flatten(label().props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: 13, lineHeight: 18 })
+    expect(StyleSheet.flatten(label().props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 14, lineHeight: 20, color: COLOR.textSecondary })
     expect(StyleSheet.flatten(label().props.style).textTransform).toBeUndefined()
+    // Negative control: not the old 13 pt 500 note label.
+    expect(StyleSheet.flatten(label().props.style).fontSize).not.toBe(13)
   })
 
   it('a TextArea’s label too', async () => {
     await render(<FieldLabelCase.Provider value="sentence">{area({ label: 'Bio' })}</FieldLabelCase.Provider>)
     await settle()
-    expect(StyleSheet.flatten(screen.getByText('Bio').props.style).fontFamily).toBe(FONT_FAMILY.brand[500])
+    expect(StyleSheet.flatten(screen.getByText('Bio').props.style).fontFamily).toBe(FONT_FAMILY.brand[400])
   })
 
   it('control: outside it, the DS label stays Geist Mono uppercase', async () => {

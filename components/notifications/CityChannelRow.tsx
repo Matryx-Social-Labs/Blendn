@@ -30,7 +30,7 @@ export function CityChannelRow({ userId }: { userId: string }) {
   const channel = cityChannel(homeCity({ homeCitySlug: slug, available: cities }))
   if (!channel) return null
   return (
-    <SettingsGroup tiled title="Your city" testID="notification-settings-city">
+    <SettingsGroup switches title="Your city" testID="notification-settings-city">
       <SettingsRow
         icon="message-square"
         title={`Blend’n ${channel.city} on WhatsApp`}

@@ -130,12 +130,11 @@ function build(json) {
       litPressed: percentGradient(color['gradient-lit-pressed']),
     },
     MATERIAL: {
-      ...camelKeys(omit(material, ['glass-edge', 'solid-inner-highlight', 'glow-check-in', 'glow-lead', 'glow-hero'])),
+      ...camelKeys(omit(material, ['glass-edge', 'solid-inner-highlight', 'glow-check-in', 'glow-lead'])),
       glassEdge: border(material['glass-edge']),
       solidInnerHighlight: highlight(material['solid-inner-highlight']),
       glowCheckIn: glows(material['glow-check-in']),
       glowLead: glows(material['glow-lead']),
-      glowHero: glows(material['glow-hero']),
     },
     // Only the weights a role uses: each one is a file every cold start loads.
     FONT_FAMILY: Object.fromEntries(

@@ -120,7 +120,7 @@ export const MATERIAL = {
   blurRadius: 24,
   solidBar: '#1A1818',
   solidControl: '#242121',
-  solidSheet: '#242121',
+  solidSheet: '#171515',
   solidTopHairline: 'rgba(255,255,255,0.10)',
   solidNoiseAlpha: 0.03,
   scrimPill: 'rgba(13,12,12,0.60)',
@@ -151,14 +151,6 @@ export const MATERIAL = {
       radius: 60,
       spread: -18,
       color: 'rgba(240,84,35,0.55)',
-    },
-  ],
-  glowHero: [
-    {
-      offsetY: 8,
-      radius: 22,
-      spread: -6,
-      color: 'rgba(187,85,107,0.55)',
     },
   ],
 } as const

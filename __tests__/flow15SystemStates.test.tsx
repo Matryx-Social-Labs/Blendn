@@ -181,7 +181,7 @@ describe('Not found (15.12)', () => {
     expect(layout).toMatch(/<Stack\.Screen name="\+not-found" options=\{\{ headerShown: false \}\} \/>/)
   })
 
-  it('draws the mark in a box that only centres it: the optical box does the rest, nothing here shifts it again', async () => {
+  it('draws the mark in a box that only holds it: the optical box does the rest, nothing here shifts it again', async () => {
     const { StyleSheet } = require('react-native') as typeof import('react-native')
     await render(<NotFoundScreen />)
     const lead = screen.getByTestId('not-found-lead', { includeHiddenElements: true })
@@ -189,8 +189,9 @@ describe('Not found (15.12)', () => {
     expect(style.width).toBeUndefined()
     expect(style.alignSelf).toBeUndefined()
     expect(style.marginLeft).toBeUndefined()
+    // A whole screen's state is left-aligned since D-070 (mock-ups 13, 17): the column does not centre it either.
     const column = StyleSheet.flatten(lead.parent?.props.style)
-    expect(column.alignItems).toBe('center')
+    expect(column.alignItems).toBeUndefined()
   })
 
   it('with no path asked for, shows no address line', async () => {

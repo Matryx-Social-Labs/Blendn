@@ -1,32 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, View } from 'react-native'
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import { Pressable, StyleSheet, View } from 'react-native'
+import Animated, { Easing, interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 
-import { COLOR, EASING, MATERIAL, SPRING } from '../../lib/design/tokens'
+import { COLOR, EASING, SPRING } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { motionTokens, useReducedMotion } from '../../lib/motion'
 import { OPACITY } from '../../lib/theme'
-import { focusRing, IC_HAIRLINE, minTarget, useIncreaseContrast, useSelection } from './shared'
+import { focusRing, IC_HAIRLINE, minTarget, useIncreaseContrast } from './shared'
 
 /*
- * The two switch shapes (the Toggle page; §13). iOS: the 51 × 31 UISwitch,
- * a 27 pt thumb 2 pt in, widening by 5 under the finger. Android: Material's
- * 52 × 32, the thumb 16 off (8 in), 24 on (4 in), 28 pressed (2 in), so its
- * centre sits 16 dp from either end in every state.
+ * One switch on both platforms (mock 07, D-070): a 52 × 32 track, a 24 pt thumb 4 pt in, growing to 28 (2 in) under the
+ * finger so its centre stays 16 from either end.
  */
-const IOS = { width: 51, height: 31, thumb: 27, pressedGrow: 5, inset: 2 } as const
-const ANDROID = { width: 52, height: 32, thumbOff: 16, thumbOn: 24, thumbPressed: 28, insetOff: 8, insetOn: 4, insetPressed: 2, outline: 2 } as const
+const TRACK = { width: 52, height: 32 } as const
+const THUMB = { rest: 24, pressed: 28, insetRest: 4, insetPressed: 2 } as const
 
-/** The thumb's box and its left edge at each end of the track. */
-function geometry(android: boolean, on: boolean, pressed: boolean) {
-  if (android) {
-    const size = pressed ? ANDROID.thumbPressed : on ? ANDROID.thumbOn : ANDROID.thumbOff
-    const x0 = pressed ? ANDROID.insetPressed : ANDROID.insetOff
-    const x1 = ANDROID.width - size - (pressed ? ANDROID.insetPressed : ANDROID.insetOn)
-    return { width: size, height: size, x0, x1, track: ANDROID }
-  }
-  const width = IOS.thumb + (pressed ? IOS.pressedGrow : 0)
-  return { width, height: IOS.thumb, x0: IOS.inset, x1: IOS.width - width - IOS.inset, track: IOS }
+/** The thumb's size and its left edge at each end of the track. */
+function geometry(pressed: boolean) {
+  const size = pressed ? THUMB.pressed : THUMB.rest
+  const inset = pressed ? THUMB.insetPressed : THUMB.insetRest
+  return { size, x0: inset, x1: TRACK.width - size - inset }
 }
 
 const NEVER = ReduceMotion.Never
@@ -47,33 +40,26 @@ export type ToggleProps = {
 }
 
 /**
- * The switch (DESIGN-BRIEF §12, guidelines/components/Toggle.html; ROUND3
- * F1): on is a track in the screen's hue edge (`HueProvider`; violet in
- * Settings) under a white thumb, off is the #959090 track under the same white
- * thumb (foundations C, part 2: the owner's call, on everywhere a switch lives). iOS draws the UISwitch's proportions; Android draws Material's,
- * with the outlined off track (the R3 ruling: Android reads as Material).
+ * The switch (mock 07, D-070: the mock-up wins): on is the light fill under an ink thumb, off is the #3D3838 track under a
+ * #B3AEAD thumb, the same on both platforms and in every hue.
  *
  * The thumb travels on `M.snap` and the colours cross-fade; Reduce Motion
  * jumps the thumb and keeps the cross-fade. `H.toggle` as it changes (§10.2,
  * a custom switch). Fixed-size: text never scales it. Increase Contrast
- * outlines the iOS off track at 50%, and the hued on track too: it passes
- * (3.3:1 against its card, 4.8:1 under the thumb in violet), but only just, and
- * the hairline is the same path every control takes (`IC_HAIRLINE`).
+ * outlines the off track at 50% (`IC_HAIRLINE`); the light on track needs no edge.
  *
  * It lives in a `SettingsRow`, which is the one element a screen reader
  * hears; on its own it is a switch named by `accessibilityLabel`.
  *
- * ponytail: Android's thumb changes size by re-render, not by spring.
+ * ponytail: the pressed thumb changes size by re-render, not by spring.
  */
 export function Toggle({ value, onValueChange, accessibilityLabel, disabled = false, pressed: held = false, previewState, testID }: ToggleProps) {
-  const android = Platform.OS === 'android'
   const reduceMotion = useReducedMotion()
   const contrast = useIncreaseContrast()
-  const sel = useSelection()
   const [down, setDown] = useState(false)
   const [focused, setFocused] = useState(false)
   const pressed = held || down || previewState === 'pressed'
-  const g = geometry(android, value, pressed)
+  const g = geometry(pressed)
 
   const pos = useSharedValue(value ? 1 : 0)
   const tone = useSharedValue(value ? 1 : 0)
@@ -89,13 +75,11 @@ export function Toggle({ value, onValueChange, accessibilityLabel, disabled = fa
 
   const { x0, x1 } = g
   const thumbStyle = useAnimatedStyle(() => ({ left: x0 + (x1 - x0) * pos.get() }))
+  const thumbTone = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(tone.get(), [0, 1], [COLOR.textSecondary, COLOR.ink]) }))
   const toneStyle = useAnimatedStyle(() => ({ opacity: tone.get() }))
 
-  const { width, height } = g.track
+  const { width, height } = TRACK
   const round = height / 2
-  const off = android
-    ? { backgroundColor: 'transparent', borderWidth: ANDROID.outline, borderColor: COLOR.switchOffTrack }
-    : { backgroundColor: COLOR.switchOffTrack, ...(contrast ? { borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast } : null) }
   const slop = Math.ceil((minTarget() - height) / 2)
 
   return (
@@ -120,17 +104,21 @@ export function Toggle({ value, onValueChange, accessibilityLabel, disabled = fa
         accessibilityState={{ checked: value, disabled }}
         style={[{ width, height }, disabled && { opacity: OPACITY.disabled }]}
       >
-        <View testID={testID && `${testID}-track`} style={[{ width, height, borderRadius: round }, off]} />
+        <View
+          testID={testID && `${testID}-track`}
+          style={[{ width, height, borderRadius: round, backgroundColor: COLOR.switchOffTrack }, contrast && IC_HAIRLINE]}
+        />
         <Animated.View
           testID={testID && `${testID}-on`}
-          style={[StyleSheet.absoluteFill, { borderRadius: round, backgroundColor: sel.edge }, contrast && IC_HAIRLINE, toneStyle]}
+          style={[StyleSheet.absoluteFill, { borderRadius: round, backgroundColor: COLOR.lightFill }, toneStyle]}
         />
         <Animated.View
           testID={testID && `${testID}-thumb`}
           style={[
             styles.thumb,
-            { width: g.width, height: g.height, top: (height - g.height) / 2, borderRadius: g.height / 2 },
+            { width: g.size, height: g.size, top: (height - g.size) / 2, borderRadius: g.size / 2 },
             thumbStyle,
+            thumbTone,
           ]}
         />
       </Pressable>
@@ -144,5 +132,5 @@ export function Toggle({ value, onValueChange, accessibilityLabel, disabled = fa
 }
 
 const styles = StyleSheet.create({
-  thumb: { position: 'absolute', backgroundColor: COLOR.textPrimary },
+  thumb: { position: 'absolute' },
 })

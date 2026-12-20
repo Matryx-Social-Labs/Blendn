@@ -152,15 +152,16 @@ describe('Waves (00p-2, SCRUM-1533)', () => {
 
   // SCRUM-1568 (board waves-row-00p-2 A): one tile and one text column for every row. Negative control: on dev the channel
   // rows, Sounds and Your city drew a bare glyph, 12 pt left of the Waves switch's text.
-  it('on Android every row draws the tile: the channel rows beside Waves, and the Sounds card', async () => {
+  it('on Android no row draws a tile (D-070, mock-up 07: bare glyphs): the channel rows beside Waves, and the Sounds card', async () => {
     const original = Platform.OS
     Platform.OS = 'android'
     try {
       kinds = { success: true, data: four }
       await render(<Screen />)
       await screen.findByRole('switch', { name: WAVES })
-      for (const id of ['pref-matches', 'pref-crew', 'pref-night']) expect(screen.getByTestId(`${id}-tile`, { includeHiddenElements: true })).toBeTruthy()
-      expect(screen.getByTestId('notification-settings-sounds-tile', { includeHiddenElements: true })).toBeTruthy()
+      for (const id of ['pref-matches', 'pref-crew', 'pref-night']) expect(screen.queryByTestId(`${id}-tile`, { includeHiddenElements: true })).toBeNull()
+      expect(screen.queryByTestId('notification-settings-sounds-tile', { includeHiddenElements: true })).toBeNull()
+      expect(screen.getByRole('switch', { name: WAVES })).toBeTruthy()
     } finally {
       Platform.OS = original
     }

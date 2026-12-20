@@ -245,11 +245,13 @@ describe('<Sheet>', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('iOS: sheet glass under a 60% backdrop, a 36×5 handle', async () => {
+  // D-070, mock-ups 34–37: the scrim at 64% and the 36×4 grabber at 16% white, the same on both platforms.
+  it('iOS: sheet glass under the 64% backdrop, the 36×4 grabber at 16%', async () => {
     await render(signOut())
     expect(screen.getByTestId('glass')).toBeTruthy()
     expect(flat('s-scrim').backgroundColor).toBe(COLOR.backdrop)
-    expect(flat('s-handle')).toMatchObject({ width: 36, height: 5 })
+    expect(COLOR.backdrop).toBe('rgba(0,0,0,0.64)')
+    expect(flat('s-handle')).toMatchObject({ width: 36, height: 4, borderRadius: 2, backgroundColor: COLOR.hairlineStrong })
   })
 
   /* Me + settings A drive 2026-11-18: on Android the secondary's fill was the solid sheet's own `surface` (Sign out, Done). */
@@ -264,12 +266,13 @@ describe('<Sheet>', () => {
     expect(flat('out-rim').borderColor).toBe(COLOR.inputBorder)
   })
 
-  it('Android: solid under a 50% scrim, a 32×4 handle', async () => {
+  it('Android: the solid sheet in the mock-ups’ #171515 under the same scrim and grabber', async () => {
     on('android')
     await render(signOut())
     expect(screen.queryByTestId('glass')).toBeNull()
-    expect(flat('s-scrim').backgroundColor).toBe('rgba(13,12,12,0.5)')
-    expect(flat('s-handle')).toMatchObject({ width: 32, height: 4 })
+    expect(flat('s')).toMatchObject({ backgroundColor: COLOR.surfaceSheet, borderTopColor: MATERIAL.solidTopHairline })
+    expect(flat('s-scrim').backgroundColor).toBe(COLOR.backdrop)
+    expect(flat('s-handle')).toMatchObject({ width: 36, height: 4, backgroundColor: COLOR.hairlineStrong })
   })
 
   it('opens at its detent: short 34%, medium 56%, tall 92% of the screen', async () => {

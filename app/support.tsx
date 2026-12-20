@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, gap: SPACE.lg, paddingHorizontal: SPACE.gutter },
   ink: { color: COLOR.textPrimary },
   topic: { gap: SPACE.md },
-  // The sentence-case group label (SettingsGroup `sentence`), over a card that is not a settings group.
+  // A group label over a card that is not a settings group.
   label: { color: COLOR.textSecondary, paddingLeft: SPACE.lg, marginBottom: -SPACE.sm },
   details: { borderRadius: RADIUS.sheet, backgroundColor: COLOR.surface, overflow: 'hidden' },
   detail: { flexDirection: 'row', alignItems: 'center', gap: SPACE.lg, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, minHeight: SIZE.targetIos },

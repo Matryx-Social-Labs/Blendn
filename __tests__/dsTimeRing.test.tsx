@@ -29,7 +29,8 @@ it('sets each glyph on the ring at the 12 pt floor, 0.8 tracking, textSecondary,
   expect(glyphs()).toHaveLength('In the room · 1h 12m'.length)
   const g = glyphs()[0]
   expect(StyleSheet.flatten(g.props.style)).toMatchObject({
-    fontFamily: FONT_FAMILY.brand[500],
+    // caption is 400 since D-070 (the mock-ups set caption 12/16 at 400).
+    fontFamily: FONT_FAMILY.brand[400],
     fontSize: TYPE.caption.fontSize,
     letterSpacing: 0.8,
     color: COLOR.textSecondary,

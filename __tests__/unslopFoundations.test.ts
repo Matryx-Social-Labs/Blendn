@@ -100,13 +100,14 @@ const CHECKS: readonly { name: string; check: (t: Tokens) => unknown[]; breakIt:
     breakIt: (j) => (j.color['gradient-fill'] = 'linear-gradient(135deg,#D83F0F 0%,#BB556B 50%,#925DA9 100%)'),
   },
   {
-    name: 'retired: the floating tab bar’s capsule, inset, compact size and Android gap, the `group` role',
+    name: 'retired: the floating tab bar’s capsule, inset, compact size and Android gap, the `group` role, the hero glow',
     check: (t) => [
       ...['tabBar'].filter((k) => k in t.RADIUS).map((k) => `RADIUS.${k}`),
       ...['tabBarInset', 'tabBarBottomGapAndroid'].filter((k) => k in t.SPACE).map((k) => `SPACE.${k}`),
       ...['tabBarCompact'].filter((k) => k in t.SIZE).map((k) => `SIZE.${k}`),
       ...['tabCapsule'].filter((k) => k in t.COLOR).map((k) => `COLOR.${k}`),
       ...['group'].filter((k) => k in t.TYPE).map((k) => `TYPE.${k}`),
+      ...['glowHero'].filter((k) => k in t.MATERIAL).map((k) => `MATERIAL.${k}`),
     ],
     breakIt: (j) => (j.size['tab-bar-compact'] = 52),
   },

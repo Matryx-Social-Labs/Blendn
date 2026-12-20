@@ -22,6 +22,11 @@ export type TopBarProps = {
   subLines?: 1 | 2
   /** The screen decides from its scroll offset. */
   state?: TopBarState
+  /**
+   * Header mode B (D-070, mock-ups 06–10): a bare chevron, and the title large (28/36) under the row, left-aligned. Without
+   * it, mode A (mock-ups 11–21): the hairline circle and the title in `heading` beside it.
+   */
+  large?: boolean
   onBack: () => void
   /** The leading circle is a ✕ named Close, for a screen presented as a modal (Flow 3 `prefs`, Flow 12 `page`), not a back arrow. */
   close?: boolean
@@ -39,9 +44,9 @@ export type TopBarProps = {
 }
 
 /**
- * The pushed screen's header (guidelines/components/TopBar.html): at rest no
- * bar, a glass back circle (44 iOS · 48 Android, chevron · arrow) and the
- * title in `heading` beside it, straight on the body. Scrolled, the bar glass
+ * The pushed screen's header (guidelines/components/TopBar.html, D-070 patterns A and B): at rest no
+ * bar, 24 in, the hairline back circle (44 iOS · 48 Android, chevron · arrow) and the
+ * title in `heading` beside it, straight on the body (A); or the bare chevron and the large title under it (B). Scrolled, the bar glass
  * sits behind; further, the title condenses to 17 pt centred. Tab roots use
  * their display title, never this.
  *
@@ -55,7 +60,7 @@ export type TopBarProps = {
  *
  * Save is the 48 pt `md` button: Button has no 44.
  */
-export function TopBar({ title, sub, subLines = 2, state = 'rest', onBack, close = false, actions = [], progress, save, testID }: TopBarProps) {
+export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeTitle = false, onBack, close = false, actions = [], progress, save, testID }: TopBarProps) {
   const android = Platform.OS === 'android'
   const insets = useSafeAreaInsets()
   const bold = useBoldText()
@@ -66,13 +71,29 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', onBack, close
   const top = barTop(insets.top)
   // The condensed title is centred, so it keeps clear of the wider side on both: the back circle, or the actions and Save.
   const [rightWidth, setRightWidth] = useState(0)
-  const inset = SPACE.lg + Math.max(circle, rightWidth) + SPACE.md
+  const inset = SPACE.xl + Math.max(circle, rightWidth) + SPACE.md
   // At the large sizes the title and its sub outgrow the circle: the circle sits level with the title line, not
   // mid-block (SCRUM-1059 A). The title is capped, so its line is the heading's at most 1.3×.
   const { fontScale } = useWindowDimensions()
   const large = useLargeText()
   const titleLine = TYPE.heading.lineHeight * Math.min(fontScale, CONTROL_FONT_CAP)
-  const levelWithTitle = large ? { paddingTop: Math.max(0, (circle - titleLine) / 2) } : null
+  const levelWithTitle = large && !largeTitle ? { paddingTop: Math.max(0, (circle - titleLine) / 2) } : null
+  const titles =
+    condensed || !title ? null : (
+      <>
+        <Text
+          accessibilityRole="header"
+          style={[font(largeTitle ? 'title' : 'heading', bold), styles.ink]}
+          maxFontSizeMultiplier={CONTROL_FONT_CAP}
+          numberOfLines={largeTitle ? 2 : 1}
+        >
+          {title}
+        </Text>
+        {sub ? <SubLine text={sub} bold={bold} lines={subLines} /> : null}
+      </>
+    )
+  const backIcon = close ? 'x' : android ? 'arrow-left' : 'chevron-left'
+  const backLabel = close ? 'Close' : 'Back'
 
   return (
     <View testID={testID} style={[styles.header, { paddingTop: top }, !condensed && styles.roomBelow]}>
@@ -82,22 +103,16 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', onBack, close
           {contrast ? <View testID={testID && `${testID}-bar-contrast`} style={styles.contrast} /> : null}
         </View>
       ) : null}
-      <View testID={testID && `${testID}-row`} style={[styles.row, { minHeight: circle }, large && styles.rowTop]}>
-        <IconButton icon={close ? 'x' : android ? 'arrow-left' : 'chevron-left'} accessibilityLabel={close ? 'Close' : 'Back'} onPress={onBack} testID={testID && `${testID}-back`} />
+      <View testID={testID && `${testID}-row`} style={[styles.row, { minHeight: largeTitle ? SIZE.circleButtonSm : circle }, large && styles.rowTop]}>
+        {largeTitle ? (
+          <View testID={testID && `${testID}-back-box`} style={styles.bareBack}>
+            <IconButton tier="bare" size="sm" icon={backIcon} accessibilityLabel={backLabel} onPress={onBack} testID={testID && `${testID}-back`} />
+          </View>
+        ) : (
+          <IconButton icon={backIcon} accessibilityLabel={backLabel} onPress={onBack} testID={testID && `${testID}-back`} />
+        )}
         <View testID={testID && `${testID}-titles`} style={[styles.titles, levelWithTitle]}>
-          {condensed || !title ? null : (
-            <>
-              <Text
-                accessibilityRole="header"
-                style={[font('heading', bold), styles.ink]}
-                maxFontSizeMultiplier={CONTROL_FONT_CAP}
-                numberOfLines={1}
-              >
-                {title}
-              </Text>
-              {sub ? <SubLine text={sub} bold={bold} lines={subLines} /> : null}
-            </>
-          )}
+          {largeTitle ? null : titles}
         </View>
         <View testID={testID && `${testID}-right`} onLayout={(e) => setRightWidth(e.nativeEvent.layout.width)} style={styles.right}>
           {actions.map((a) => (
@@ -106,6 +121,11 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', onBack, close
           {save ? <Button label="Save" size={android ? "md" : "raised"} onPress={save.onPress} loading={save.saving} disabled={save.disabled} /> : null}
         </View>
       </View>
+      {largeTitle && titles ? (
+        <View testID={testID && `${testID}-large`} style={styles.large}>
+          {titles}
+        </View>
+      ) : null}
       {progress ? (
         <View pointerEvents="none" style={[styles.condensed, styles.pagerRow, { top, height: circle, left: inset, right: inset }]}>
           <Text
@@ -148,11 +168,14 @@ function SubLine({ text, bold, lines }: { text: string; bold: boolean; lines: 1 
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: SPACE.lg },
+  header: { paddingHorizontal: SPACE.xl },
   roomBelow: { paddingBottom: BAR_BOTTOM },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   rowTop: { alignItems: 'flex-start' },
   titles: { flex: 1, minWidth: 0 },
+  // The 40 pt box is 8 wider than its 24 glyph each side: pulled back 8, the chevron sits on the title's edge (mock-ups 06–10).
+  bareBack: { marginLeft: -SPACE.sm },
+  large: { marginTop: SPACE.sm },
   ink: { color: COLOR.textPrimary },
   sub: { color: COLOR.textSecondary },
   tabular: { fontVariant: ['tabular-nums'] },

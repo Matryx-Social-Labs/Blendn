@@ -6,12 +6,12 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo, Dimensions, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
 
 import { RowsCard } from '../components/crews/RowsCard'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
 import { HueProvider, PRESSED_WASH, SELECTION } from '../components/ds/shared'
-import { COLOR, FONT_FAMILY, ICON, MATERIAL, RADIUS, SPACE, TYPE } from '../lib/design/tokens'
+import { COLOR, FONT_FAMILY, ICON, MATERIAL, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 
@@ -58,99 +58,29 @@ describe('<SettingsRow>', () => {
     expect(toggle).toHaveBeenCalledWith(true)
   })
 
-  it('draws the P1 Toggle: on is the hue’s edge track under the white thumb', async () => {
+  it('draws the P1 Toggle: on is the light track (mock 07), not the hue’s edge', async () => {
     await render(<HueProvider value="violet">{push()}</HueProvider>)
-    expect(flat('r-toggle-on').backgroundColor).toBe(COLOR.brandViolet)
-    expect(flat('r-toggle-thumb').backgroundColor).toBe(COLOR.textPrimary)
+    expect(flat('r-toggle-on').backgroundColor).toBe(COLOR.lightFill)
+    expect(flat('r-toggle-on').backgroundColor).not.toBe(COLOR.brandViolet)
   })
 
-  describe('the glyph tile of a switch row', () => {
-    const tile = (value: boolean) => (
-      <HueProvider value="violet">
-        <SettingsRow icon="bell" title="Push notifications" trail="switch" value={value} onValueChange={jest.fn()} testID="r" />
-      </HueProvider>
-    )
-
-    it('is 32 pt, thumb-cornered, on surfaceRaised', async () => {
-      await render(tile(false))
-      expect(flat('r-tile')).toMatchObject({ width: 32, height: 32, borderRadius: RADIUS.thumb, backgroundColor: COLOR.surfaceRaised, overflow: 'hidden' })
-    })
-
-    it('lights in the hue only when the switch is on: the light is poured in and the glyph takes the hue’s tone', async () => {
-      await render(tile(false))
-      expect(flat('r-tile-light')).toMatchObject({ backgroundColor: SELECTION.violet.fill, opacity: 0 })
-      expect(JSON.stringify(screen.toJSON())).not.toContain(SELECTION.violet.glyph)
-      await render(tile(true))
-      expect(flat('r-tile-light')).toMatchObject({ backgroundColor: SELECTION.violet.fill, opacity: 1 })
-      expect(JSON.stringify(screen.toJSON())).toContain(SELECTION.violet.glyph)
-    })
-
-    it('a chevron or external row has no tile: a plain glyph', async () => {
-      await render(<SettingsRow icon="shield" title="Blocked users" trail="chevron" onPress={jest.fn()} testID="r" />)
+  // D-070, mock-up 07: the tiles are gone; every glyph is bare, 20 pt, textSecondary, as is the chevron.
+  describe('the bare glyph (mock-up 07: no tile, no hue)', () => {
+    it.each(['switch', 'chevron'] as const)('a %s row draws its glyph bare, in textSecondary, never in a tile', async (trail) => {
+      await render(<SettingsRow icon="bell" title="Push" trail={trail} value onValueChange={jest.fn()} onPress={jest.fn()} testID="r" />)
       expect(screen.queryByTestId('r-tile', { includeHiddenElements: true })).toBeNull()
+      expect(JSON.stringify(screen.toJSON())).not.toContain(SELECTION.rose.fill)
+      expect(screen.root!.queryAll((n) => n.props.stroke === COLOR.textSecondary && n.props.width === ICON.control).length).toBeGreaterThan(0)
     })
 
-    it('in a card that holds a switch row, a chevron or external row draws the same tile, never lit (SCRUM-1568)', async () => {
-      await render(
-        <HueProvider value="violet">
-          <SettingsGroup>
-            <SettingsRow icon="hand" title="Waves" trail="switch" value onValueChange={jest.fn()} />
-            <SettingsRow icon="users" title="Your crew" trail="external" onPress={jest.fn()} testID="r" />
-          </SettingsGroup>
-        </HueProvider>
-      )
-      expect(flat('r-tile')).toMatchObject({ width: 32, height: 32, borderRadius: RADIUS.thumb, backgroundColor: COLOR.surfaceRaised })
-      expect(flat('r-tile-light').opacity).toBe(0)
+    it('the chevron is 20 pt in textSecondary', async () => {
+      await render(<SettingsRow title="Blocked" trail="chevron" onPress={jest.fn()} testID="r" />)
+      expect(screen.root!.queryAll((n) => n.props.stroke === COLOR.textSecondary && n.props.width === ICON.control).length).toBe(1)
     })
 
-    it('a card with no switch row keeps the plain glyph; a card can opt in (`tiled`) where its board draws the tile', async () => {
-      await render(
-        <SettingsGroup>
-          <SettingsRow icon="info" title="About" trail="chevron" onPress={jest.fn()} testID="r" />
-        </SettingsGroup>
-      )
-      expect(screen.queryByTestId('r-tile', { includeHiddenElements: true })).toBeNull()
-      await render(
-        <SettingsGroup tiled>
-          <SettingsRow icon="smartphone" title="Sounds, pop-ups and lock screen" trail="external" onPress={jest.fn()} testID="r" />
-        </SettingsGroup>
-      )
-      expect(screen.getByTestId('r-tile', { includeHiddenElements: true })).toBeTruthy()
-    })
-
-    it('a row with its own leading mark keeps it, with no tile', async () => {
-      await render(<SettingsRow leading={<Text>L</Text>} icon="bell" title="Crew" trail="switch" value onValueChange={jest.fn()} testID="r" />)
-      expect(screen.queryByTestId('r-tile', { includeHiddenElements: true })).toBeNull()
-    })
-
-    it('the group’s hairline starts at the text edge of the row below it: past the 32 pt tile, or the 20 pt glyph', async () => {
-      // Side by side: below the accessibility sizes (jest's window is at 2, where a switch row stacks; axTextSize covers that).
-      const window = Dimensions.get('window')
-      const screenSize = Dimensions.get('screen')
-      Dimensions.set({ window: { ...window, fontScale: 1 }, screen: { ...screenSize, fontScale: 1 } })
-      try {
-        // A card with a switch: every row is tiled, so one text column (SCRUM-1568; it zig-zagged by 12 pt before).
-        await render(
-          <SettingsGroup testID="g">
-            <SettingsRow icon="bell" title="A" trail="switch" value={false} onValueChange={jest.fn()} />
-            <SettingsRow icon="bell" title="B" trail="switch" value={false} onValueChange={jest.fn()} />
-            <SettingsRow icon="shield" title="C" trail="chevron" onPress={jest.fn()} />
-          </SettingsGroup>
-        )
-        const lines = screen.getAllByTestId('g-hairline', { includeHiddenElements: true })
-        expect(StyleSheet.flatten(lines[0].props.style).marginLeft).toBe(SPACE.lg + 32 + SPACE.lg)
-        expect(StyleSheet.flatten(lines[1].props.style).marginLeft).toBe(SPACE.lg + 32 + SPACE.lg)
-        // A card of arrows only keeps the bare glyph's edge.
-        await render(
-          <SettingsGroup testID="g">
-            <SettingsRow icon="info" title="A" trail="chevron" onPress={jest.fn()} />
-            <SettingsRow icon="shield" title="C" trail="chevron" onPress={jest.fn()} />
-          </SettingsGroup>
-        )
-        expect(StyleSheet.flatten(screen.getByTestId('g-hairline', { includeHiddenElements: true }).props.style).marginLeft).toBe(SPACE.lg + ICON.control + SPACE.lg)
-      } finally {
-        Dimensions.set({ window, screen: screenSize })
-      }
+    it('a row with its own leading mark keeps it', async () => {
+      await render(push({ leading: <Text testID="mark">M</Text> }))
+      expect(screen.getByTestId('mark')).toBeTruthy()
     })
 
     it('at the accessibility sizes every row of a card with a switch stacks the same way; a card of arrows does not (SCRUM-1568)', async () => {
@@ -163,8 +93,6 @@ describe('<SettingsRow>', () => {
       )
       expect(flat('s').flexDirection).toBe('column')
       expect(flat('r').flexDirection).toBe('column')
-      // Stacked, the next row's hairline starts at the card's text edge, as a stacked switch row's does.
-      expect(StyleSheet.flatten(screen.getByTestId('g-hairline', { includeHiddenElements: true }).props.style).marginLeft).toBe(SPACE.lg)
       await render(
         <SettingsGroup>
           <SettingsRow icon="info" title="About" trail="chevron" onPress={jest.fn()} testID="r" />
@@ -173,25 +101,23 @@ describe('<SettingsRow>', () => {
       expect(flat('r').flexDirection).toBe('row')
     })
 
-    it('a crew’s card (RowsCard) with a switch tiles its arrow rows too', async () => {
+    it('a crew’s card (RowsCard) with a switch stacks its arrow rows too', async () => {
       await render(
         <RowsCard>
           <SettingsRow icon="bell-off" title="Mute the crew chat" trail="switch" value={false} onValueChange={jest.fn()} />
           <SettingsRow icon="pencil" title="Edit crew" trail="chevron" onPress={jest.fn()} testID="r" />
         </RowsCard>
       )
-      expect(screen.getByTestId('r-tile', { includeHiddenElements: true })).toBeTruthy()
-      // jest's fontScale 2: it stacks with the switch rows.
       expect(flat('r').flexDirection).toBe('column')
     })
   })
 
-  it('the row’s press reaches the toggle: its thumb widens under the finger', async () => {
+  it('the row’s press reaches the toggle: its thumb grows under the finger', async () => {
     await render(push())
     await fireEvent(screen.getByTestId('r'), 'pressIn')
-    expect(flat('r-toggle-thumb').width).toBe(32)
+    expect(flat('r-toggle-thumb').width).toBe(28)
     await fireEvent(screen.getByTestId('r'), 'pressOut')
-    expect(flat('r-toggle-thumb').width).toBe(27)
+    expect(flat('r-toggle-thumb').width).toBe(24)
   })
 
   it('busy dims the toggle, not the row', async () => {
@@ -258,34 +184,54 @@ describe('<SettingsRow>', () => {
   })
 })
 
-describe('<SettingsGroup>', () => {
+describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label, a 0.08 divider under each)', () => {
+  // Increase Contrast off: an earlier test may have turned it on, and its answer is cached until the query settles.
+  beforeEach(() => jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false))
   const group = () => (
     <SettingsGroup title="Privacy" testID="g">
-      <SettingsRow icon="eye" title="Show online status" trail="switch" value onValueChange={jest.fn()} />
-      <SettingsRow icon="shield" title="Blocked users" trail="chevron" onPress={jest.fn()} />
+      <SettingsRow icon="shield" title="Blocked users" trail="chevron" onPress={jest.fn()} testID="r" />
       <SettingsRow icon="download" title="Get a copy of your data" trail="chevron" onPress={jest.fn()} />
     </SettingsGroup>
   )
 
-  it('heads its card with the label, and starts hairlines at the text edge', async () => {
+  it('heads the rows with the section label: 14/20/500 in textTertiary, 24 above and 8 below', async () => {
     await render(group())
-    expect(screen.getByRole('header', { name: 'Privacy' })).toBeTruthy()
-    const lines = screen.getAllByTestId('g-hairline', { includeHiddenElements: true })
-    expect(lines).toHaveLength(2)
-    // jest's window is at fontScale 2: a card with a switch stacks every row (SCRUM-1568), so each text starts at the card's edge.
-    expect(StyleSheet.flatten(lines[0].props.style)).toMatchObject({
-      marginLeft: SPACE.lg,
-      backgroundColor: COLOR.hairline,
-    })
+    await act(async () => {})
+    const label = StyleSheet.flatten(screen.getByRole('header', { name: 'Privacy' }).props.style)
+    expect(label).toMatchObject({ fontSize: 14, lineHeight: 20, fontFamily: FONT_FAMILY.brand[500], color: COLOR.textTertiary, paddingTop: 24, paddingBottom: 8 })
+    expect(label.textTransform).toBeUndefined()
   })
 
-  it('Increase Contrast: hairlines at 50% and 1 pt, the card outlined', async () => {
+  it('no card: the rows sit on the page, 64 tall, 8 above and below, no side padding, 12 between glyph and text', async () => {
+    await render(group())
+    await act(async () => {})
+    const card = flat('g-card') ?? {}
+    expect(card.backgroundColor).toBeUndefined()
+    expect(card.borderRadius).toBeUndefined()
+    expect(flat('r')).toMatchObject({ minHeight: 64, paddingVertical: 8, paddingHorizontal: 0, gap: 12 })
+  })
+
+  it('a full-width 1 pt divider at 8% under every row, the last too', async () => {
+    await render(group())
+    await act(async () => {})
+    const lines = screen.getAllByTestId('g-divider', { includeHiddenElements: true })
+    expect(lines).toHaveLength(2)
+    const line = StyleSheet.flatten(lines[0].props.style)
+    expect(line).toMatchObject({ height: 1, backgroundColor: COLOR.divider })
+    expect(line.marginLeft).toBeUndefined()
+  })
+
+  it('a row on its own (in a card or a sheet) keeps its 16 pt padding and 56 pt height (control)', async () => {
+    await render(<SettingsRow icon="shield" title="Blocked users" trail="chevron" onPress={jest.fn()} testID="r" />)
+    expect(flat('r')).toMatchObject({ minHeight: 56, padding: 16 })
+  })
+
+  it('Increase Contrast: the dividers at 50%', async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
     await render(group())
     await act(async () => {})
-    const line = StyleSheet.flatten(screen.getAllByTestId('g-hairline', { includeHiddenElements: true })[0].props.style)
+    const line = StyleSheet.flatten(screen.getAllByTestId('g-divider', { includeHiddenElements: true })[0].props.style)
     expect(line).toMatchObject({ height: 1, backgroundColor: MATERIAL.hairlineIncreaseContrast })
-    expect(flat('g-card').borderColor).toBe(MATERIAL.hairlineIncreaseContrast)
   })
 })
 
@@ -303,15 +249,16 @@ describe('a leading mark and an accessory (Flow 6: Crews, Friend requests)', () 
   })
 })
 
-describe('the group label is words, so it is set in the brand face, not Geist Mono (DS-09, D-L26: "DANGER  ZONE")', () => {
-  it('Satoshi in the label role (uppercase, tracked), not mono', async () => {
+describe('the Danger zone keeps its outline, the label in the section label face (sentence case, not mono)', () => {
+  it('the brand face at 14/500, as written, and the destructive outline', async () => {
     await render(
-      <SettingsGroup title="Danger zone" danger>
+      <SettingsGroup title="Danger zone" danger testID="g">
         <SettingsRow icon="trash" title="Delete account" trail="chevron" onPress={jest.fn()} />
       </SettingsGroup>
     )
     const label = StyleSheet.flatten(screen.getByRole('header', { name: 'Danger zone' }).props.style)
-    expect(label.fontFamily).toBe(FONT_FAMILY.brand[500])
-    expect(label).toMatchObject({ textTransform: 'uppercase', fontSize: TYPE.label.fontSize })
+    expect(label).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.sectionLabel.fontSize })
+    expect(label.textTransform).toBeUndefined()
+    expect(flat('g-card').borderWidth).toBe(1)
   })
 })

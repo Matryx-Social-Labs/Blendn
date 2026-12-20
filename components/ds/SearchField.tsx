@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, TextInput, type TextInputProps } from 'react-native'
 
 import { Icon } from '../ui/Icon'
-import { COLOR, ICON, MATERIAL, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
+import { COLOR, ICON, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { SEARCH_MAX } from '../../lib/searchTerm'
 import { OPACITY } from '../../lib/theme'
 import { Spinner } from './Loader'
@@ -18,7 +18,7 @@ export type SearchFieldProps = Omit<TextInputProps, 'style' | 'editable' | 'plac
   busy?: boolean
   /** "12 events": announced once when results settle (`busy` off), never while typing. */
   resultsLabel?: string
-  /** Inside a sheet: on Android's solid sheet it takes surfaceSunken; iOS keeps the 8% on its glass. */
+  /** Inside a sheet: Android's solid sheet is the surface itself, so the field sinks to surfaceSunken there. */
   inSheet?: boolean
   disabled?: boolean
   /** The design gallery only: draws focus with no keyboard. */
@@ -29,14 +29,12 @@ export type SearchFieldProps = Omit<TextInputProps, 'style' | 'editable' | 'plac
 }
 
 /**
- * The search field (guidelines/components/SearchField.html; ROUND3 "off
- * glass"): 48 pt, a capsule of 8% white with a 38% hairline, never a text
- * field's solid surface and never glass. Focus, typing and a value take the
- * 2 pt white ring; while results load the glass glyph becomes the spinner; ×
- * clears and keeps focus.
+ * The search field (D-070, mock 28 `.bl-pl-search`): 48 pt, radius 16, the solid surface with no edge at rest, the glass
+ * glyph and placeholder tertiary. Focus, typing and a value take the 2 pt white ring; while results load the glass glyph
+ * becomes the spinner; × clears and keeps focus.
  *
  * Silent: clearing and results arriving play nothing. The value caps at 1.3×
- * inside 48 pt. Increase Contrast: the hairline at 50% and the placeholder at
+ * inside 48 pt. Increase Contrast: a 50% hairline at rest and the placeholder at
  * textSecondary.
  */
 export function SearchField({
@@ -67,7 +65,7 @@ export function SearchField({
   }, [busy, resultsLabel])
 
   const clearSlop = (minTarget() - ICON.control) / 2
-  const fill = inSheet && Platform.OS === 'android' ? COLOR.surfaceSunken : MATERIAL.fillOnGlass
+  const fill = inSheet && Platform.OS === 'android' ? COLOR.surfaceSunken : COLOR.surface
 
   return (
     // The whole capsule is the target: a tap beside the text focuses it.
@@ -81,7 +79,7 @@ export function SearchField({
       {busy ? (
         <Spinner testID={testID && `${testID}-spinner`} size={20} />
       ) : (
-        <Icon name="search" size={ICON.control} color={active ? COLOR.textPrimary : COLOR.textSecondary} />
+        <Icon name="search" size={ICON.control} color={active ? COLOR.textPrimary : COLOR.textTertiary} />
       )}
       <TextInput
         // A search is at most 100 characters (the server's bound, admin #751); a caller may ask for less.
@@ -102,7 +100,7 @@ export function SearchField({
         placeholder={placeholder}
         editable={!disabled}
         returnKeyType={rest.returnKeyType ?? 'search'}
-        placeholderTextColor={contrast ? COLOR.textSecondary : COLOR.textPlaceholder}
+        placeholderTextColor={contrast ? COLOR.textSecondary : COLOR.textTertiary}
         selectionColor={COLOR.textPrimary}
         cursorColor={COLOR.textPrimary}
         maxFontSizeMultiplier={CONTROL_FONT_CAP}
@@ -125,7 +123,8 @@ export function SearchField({
           <Icon name="x" size={ICON.control} color={COLOR.textSecondary} />
         </Pressable>
       ) : null}
-      <FieldBorder testID={testID && `${testID}-border`} focused={active} error={false} contrast={contrast} radius={RADIUS.capsule} />
+      {/* No edge at rest (mock 28); the ring while active, and the 50% hairline under Increase Contrast. */}
+      {active || contrast ? <FieldBorder testID={testID && `${testID}-border`} focused={active} error={false} contrast={contrast} radius={RADIUS.button} /> : null}
     </Pressable>
   )
 }
@@ -133,10 +132,10 @@ export function SearchField({
 const styles = StyleSheet.create({
   field: {
     height: SIZE.control,
-    borderRadius: RADIUS.capsule,
+    borderRadius: RADIUS.button,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACE.sm,
+    gap: SPACE.md,
     paddingHorizontal: SPACE.lg,
   },
   input: { flex: 1, alignSelf: 'stretch', textAlignVertical: 'center', color: COLOR.textPrimary, padding: 0 },

@@ -3,12 +3,12 @@ import { StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
 
 import { type IconName } from '../ui/Icon'
-import { COLOR, DURATION, REDUCE_MOTION, SIZE, SPACE, SPRING, STAGGER } from '../../lib/design/tokens'
+import { COLOR, DURATION, REDUCE_MOTION, SPACE, SPRING, STAGGER } from '../../lib/design/tokens'
 import { useReducedMotion } from '../../lib/motion'
 import { Chip, type ChipSize } from './Chip'
 import { monoCaption } from './MonoFamily'
 import { RollingNumber } from './RollingNumber'
-import { CONTROL_FONT_CAP, minTarget, useBoldText } from './shared'
+import { CONTROL_FONT_CAP, useBoldText } from './shared'
 import { FieldHeader, FieldNotes } from './TextField'
 
 export type ChipItem = {
@@ -181,7 +181,7 @@ export function ChipSet({
           }
         />
       ) : null}
-      <Animated.View layout={glide} testID={testID && `${testID}-wrap`} style={[styles.wrap, { rowGap: minTarget() - SIZE.tag }]}>
+      <Animated.View layout={glide} testID={testID && `${testID}-wrap`} style={styles.wrap}>
         {visible.map((item) =>
           revealed.includes(item) ? (
             reveal(item)
@@ -212,6 +212,7 @@ export function ChipSet({
 const styles = StyleSheet.create({
   set: { gap: SPACE.sm },
   counter: { flexDirection: 'row', alignItems: 'center' },
+  // Mocks 24 / 37: 8 between chips and between rows.
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
   item: { maxWidth: '100%' },
 })

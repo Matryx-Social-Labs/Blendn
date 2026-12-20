@@ -36,14 +36,16 @@ async function splitMidWord(line: number, word: number) {
 }
 
 describe('a long hyphenated name in a row at Android font 2.0', () => {
+  /** A 160 pt word on a 200 pt line fits at 200 / 160 of the role's size, rounded down. */
+  const FIT = Math.floor((TYPE.bodyStrong.fontSize * 200) / 160)
   const person = { userId: 'u1', name: NAME, photo: null }
 
   it('the friend row shrinks the word that would split, never under 1×, and keeps it whole', async () => {
     await atScale(2)
     await render(<PersonRow person={person} detail="Friends since " detailMono="Nov 2026" />)
-    // "Lefebvre-Desrosiers" is 160 wide at 17 pt; the line is 200: it fits at 21 pt, not the 34 of 2×.
+    // "Lefebvre-Desrosiers" is 160 wide at the role's size; the line is 200: it fits at 1.25× (FIT), not 2×.
     await splitMidWord(200, 160)
-    expect(size()).toBe(21)
+    expect(size()).toBe(FIT)
     expect(size()).toBeGreaterThanOrEqual(TYPE.bodyStrong.fontSize)
   })
 
@@ -51,7 +53,7 @@ describe('a long hyphenated name in a row at Android font 2.0', () => {
     await atScale(2)
     await render(<IncomingRequestRow request={{ id: 'r1', person, createdAt: new Date().toISOString() }} busy={false} onRespond={jest.fn()} />)
     await splitMidWord(200, 160)
-    expect(size()).toBe(21)
+    expect(size()).toBe(FIT)
   })
 
   // iOS breaks after a hyphen, so at AX XXXL the 2-line clamp cut the name instead: "Marc-André / Lefebvre-Desrosi…". A word the
@@ -66,10 +68,10 @@ describe('a long hyphenated name in a row at Android font 2.0', () => {
     await fireEvent(name, 'textLayout', { nativeEvent: { lines: [lines('Marc-André ')[0], { ...lines('Lefebvre-Desrosiers')[0], width: 200 }] } })
     expect(measuring()).toBeTruthy()
     await fireEvent(measuring()!, 'textLayout', { nativeEvent: { lines: [{ ...lines('w')[0], width: 160 }] } })
-    expect(size()).toBe(21)
-    // Drawn at 21 the word fills its line, as fitted: it stays at 21 rather than stepping down to the floor.
+    expect(size()).toBe(FIT)
+    // Drawn at FIT the word fills its line, as fitted: it stays there rather than stepping down to the floor.
     await fireEvent(screen.getByText(NAME), 'textLayout', { nativeEvent: { lines: [lines('Marc-André ')[0], { ...lines('Lefebvre-Desrosiers')[0], width: 199.5 }] } })
-    expect(size()).toBe(21)
+    expect(size()).toBe(FIT)
   })
 
   it('iOS: a one-word last line that fits at the drawn size is measured and left as it is (only a word that does not fit shrinks)', async () => {

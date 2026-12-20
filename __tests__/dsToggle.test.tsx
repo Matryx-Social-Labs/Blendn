@@ -1,8 +1,7 @@
 /*
- * <Toggle> (guidelines/components/Toggle.html; foundations C part 2): on is a
- * track in the screen's hue edge under a white thumb, off is #959090 under the same white thumb; iOS's 51 × 31,
- * Android's Material 52 × 32 with the outlined off track and the 16 → 24 → 28
- * thumb; H.toggle as it changes; M.snap travel that Reduce Motion drops.
+ * <Toggle> (mock 07, D-070): one 52 × 32 switch on both platforms; off is the #3D3838 track under a 24 pt #B3AEAD
+ * thumb, on the #F4F1F0 light fill under an ink thumb, 4 pt in; 28 pressed; H.toggle as it changes; M.snap travel
+ * that Reduce Motion drops.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
@@ -25,6 +24,10 @@ const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { include
 const animated = (id: string) => Reanimated.getAnimatedStyle(screen.getByTestId(id, { includeHiddenElements: true }))
 /** One frame: a jump has landed by then, a spring has not. */
 const FRAME = 16
+/** The far end of the track: 52 − 24 − 4. */
+const FAR = 52 - 24 - 4
+/** Reanimated's interpolated colour for a #RRGGBB token. */
+const rgba = (hex: string) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, 1)`
 const on = (os: 'ios' | 'android') => Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
 
 let toggle: jest.SpyInstance
@@ -38,52 +41,58 @@ const draw = (props: Partial<React.ComponentProps<typeof Toggle>> = {}) =>
   render(<Toggle value={false} onValueChange={jest.fn()} accessibilityLabel="Event updates" testID="t" {...props} />)
 
 describe('<Toggle>', () => {
-  it('iOS: 51 × 31; off is the #959090 track with a 27 pt white thumb', async () => {
+  it('52 × 32, radius 16 (mock 07); off is the #3D3838 track under a 24 pt #B3AEAD thumb 4 pt in', async () => {
     await draw()
-    expect(flat('t-track')).toMatchObject({ width: 51, height: 31, backgroundColor: COLOR.switchOffTrack })
-    expect(flat('t-thumb')).toMatchObject({ width: 27, height: 27, backgroundColor: COLOR.textPrimary })
+    expect(flat('t-track')).toMatchObject({ width: 52, height: 32, borderRadius: 16, backgroundColor: COLOR.switchOffTrack })
+    expect(flat('t-thumb')).toMatchObject({ width: 24, height: 24, top: 4 })
+    expect(animated('t-thumb').left).toBe(4)
+    expect(animated('t-thumb').backgroundColor).toBe(rgba(COLOR.textSecondary))
+    // Negative control: not the old UISwitch 51 × 31 under a 27 pt white thumb.
+    expect(flat('t-track').width).not.toBe(51)
+    expect(flat('t-thumb').width).not.toBe(27)
+    expect(animated('t-thumb').backgroundColor).not.toBe(rgba(COLOR.textPrimary))
   })
 
-  it('on: the hue’s edge track under the white thumb, at the far end (violet in Settings)', async () => {
+  it('on: the light #F4F1F0 track under an ink thumb, 4 pt in from the far end, whatever the hue', async () => {
     await render(
       <HueProvider value="violet">
         <Toggle value onValueChange={jest.fn()} accessibilityLabel="Event updates" testID="t" />
       </HueProvider>
     )
     expect(animated('t-on').opacity).toBe(1)
-    expect(flat('t-on').backgroundColor).toBe(SELECTION.violet.edge)
-    expect(flat('t-on').backgroundColor).toBe(COLOR.brandViolet)
-    expect(flat('t-thumb').backgroundColor).toBe(COLOR.textPrimary)
-    expect(screen.queryByTestId('t-thumb-ink', { includeHiddenElements: true })).toBeNull()
-    expect(animated('t-thumb').left).toBe(51 - 27 - 2)
+    expect(flat('t-on').backgroundColor).toBe(COLOR.lightFill)
+    expect(flat('t-on').backgroundColor).not.toBe(SELECTION.violet.edge)
+    expect(animated('t-thumb').backgroundColor).toBe(rgba(COLOR.ink))
+    expect(animated('t-thumb').left).toBe(52 - 24 - 4)
   })
 
-  it.each(['ember', 'rose', 'violet'] as const)('on under %s: the track is that hue’s edge; off is unchanged', async (hue) => {
+  it.each(['ember', 'rose', 'violet'] as const)('on under %s: the track is still the light fill; off is unchanged', async (hue) => {
     await render(
       <HueProvider value={hue}>
         <Toggle value onValueChange={jest.fn()} accessibilityLabel="x" testID="t" />
       </HueProvider>
     )
-    expect(flat('t-on').backgroundColor).toBe(SELECTION[hue].edge)
+    expect(flat('t-on').backgroundColor).toBe(COLOR.lightFill)
     expect(flat('t-track').backgroundColor).toBe(COLOR.switchOffTrack)
   })
 
-  it('Android: Material’s 52 × 32, an outlined off track and a 16 thumb; 24 when on', async () => {
+  it('Android draws the same switch: no outlined off track', async () => {
     on('android')
     await draw()
-    expect(flat('t-track')).toMatchObject({ width: 52, height: 32, backgroundColor: 'transparent', borderWidth: 2, borderColor: COLOR.switchOffTrack })
-    expect(flat('t-thumb')).toMatchObject({ width: 16, height: 16 })
-    await draw({ value: true })
+    expect(flat('t-track')).toMatchObject({ width: 52, height: 32, backgroundColor: COLOR.switchOffTrack })
+    expect(flat('t-track').borderWidth).toBeUndefined()
     expect(flat('t-thumb')).toMatchObject({ width: 24, height: 24 })
+    await draw({ value: true })
     expect(animated('t-thumb').left).toBe(52 - 24 - 4)
   })
 
-  it('pressed: iOS widens the thumb, Android grows it to 28', async () => {
+  it('pressed: the thumb grows to 28, 2 pt in, on either platform', async () => {
     await draw({ previewState: 'pressed' })
-    expect(flat('t-thumb').width).toBe(32)
+    expect(flat('t-thumb')).toMatchObject({ width: 28, height: 28, top: 2 })
     on('android')
-    await draw({ previewState: 'pressed' })
+    await draw({ value: true, pressed: true })
     expect(flat('t-thumb')).toMatchObject({ width: 28, height: 28 })
+    expect(animated('t-thumb').left).toBe(52 - 28 - 2)
   })
 
   it('is a switch: a tap flips it and plays H.toggle with the new state', async () => {
@@ -113,11 +122,11 @@ describe('<Toggle>', () => {
     await draw()
     await screen.rerender(<Toggle value onValueChange={jest.fn()} accessibilityLabel="Event updates" testID="t" />)
     await act(async () => jest.advanceTimersByTime(1000))
-    expect(animated('t-thumb').left).toBe(51 - 27 - 2)
+    expect(animated('t-thumb').left).toBe(FAR)
     await screen.rerender(<Toggle value onValueChange={jest.fn()} accessibilityLabel="Event updates" testID="t" />)
     await screen.rerender(<Toggle value={false} onValueChange={jest.fn()} accessibilityLabel="Event updates" testID="t" />)
     await act(async () => jest.advanceTimersByTime(1000))
-    expect(animated('t-thumb').left).toBe(2)
+    expect(animated('t-thumb').left).toBe(4)
     expect(animated('t-on').opacity).toBe(0)
     jest.useRealTimers()
   })
@@ -127,13 +136,13 @@ describe('<Toggle>', () => {
     await draw()
     await screen.rerender(<Toggle value onValueChange={jest.fn()} accessibilityLabel="Event updates" testID="t" />)
     await act(async () => jest.advanceTimersByTime(FRAME))
-    expect(animated('t-thumb').left).toBeLessThan(51 - 27 - 2)
+    expect(animated('t-thumb').left).toBeLessThan(FAR)
 
     reduceMotion.mockReturnValue(true)
     await draw()
     await screen.rerender(<Toggle value onValueChange={jest.fn()} accessibilityLabel="Event updates" testID="t" />)
     await act(async () => jest.advanceTimersByTime(FRAME))
-    expect(animated('t-thumb').left).toBe(51 - 27 - 2)
+    expect(animated('t-thumb').left).toBe(FAR)
     jest.useRealTimers()
   })
 
@@ -155,7 +164,7 @@ describe('<Toggle>', () => {
 
   it('reaches the 44 pt target', async () => {
     await draw()
-    expect(screen.getByTestId('t').props.hitSlop).toMatchObject({ top: 7, bottom: 7 })
+    expect(screen.getByTestId('t').props.hitSlop).toMatchObject({ top: 6, bottom: 6 })
   })
 
   it('focused draws the ring', async () => {
@@ -163,21 +172,17 @@ describe('<Toggle>', () => {
     expect(screen.getByTestId('t-focus')).toBeTruthy()
   })
 
-  it('Increase Contrast outlines the iOS off track at 50%', async () => {
+  it('Increase Contrast outlines the off track at 50%', async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
     await draw()
     await act(async () => {})
     expect(flat('t-track')).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast })
   })
 
-  it('Increase Contrast outlines the hued on track too, and only then', async () => {
-    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
-    await draw({ value: true })
-    await act(async () => {})
-    expect(flat('t-on').borderWidth).toBeUndefined()
+  it('Increase Contrast leaves the light on track bare: it needs no edge', async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
     await draw({ value: true })
     await act(async () => {})
-    expect(flat('t-on')).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast })
+    expect(flat('t-on').borderWidth).toBeUndefined()
   })
 })

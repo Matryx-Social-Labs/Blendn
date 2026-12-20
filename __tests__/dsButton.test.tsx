@@ -86,34 +86,52 @@ describe('kinds and sizes', () => {
     expect(StyleSheet.flatten(screen.getByText('I’m going').props.style).color).toBe(COLOR.textOnGradient)
   })
 
-  it('the hero glows (board C `0 8px 22px -6px` rose 55%): iOS casts it from an ink underlay', async () => {
-    await draw({ kind: 'primary' })
-    const glow = flat('b-glow')
-    expect(glow.backgroundColor).toBe(COLOR.ink)
-    // Inset 4 inside the button (its ink never shows as the button presses to 0.97), spread −2: the board's −6 overall.
-    expect(glow).toMatchObject({ top: 4, left: 4, right: 4, bottom: 4 })
-    expect(glow.boxShadow).toEqual([{ offsetX: 0, offsetY: 8, blurRadius: 22, spreadDistance: -2, color: 'rgba(187,85,107,0.55)' }])
-    expect(glow.opacity).toBe(1)
-  })
-
-  it('Android draws the glow as the gradient, blurred, at 35%; it dims with a disabled button', async () => {
-    on('android')
+  // D-070 (the mock-ups' unslop.css): no shadow and no glow under any button, on either platform.
+  it.each(['ios', 'android'] as const)('on %s the primary casts no glow', async (os) => {
+    on(os)
     Object.defineProperty(Platform, 'Version', { value: 34, configurable: true })
-    await draw({ kind: 'primary', disabled: true })
-    const glow = flat('b-glow')
-    expect(glow.filter).toEqual([{ blur: 11 }])
-    expect(glow.opacity).toBeCloseTo(0.35 * OPACITY.disabled)
-    expect(glow.top).toBe(8 - 22)
-  })
-
-  it('no glow below Android 12 (no blur to draw it with), and none on any other kind', async () => {
-    on('android')
-    Object.defineProperty(Platform, 'Version', { value: 30, configurable: true })
     await draw({ kind: 'primary' })
     expect(screen.queryByTestId('b-glow')).toBeNull()
-    on('ios')
-    await draw({ kind: 'lit', size: 'md' })
-    expect(screen.queryByTestId('b-glow')).toBeNull()
+    expect(flat('b').boxShadow).toBeUndefined()
+  })
+
+  // Mock-ups 01, 05, 35: 52 / 48 / 44 at radius 16; 06, 37: 40 / 36 at radius 12. Never the capsule (height / 2).
+  it.each([
+    ['lg', RADIUS.button],
+    ['md', RADIUS.button],
+    ['raised', RADIUS.button],
+    ['dock', RADIUS.button],
+    ['pill', RADIUS.control],
+    ['sm', RADIUS.control],
+  ] as const)('%s rests at radius %i, not a capsule', async (size, radius) => {
+    await draw({ size })
+    const style = flat('b')
+    expect(style.borderRadius).toBe(radius)
+    expect(style.borderRadius).not.toBe(style.height / 2)
+  })
+
+  it('lg sets its label in button 17/23 at 500; md and raised in control 15/20 at 500', async () => {
+    await draw({ size: 'lg' })
+    expect(StyleSheet.flatten(screen.getByText('I’m going').props.style)).toMatchObject({ fontSize: 17, lineHeight: 23, fontFamily: FONT_FAMILY.brand[500] })
+    for (const size of ['md', 'raised'] as const) {
+      await draw({ size, kind: 'secondary' })
+      expect(StyleSheet.flatten(screen.getByText('I’m going').props.style)).toMatchObject({ fontSize: 15, lineHeight: 20, fontFamily: FONT_FAMILY.brand[500] })
+    }
+  })
+
+  it('light is the light fill with an ink label, no rim (mock-up 01)', async () => {
+    await draw({ kind: 'light' })
+    expect(flat('b').backgroundColor).toBe(COLOR.lightFill)
+    expect(StyleSheet.flatten(screen.getByText('I’m going').props.style).color).toBe(COLOR.ink)
+    expect(screen.queryByTestId('b-rim')).toBeNull()
+    expect(screen.queryByTestId('gradient')).toBeNull()
+  })
+
+  it('line has no fill, only the neutral rim, and a white label (mock-ups 01, 20, 35)', async () => {
+    await draw({ kind: 'line', size: 'md' })
+    expect(flat('b').backgroundColor).toBe('transparent')
+    expect(flat('b-rim')).toMatchObject({ borderWidth: 1, borderColor: COLOR.inputBorder })
+    expect(StyleSheet.flatten(screen.getByText('I’m going').props.style).color).toBe(COLOR.textOnGradient)
   })
 
   it('destructive is destructiveFill, never the text red', async () => {

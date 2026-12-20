@@ -20,8 +20,11 @@ export type IconButtonProps = {
   /** The consequence, not the glyph: "Back", "Share", "Saved". */
   accessibilityLabel: string
   onPress?: () => void
-  /** `control` on the backdrop; `media` over a hero photo, which must carry its ≥45% dim gradient. */
-  tier?: 'control' | 'media'
+  /**
+   * `control` on the backdrop: no fill, the 0.10 hairline ring (D-070, the mock-ups' header circle). `media` over a hero
+   * photo, glass, which must carry its ≥45% dim gradient. `bare`: the glyph alone (header mode B's back chevron).
+   */
+  tier?: 'control' | 'media' | 'bare'
   /** `sm`: the 40 pt circle of a header row (the Pulse's search, board `.ib`), its target kept at 44 / 48 by slop. */
   size?: 'md' | 'sm'
   /** Set only on a toggle (save, mute): it then plays `H.select` and reads "selected". */
@@ -39,8 +42,8 @@ export type IconButtonProps = {
 }
 
 /**
- * The glass circle (DESIGN-BRIEF §12, guidelines/components/IconButton.html):
- * 44 pt on iOS, 48 dp on Android, a 24 pt outlined glyph. Navigation (back,
+ * The circle (DESIGN-BRIEF §12, guidelines/components/IconButton.html): on the page a hairline ring with no fill (D-070),
+ * glass over a photo; 44 pt on iOS, 48 dp on Android, a 24 pt outlined glyph. Navigation (back,
  * close, share) is silent; a toggle plays `H.select` and, when selected, is lit as every positive is (buttons board C, owner
  * 2026-11-17): the tinted gradient disc inside the 1.5 pt gradient rim, a white glyph, playing its verb once (DS #15: Like pops).
  * Over a photo (`media`) the selected disc stays white with an ink glyph: a hue on a photo is not legible (§4.7). Never two
@@ -130,9 +133,11 @@ export function IconButton({
           )
         ) : onCard ? (
           <View testID={testID && `${testID}-disc`} style={[StyleSheet.absoluteFill, { backgroundColor: chipRest('surface'), borderRadius: radius }]} />
-        ) : (
-          <Material role={tier} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
-        )}
+        ) : tier === 'media' ? (
+          <Material role="media" style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
+        ) : tier === 'control' && !contrast ? (
+          <View testID={testID && `${testID}-ring`} pointerEvents="none" style={[StyleSheet.absoluteFill, styles.ring, { borderRadius: radius }]} />
+        ) : null}
         {label ? (
           glyph
         ) : (
@@ -142,7 +147,7 @@ export function IconButton({
         )}
         {/* Android's live press is the ripple; the wash stands in for it only in the gallery. */}
         {previewState === 'pressed' && android ? <View style={[StyleSheet.absoluteFill, styles.wash]} /> : null}
-        {contrast ? (
+        {contrast && tier !== 'bare' ? (
           <View
             testID={testID && `${testID}-contrast`}
             pointerEvents="none"
@@ -167,5 +172,6 @@ const styles = StyleSheet.create({
   labelled: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: SPACE.md, paddingRight: 14 },
   word: { color: COLOR.textPrimary },
   selected: { backgroundColor: COLOR.selectionFill },
+  ring: { borderWidth: 1, borderColor: COLOR.hairline },
   wash: { backgroundColor: PRESSED_WASH.android },
 })

@@ -9,7 +9,7 @@ import React from 'react'
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native'
 
 import { TopBar } from '../components/ds/TopBar'
-import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, TYPE } from '../lib/design/tokens'
+import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, SIZE, SPACE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { AX_XXXL, uncapped } from './helpers/ax'
 
@@ -71,6 +71,39 @@ describe('<TopBar> row top (every frame: the back circle just under the safe-are
   })
 })
 
+// D-070, the mock-ups' two pushed headers. A (`bl-header`, 11–21): the 44 hairline circle 24 in, the title 20/500 12 after
+// it (x 80). B (06–10): the bare 24 chevron 24 in, the large title 28/36 under it, left-aligned.
+describe('<TopBar> header patterns', () => {
+  const title = () => StyleSheet.flatten(screen.getByRole('header', { name: 'Edit profile' }).props.style)
+
+  it('A: 24 in, the hairline circle, the title in heading 20/28 at 500, 12 after the circle', async () => {
+    await draw()
+    expect(flat('top').paddingHorizontal).toBe(SPACE.xl)
+    expect(flat('top-row').gap).toBe(SPACE.md)
+    expect(screen.getByTestId('top-back-ring', { includeHiddenElements: true })).toBeTruthy()
+    expect(title()).toMatchObject({ fontSize: 20, lineHeight: 28, fontFamily: FONT_FAMILY.brand[500] })
+    expect(screen.queryByTestId('top-large')).toBeNull()
+  })
+
+  it('B: the bare chevron, its glyph on the 24 pt edge, and the large title 28/36 at 500 under the row', async () => {
+    await draw({ large: true })
+    expect(screen.queryByTestId('top-back-ring', { includeHiddenElements: true })).toBeNull()
+    expect(flat('top-back')).toMatchObject({ width: SIZE.circleButtonSm, height: SIZE.circleButtonSm })
+    // The 40 pt box is 8 wider than the 24 glyph on each side: pulled 8 left, the glyph lines up with the title.
+    expect(flat('top-back-box').marginLeft).toBe(-SPACE.sm)
+    expect(title()).toMatchObject({ fontSize: 28, lineHeight: 36, fontFamily: FONT_FAMILY.brand[500] })
+    expect(flat('top-large').marginTop).toBe(SPACE.sm)
+    // The title is not in the circle row (A's place for it).
+    expect(within(screen.getByTestId('top-row')).queryByRole('header')).toBeNull()
+  })
+
+  it('B condensed: the large title gives way to the centred one, as A does', async () => {
+    await draw({ large: true, state: 'condensed' })
+    expect(screen.queryByTestId('top-large')).toBeNull()
+    expect(screen.getByTestId('top-condensed')).toBeTruthy()
+  })
+})
+
 describe('<TopBar>', () => {
   it('at rest: no bar, a back circle and the title as a heading', async () => {
     await draw()
@@ -96,17 +129,17 @@ describe('<TopBar>', () => {
     expect(flat('top-bar').opacity).toBeUndefined()
   })
 
-  it('condensed: a 17 pt centred title in 700', async () => {
+  it('condensed: a 16 pt centred title in 500 (D-070: 400 and 500 only)', async () => {
     await draw({ state: 'condensed' })
     const title = StyleSheet.flatten(screen.getByRole('header', { name: 'Edit profile' }).props.style)
-    expect(title).toMatchObject({ fontSize: TYPE.bodyStrong.fontSize, fontFamily: FONT_FAMILY.brand[700], textAlign: 'center' })
+    expect(title).toMatchObject({ fontSize: TYPE.bodyStrong.fontSize, fontFamily: FONT_FAMILY.brand[500], textAlign: 'center' })
   })
 
   it('condensed: the centred title keeps clear of the wider side', async () => {
     await draw({ state: 'condensed', save: { onPress: jest.fn() } })
     await fireEvent(screen.getByTestId('top-right'), 'layout', { nativeEvent: { layout: { width: 100, height: 48, x: 0, y: 0 } } })
-    // 16 in, the 100 pt Save, 12 to the title: the same on both sides, so the title stays centred.
-    expect(flat('top-condensed')).toMatchObject({ left: 128, right: 128 })
+    // 24 in, the 100 pt Save, 12 to the title: the same on both sides, so the title stays centred.
+    expect(flat('top-condensed')).toMatchObject({ left: 136, right: 136 })
   })
 
   it('Android: the arrow back, and the solid bar once scrolled', async () => {

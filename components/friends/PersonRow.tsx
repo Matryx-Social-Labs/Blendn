@@ -118,7 +118,7 @@ export function PersonRow({
       {/* SettingsRow's chevron on SettingsRow's right edge, so the Friend requests card above and these rows share one (r7 M9). */}
       {chevron ? (
         <View style={styles.chevron}>
-          <Icon name="chevron-right" size={ICON.inline} color={contrast ? COLOR.textPrimary : COLOR.textTertiary} />
+          <Icon name="chevron-right" size={ICON.control} color={contrast ? COLOR.textPrimary : COLOR.textSecondary} />
         </View>
       ) : null}
     </>
