@@ -256,8 +256,8 @@ export function Button({
   const flare = reduceMotion ? (flareIn ? FLARE.pourReduced : FLARE.drainReduced) : flareIn ? FLARE.pour : FLARE.drain
 
   const danger = kind === 'danger'
-  // C1 (decided per advisor): a disabled primary is a quiet step off its ground, not a dimmed gradient.
-  const resting = disabled && kind === 'primary'
+  // C1 (decided per advisor): a disabled primary is a quiet step off its ground, not a dimmed gradient; a busy one keeps its gradient.
+  const resting = disabled && !loading && kind === 'primary'
   const ink = resting ? COLOR.textTertiary : muted && kind === 'tertiary' ? COLOR.textSecondary : lit ? COLOR.textPrimary : danger ? COLOR.destructive : kind === 'light' ? COLOR.ink : COLOR.textOnGradient
   // The lit tint's inner corner follows the pill's as Android squares it off.
   const litInset = useAnimatedStyle(() => ({ borderRadius: Math.max(radius.get() - LIT_RIM, 0) }))

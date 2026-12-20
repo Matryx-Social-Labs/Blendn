@@ -397,6 +397,19 @@ describe('the disabled primary takes its fill from the ground, not a dimmed grad
     expect(flat('b').backgroundColor).toBe(COLOR.surface)
   })
 
+  it('busy (disabled while loading) keeps its gradient and the spinner: a save never reads as refused', async () => {
+    jest.useFakeTimers()
+    const onPress = jest.fn()
+    await onGround('ink', { loading: true, onPress })
+    await act(async () => jest.advanceTimersByTime(300))
+    expect(screen.getByTestId('gradient')).toBeTruthy()
+    expect(flat('b').backgroundColor).toBe('transparent')
+    expect(screen.queryByTestId('b-spinner', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('b').props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+    await fireEvent.press(screen.getByTestId('b'))
+    expect(onPress).not.toHaveBeenCalled()
+  })
+
   it('is announced disabled and not pressable', async () => {
     const onPress = jest.fn()
     await onGround('ink', { onPress })
