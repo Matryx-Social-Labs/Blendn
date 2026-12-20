@@ -1,0 +1,19 @@
+@font-face { font-family: 'GeistMono'; font-weight: 500; src: url('./GeistMono_500Medium.ttf'); }
+@font-face { font-family: 'GeistMono'; font-weight: 700; src: url('./GeistMono_700Bold.ttf'); }
+.bl {
+  & .bx-t { position: absolute; white-space: nowrap; line-height: 1.25; font-kerning: normal; }
+  & .bx-mono { font-family: 'GeistMono', ui-monospace, monospace; }
+  & .bx { position: absolute; display: block; }
+  & .bx-i { position: absolute; translate: -50% -50%; display: flex; }
+  & .bx-center { display: flex; align-items: center; justify-content: center; }
+  & .bx-round { border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+  & .bx-card { background: #232120; }
+  & .bx-line { border: 1px solid rgba(255,255,255,.1); }
+  /* dim tinted button with a gradient rim */
+  & .bx-tint { border: 1.5px solid transparent; background: linear-gradient(105deg, #772f19, #693943 55%, #573d60) padding-box, linear-gradient(105deg, #d83f0f, #bb556b 55%, #925da9) border-box; }
+  & .bx-fill { background: linear-gradient(105deg, #d83f0f, #bb556b 55%, #925da9); box-shadow: 0 6px 20px rgba(187,85,107,.22); }
+  & [data-target] { transition: scale 120ms ease, background-color 160ms ease; }
+  & [data-target][data-pressed] { scale: .96; }
+  & .bx-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #0e0d0d; border: 1px solid rgba(255,255,255,.13); border-bottom: 0; border-radius: 34px 34px 0 0; }
+  & .bx-grab { position: absolute; left: 183px; width: 36px; height: 5px; border-radius: 3px; background: #575655; }
+}
