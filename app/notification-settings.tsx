@@ -99,7 +99,7 @@ function NotificationSettingsContent() {
         {/* Off: each row says dimmed and refuses, which a screen reader honours (pointerEvents never stopped it), and fades (M10). */}
         <View testID="notification-settings-kinds">
           {/* Tiled on both platforms (SCRUM-1568, board waves-row-00p-2 A): Android's arrow rows share the switches' column. */}
-          <SettingsGroup tiled title={kindsOff ? 'Tell me about · off while push is off' : 'Tell me about'}>
+          <SettingsGroup switches title={kindsOff ? 'Tell me about · off while push is off' : 'Tell me about'}>
             {PREF_ROWS.map((row) => {
               const value = kinds.prefs?.[row.key]
               // Android's rows open the phone's channel page, except one the account turned off elsewhere (iOS): the phone's channel is still on, so only a switch can turn it back on (SYS-08).
@@ -158,7 +158,7 @@ function NotificationSettingsContent() {
         ) : null}
         {/* The phone owns sounds, pop-ups and the lock screen (E9, SYS-07): the app's page in its settings. */}
         {/* The Flow 9 board tiles this card too: its text on the column of the cards above. */}
-        <SettingsGroup tiled testID="notification-settings-system">
+        <SettingsGroup switches testID="notification-settings-system">
           <SettingsRow
             icon="smartphone"
             title="Sounds, pop-ups and lock screen"

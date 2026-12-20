@@ -57,8 +57,8 @@ export type ReactionBarProps = {
 
 /**
  * The long-press bar (guidelines/components/ReactionBar.html, motion #36,
- * #37): the six emoji the server accepts in a 48 pt control-glass capsule
- * (Android: the solid tier), the ones you gave on a white disc. Six only, no
+ * #37): the six emoji the server accepts in a 48 pt capsule on the solid sheet
+ * material, as the menu it comes with (D-075), the ones you gave on a white disc. Six only, no
  * picker. A tap gives one or takes it back; a finger dragged along scrubs,
  * growing the emoji under it with `H.reaction('scrub')` per emoji crossed,
  * and lets go on it. A reaction you give lands with `H.reaction('land')`;
@@ -118,7 +118,7 @@ export function ReactionBar({ mine, onPick, side = 'left', previewPressed, testI
   return (
     <GestureDetector gesture={scrub}>
       <Animated.View testID={testID} style={[{ transformOrigin: side === 'left' ? 'left bottom' : 'right bottom' }, spring]}>
-        <Material role="control" accessibilityRole="toolbar" style={[styles.bar, contrast && IC_HAIRLINE]}>
+        <Material role="sheet" accessibilityRole="toolbar" style={[styles.bar, contrast && IC_HAIRLINE]}>
           {CHAT_REACTIONS.map((emoji, i) => (
             <Cell
               key={emoji}

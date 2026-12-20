@@ -19,7 +19,7 @@ const AVATAR = 48
 // design-exception: the Flow 7 board's row face is 44, between the DS avatar steps
 export const LIST_FACE = 44
 /** The row's height at the default text size: the frame's 64. A minimum: past the default size a row can grow. */
-export const PERSON_ROW_HEIGHT = SIZE.primary + SPACE.sm
+export const PERSON_ROW_HEIGHT = SIZE.row + SPACE.sm
 const ROW = PERSON_ROW_HEIGHT
 /** A name with no line under it may wrap once. */
 export const NAME_LINES_ALONE = 2
@@ -118,7 +118,7 @@ export function PersonRow({
       {/* SettingsRow's chevron on SettingsRow's right edge, so the Friend requests card above and these rows share one (r7 M9). */}
       {chevron ? (
         <View style={styles.chevron}>
-          <Icon name="chevron-right" size={ICON.inline} color={contrast ? COLOR.textPrimary : COLOR.textTertiary} />
+          <Icon name="chevron-right" size={ICON.control} color={contrast ? COLOR.textPrimary : COLOR.textSecondary} />
         </View>
       ) : null}
     </>

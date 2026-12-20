@@ -1050,8 +1050,8 @@ describe('Flow 9 A · empty, cleared, failed (SCRUM-1075)', () => {
     await act(async () => markOffline())
     await render(<Screen />)
     await screen.findByText('Couldn’t load notifications')
-    // The hero's glow is the primary's alone (button direction C).
-    expect(screen.getByTestId('notifications-retry-glow', { includeHiddenElements: true })).toBeTruthy()
+    // The gradient fill is the primary's alone (button direction C).
+    expect(screen.getByTestId('notifications-retry-fill', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.queryByTestId('notifications-offline')).toBeNull()
     expect(screen.queryByTestId('notifications-push-off')).toBeNull()
   })

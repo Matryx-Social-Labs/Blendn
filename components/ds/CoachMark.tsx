@@ -78,7 +78,7 @@ export function CoachMark({ text, onDismiss, action = 'Got it', caret = 'top', c
             onPress={onDismiss}
             style={styles.action}
           >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.text]}>{action}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.text]}>{action}</Text>
           </Pressable>
         ) : null}
       </View>

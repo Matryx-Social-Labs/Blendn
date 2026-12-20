@@ -74,7 +74,7 @@ export function DockRow({
   const large = ax || (clock !== undefined && twoLine)
   const lines = large ? undefined : 1
   const stateText = (
-    <Text testID={testID && `${testID}-state`} numberOfLines={lines} maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('group', bold), styles.ink, (dot || clock) && styles.give]}>
+    <Text testID={testID && `${testID}-state`} numberOfLines={lines} maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('rowTitle', bold), styles.ink, (dot || clock) && styles.give]}>
       {clock ? `${state} ·` : state}
     </Text>
   )
@@ -92,7 +92,7 @@ export function DockRow({
             <Text
               testID={testID && `${testID}-clock`}
               maxFontSizeMultiplier={MAX_FONT_SCALE.body}
-              style={[font('group', bold, clock.mono ? FONT_FAMILY.mono[700] : undefined), styles.ink, styles.keep]}
+              style={[font('rowTitle', bold, clock.mono ? FONT_FAMILY.mono[700] : undefined), styles.ink, styles.keep]}
             >
               {clock.text}
             </Text>
@@ -104,7 +104,7 @@ export function DockRow({
       {link || sub ? (
         <Text testID={testID && `${testID}-sub`} numberOfLines={lines} maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('note', bold), styles.secondary]}>
           {link ? (
-            <Text testID={testID && `${testID}-link`} style={[font('note', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+            <Text testID={testID && `${testID}-link`} style={[font('note', bold, FONT_FAMILY.brand[500]), styles.ink]}>
               {link}
             </Text>
           ) : null}

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 
 import { useSelection } from '../ds/shared'
+import { FONT_FAMILY } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 
 // design-exception: the board's index letters are 600 10/13 with 1 between (fr.css `.frscrub`), smaller than any role, and fixed:
@@ -71,5 +72,5 @@ const letterAt = (letters: readonly string[], y: number, step: number) => letter
 
 const styles = StyleSheet.create({
   column: { width: TOUCH_WIDTH, alignItems: 'center', gap: LETTER_GAP },
-  letter: { fontFamily: 'Satoshi_700Bold', fontSize: LETTER_SIZE, lineHeight: LETTER_LINE, textAlign: 'center' },
+  letter: { fontFamily: FONT_FAMILY.brand[500], fontSize: LETTER_SIZE, lineHeight: LETTER_LINE, textAlign: 'center' },
 })

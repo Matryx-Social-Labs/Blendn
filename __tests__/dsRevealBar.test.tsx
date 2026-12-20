@@ -51,7 +51,9 @@ it('you tapped: your side says so, still your pseudonym; waiting, and Cancel (qu
   // A screen reader hears what is cancelled, not a bare "Cancel".
   const cancel = screen.getByRole('button', { name: 'Cancel your swap' })
   expect(screen.getByText('Cancel')).toBeTruthy()
-  expect(StyleSheet.flatten(cancel.props.style).backgroundColor).toBe(MATERIAL.fillOnGlass)
+  // The bar is the solid sheet (D-075): its neutral steps up to raised, as in a Sheet; 8% white was the glass rule.
+  expect(StyleSheet.flatten(cancel.props.style).backgroundColor).toBe(COLOR.surfaceRaised)
+  expect(StyleSheet.flatten(cancel.props.style).backgroundColor).not.toBe(MATERIAL.fillOnGlass)
   expect(screen.getAllByRole('button')).toHaveLength(1)
   expect(screen.queryByText(SWAP_NOTE)).toBeNull()
   await fireEvent.press(cancel)

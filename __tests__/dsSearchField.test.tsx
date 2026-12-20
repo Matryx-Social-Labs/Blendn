@@ -1,15 +1,15 @@
 /*
- * <SearchField> (guidelines/components/SearchField.html; ROUND3 "off glass"):
- * the 48 pt 8% capsule with a 38% hairline, the 2 pt ring while active, the
- * spinner while results load, × that clears and keeps focus, surfaceSunken in
- * an Android sheet, silent throughout.
+ * <SearchField> (D-070, mock 28 `.bl-pl-search`): 48 pt, radius 16, a solid surface fill with no edge at rest, 16 in,
+ * 12 between, body 16/400 with a tertiary placeholder and glyph; the 2 pt ring while active, the spinner while results
+ * load, × that clears and keeps focus, surfaceSunken in an Android sheet, silent throughout.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet, TextInput } from 'react-native'
 
 import { SearchField } from '../components/ds/SearchField'
-import { COLOR, MATERIAL, RADIUS, SIZE } from '../lib/design/tokens'
+import { GroundProvider } from '../components/ds/shared'
+import { COLOR, MATERIAL, RADIUS, SIZE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 
@@ -22,12 +22,23 @@ beforeEach(() => on('ios'))
 const draw = (props: Partial<React.ComponentProps<typeof SearchField>> = {}) =>
   render(<SearchField value="" onChangeText={jest.fn()} placeholder="Search events…" testID="s" {...props} />)
 
+/** Focus (D-070, decided per advisor): mock 22's 1 pt 16% edge. */
+const FOCUS_EDGE = { borderWidth: 1, borderColor: COLOR.hairlineStrong }
+
 describe('<SearchField>', () => {
-  it('is a 48 pt capsule of 8% white with a 38% hairline, never a field’s solid surface', async () => {
+  it('mock 28: 48 tall, radius 16, the surface fill and no edge at rest, 16 in, 12 between, body 16/400, tertiary placeholder', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
     await draw()
-    expect(flat('s')).toMatchObject({ height: SIZE.control, borderRadius: RADIUS.capsule, backgroundColor: MATERIAL.fillOnGlass })
-    expect(flat('s-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.inputBorder })
-    expect(input().props.placeholderTextColor).toBe(COLOR.textPlaceholder)
+    await act(async () => {})
+    expect(flat('s')).toMatchObject({ height: SIZE.control, borderRadius: RADIUS.button, backgroundColor: COLOR.surface, paddingHorizontal: 16, gap: 12 })
+    expect(screen.queryByTestId('s-border', { includeHiddenElements: true })).toBeNull()
+    expect(StyleSheet.flatten(input().props.style)).toMatchObject({ fontSize: TYPE.body.fontSize, fontFamily: TYPE.body.fontFamily })
+    expect(input().props.placeholderTextColor).toBe(COLOR.textTertiary)
+    expect(JSON.stringify(screen.toJSON())).toContain(COLOR.textTertiary)
+    // Negative control: not the old 8% capsule with a 38% hairline.
+    expect(flat('s').borderRadius).not.toBe(RADIUS.capsule)
+    expect(flat('s').backgroundColor).not.toBe(MATERIAL.fillOnGlass)
+    expect(input().props.placeholderTextColor).not.toBe(COLOR.textPlaceholder)
   })
 
   it('holds at most 100 characters, the server’s bound on a search (admin #751)', async () => {
@@ -41,19 +52,22 @@ describe('<SearchField>', () => {
     expect(input().props.accessibilityLabel).toBe('Search events')
   })
 
-  it('focus or a value takes the 2 pt white ring', async () => {
+  it('focus or a value takes the 16% edge (mock 22), not the white ring', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
     await draw()
+    await act(async () => {})
     await fireEvent(input(), 'focus')
-    expect(flat('s-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('s-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
     await fireEvent(input(), 'blur')
-    expect(flat('s-border').borderWidth).toBe(1)
+    // Back at rest: no edge at all (mock 28).
+    expect(screen.queryByTestId('s-border', { includeHiddenElements: true })).toBeNull()
     await draw({ value: 'jazz' })
-    expect(flat('s-border').borderWidth).toBe(2)
+    expect(flat('s-border')).toMatchObject(FOCUS_EDGE)
   })
 
   it('previewState focused draws the ring with no keyboard', async () => {
     await draw({ previewState: 'focused' })
-    expect(flat('s-border')).toMatchObject({ borderWidth: 2, borderColor: COLOR.focusRing })
+    expect(flat('s-border')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
   })
 
   it('busy: the glass glyph becomes the spinner', async () => {
@@ -77,12 +91,14 @@ describe('<SearchField>', () => {
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
   })
 
-  it('in a sheet: 8% white on iOS glass, surfaceSunken on Android’s solid sheet', async () => {
-    await draw({ inSheet: true })
-    expect(flat('s').backgroundColor).toBe(MATERIAL.fillOnGlass)
-    on('android')
-    await draw({ inSheet: true })
-    expect(flat('s').backgroundColor).toBe(COLOR.surfaceSunken)
+  it('in a sheet: the surface on both platforms, on the one solid #171515 sheet (D-075)', async () => {
+    for (const os of ['ios', 'android'] as const) {
+      on(os)
+      await render(<GroundProvider value="sheet"><SearchField value="" onChangeText={jest.fn()} placeholder="Search cities" testID="s" /></GroundProvider>)
+      expect(flat('s').backgroundColor).toBe(COLOR.surface)
+      // Negative control: the sunken tone Android's #242121 sheet once took is 1.02:1 on #171515.
+      expect(flat('s').backgroundColor).not.toBe(COLOR.surfaceSunken)
+    }
   })
 
   it('announces the result count once results settle, not while busy', async () => {

@@ -70,12 +70,12 @@ describe('<ContextMenu>', () => {
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
   })
 
-  it('iOS: sheet glass. Android: solid, no blur', async () => {
-    await render(<ContextMenu items={items()} />)
-    expect(screen.getByTestId('glass')).toBeTruthy()
-    on('android')
-    await render(<ContextMenu items={items()} />)
+  it.each(['ios', 'android'] as const)('%s: the solid sheet, no glass or blur, its 10%% line all round (D-075)', async (os) => {
+    on(os)
+    await render(<ContextMenu items={items()} testID="m" />)
     expect(screen.queryByTestId('glass')).toBeNull()
+    expect(screen.queryByTestId('blur')).toBeNull()
+    expect(flat('m')).toMatchObject({ backgroundColor: COLOR.surfaceSheet, borderWidth: 1, borderColor: COLOR.hairline })
   })
 
   it('Increase Contrast: the hairlines at 50%', async () => {

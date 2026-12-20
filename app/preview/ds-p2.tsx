@@ -13,6 +13,7 @@ import { GridFace } from '../../components/ds/GridFace'
 import { HoldToConfirm } from '../../components/ds/HoldToConfirm'
 import { MeetNextCard } from '../../components/ds/MeetNextCard'
 import { PersonCard, PersonCardContent, type PersonCardContentProps, type PersonCardPerson, type PersonState } from '../../components/ds/PersonCard'
+import { GroundProvider } from '../../components/ds/shared'
 import { RevealBar } from '../../components/ds/RevealBar'
 import { RollingNumber } from '../../components/ds/RollingNumber'
 import { SectionHeader } from '../../components/ds/SectionHeader'
@@ -238,6 +239,8 @@ function SectionHeaders() {
   const states = [
     ['title', { title: 'Tonight' }],
     ['count', { title: 'Everyone here', count: 14 }],
+    ['label', { title: 'Privacy & safety', variant: 'label' }],
+    ['label-count', { title: 'Past', count: 12, variant: 'label' }],
     ['action', { title: 'Tonight', action: { label: 'See all', onPress: noop } }],
     ['count-action', { title: 'Interests', count: 6, action: { label: 'Edit', onPress: noop } }],
     ['caption', { title: 'Interests', caption: 'Select all that apply to you — up to ten.' }],
@@ -246,7 +249,7 @@ function SectionHeaders() {
     ['long', { title: 'People you might have missed tonight', count: 14, action: { label: 'See all', onPress: noop } }],
   ] as const
   return (
-    <Section title="SectionHeader" note="heading 20 · “· N” in Geist Mono · the action 700 14 white (R3) · silent">
+    <Section title="SectionHeader" note="heading 20 · “· N” in Geist Mono · the action 500 14 white (R3) · label: the quiet 14 list label · silent">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-section-${state}`}>
           <SectionHeader {...props} />
@@ -497,11 +500,13 @@ const HANDLERS = { onWave: noop, onMessage: noop, onSayHi: noop, onMore: noop, o
 /** The L3 sheet, drawn in place (the live cell opens the real one). */
 function SheetFrame({ children }: { children: ReactNode }) {
   return (
-    <View style={styles.sheetFrame}>
-      <Material role="sheet" style={[StyleSheet.absoluteFill, styles.sheetRadius]} />
-      <View style={styles.handle} />
-      {children}
-    </View>
+    <GroundProvider value="sheet">
+      <View style={styles.sheetFrame}>
+        <Material role="sheet" style={[StyleSheet.absoluteFill, styles.sheetRadius]} />
+        <View style={styles.handle} />
+        {children}
+      </View>
+    </GroundProvider>
   )
 }
 

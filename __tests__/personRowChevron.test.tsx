@@ -1,5 +1,5 @@
 /*
- * Friends has one chevron (r7 M9): the "Friend requests" row's (SettingsRow, 16 pt textTertiary, 16 in from the card's
+ * Friends has one chevron (r7 M9): the "Friend requests" row's (SettingsRow, 20 pt textSecondary since D-070, 16 in from the card's
  * edge) and the person rows' were two sizes on two right edges. A person row's chevron is SettingsRow's, on its edge.
  */
 import { render, screen } from '@testing-library/react-native'
@@ -24,6 +24,6 @@ it('a person row’s chevron is the settings row’s: its size, its colour, its 
 
   await render(<PersonRow person={{ id: 'u1', name: 'Sneha', photo: null } as never} detail="Friends since " detailMono="Mar 2026" chevron onPress={() => {}} />)
   expect({ size: chevron().props.size, color: chevron().props.color }).toEqual(settings)
-  expect(settings).toEqual({ size: ICON.inline, color: COLOR.textTertiary })
+  expect(settings).toEqual({ size: ICON.control, color: COLOR.textSecondary })
   expect(StyleSheet.flatten(chevron().parent!.props.style)).toMatchObject({ marginRight: SPACE.lg })
 })

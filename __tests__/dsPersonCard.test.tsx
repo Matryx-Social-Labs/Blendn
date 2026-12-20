@@ -13,6 +13,7 @@ import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-nativ
 
 import { PersonCard, PersonCardContent, type PersonCardPerson } from '../components/ds/PersonCard'
 import { HueProvider } from '../components/ds/shared'
+import { Sheet } from '../components/ds/Sheet'
 
 import * as Reanimated from 'react-native-reanimated'
 
@@ -309,10 +310,13 @@ it('the action row stacks at the largest text rather than truncating a label (P-
   await act(async () => Dimensions.set({ window, screen: window }))
 })
 
-it('Android: the panels are sunken, not 8% white', async () => {
-  on('android')
+it.each(['ios', 'android'] as const)('%s: the panels are the solid sheet’s raised controls (D-075), not 8% white or the sunken tone', async (os) => {
+  on(os)
   await draw()
-  expect(flat('p-ellipsis').backgroundColor).toBe(COLOR.surfaceSunken)
+  expect(flat('p-ellipsis').backgroundColor).toBe(COLOR.surfaceRaised)
+  expect(flat('p-ellipsis').backgroundColor).not.toBe(COLOR.surfaceSunken)
+  expect(flat('p-ellipsis').backgroundColor).not.toBe(MATERIAL.fillOnGlass)
+  on('ios')
 })
 
 it('<PersonCard> presents it in the sheet, with no title of its own', async () => {
@@ -400,18 +404,24 @@ describe('Flow 4: the room’s card (R2-D1, R3-D4, #51)', () => {
 })
 
 describe('the action row is one height (M4)', () => {
-  it('Message is the board’s quiet .db.q (fill-on-glass), visible on Android’s solid sheet too', async () => {
-    on('android')
-    await draw()
-    // Drive, Android: a plain secondary is COLOR.surface, the solid sheet's own colour, and the pill vanished.
-    for (const id of ['p-message']) expect(JSON.stringify(screen.getByTestId(id, { includeHiddenElements: true }).props.style)).toContain(MATERIAL.fillOnGlass)
+  it.each(['ios', 'android'] as const)('%s: Message is the neutral one tier up on the solid sheet (D-075), not glass’s 8%%', async (os) => {
+    on(os)
+    await render(
+      <Sheet visible onClose={jest.fn()} testID="s">
+        <PersonCardContent person={PRIYA} variant="here" onWave={jest.fn()} onMessage={jest.fn()} testID="p" />
+      </Sheet>
+    )
+    const style = JSON.stringify(screen.getByTestId('p-message', { includeHiddenElements: true }).props.style)
+    expect(style).toContain(COLOR.surfaceRaised)
+    expect(style).not.toContain(MATERIAL.fillOnGlass)
+    on('ios')
   })
 
   it('Wave and Message are 52 (the board’s .db), and so is ✓ Waved; ⋯ is a 44 target', async () => {
     await draw({ onWave: jest.fn(), onMore: jest.fn() })
-    for (const id of ['p-message', 'p-wave']) expect(flat(id).height).toBe(SIZE.tabBarCompact)
+    for (const id of ['p-message', 'p-wave']) expect(flat(id).height).toBe(SIZE.primary)
     await draw({ wave: 'waved' })
-    expect(flat('p-waved').height).toBe(SIZE.tabBarCompact)
+    expect(flat('p-waved').height).toBe(SIZE.primary)
     await draw({ onMore: jest.fn() })
     expect(flat('p-ellipsis').height).toBe(SIZE.targetIos)
   })

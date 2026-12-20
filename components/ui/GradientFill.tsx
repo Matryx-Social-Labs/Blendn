@@ -1,17 +1,30 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { useId } from 'react'
-import { View, type ViewProps } from 'react-native'
+import { useId, useState } from 'react'
+import { View, type LayoutChangeEvent, type ViewProps } from 'react-native'
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 
 import { COLOR, GRADIENT } from '../../lib/design/tokens'
 import { tint } from '../../lib/theme'
 
-/** 135°, top-left → bottom-right (DESIGN-BRIEF §4.3). */
-const START = { x: 0, y: 0 }
-const END = { x: 1, y: 1 }
+type Point = { x: number; y: number }
 
 /**
- * The brand gradients, and the only way the app draws one.
+ * A CSS `linear-gradient(<angle>deg, …)` as expo-linear-gradient's start and end points, for a box `width` × `height`: the
+ * line runs through the centre at the angle (0° up, clockwise), as long as it must be for the corners to sit on its end
+ * lines. So 135° is corner to corner only on a square, and the 100° fill keeps its slant on a 354 × 52 button rather than
+ * running corner to corner (D-070, decided per advisor).
+ */
+export function gradientPoints(angle: number, width: number, height: number): { start: Point; end: Point } {
+  const rad = (angle * Math.PI) / 180
+  const dx = Math.sin(rad)
+  const dy = -Math.cos(rad)
+  const half = (Math.abs(width * dx) + Math.abs(height * dy)) / 2
+  const along = { x: (dx * half) / width, y: (dy * half) / height }
+  return { start: { x: 0.5 - along.x, y: 0.5 - along.y }, end: { x: 0.5 + along.x, y: 0.5 + along.y } }
+}
+
+/**
+ * The brand gradients, and the only way the app draws one, at the token's angle across the size it is drawn at.
  *
  * - `fill` (default): any surface with white text on it — the screen's one
  *   primary action, the hold pill's fill, the Send disc. White is ≥4.5:1 at
@@ -22,9 +35,17 @@ const END = { x: 1, y: 1 }
  * At most one thing per screen wears `fill` (§4.7). A gradient anywhere else
  * — a hand-rolled `LinearGradient` — fails `scripts/check-design-tokens.js`.
  */
-export function GradientFill({ gradient = 'fill', ...rest }: ViewProps & { gradient?: keyof typeof GRADIENT }) {
-  const { colors, locations } = GRADIENT[gradient]
-  return <LinearGradient {...rest} colors={colors} locations={locations} start={START} end={END} />
+export function GradientFill({ gradient = 'fill', onLayout, ...rest }: ViewProps & { gradient?: keyof typeof GRADIENT }) {
+  const { colors, locations, angle } = GRADIENT[gradient]
+  // A square until it is measured: one frame of the angle on a square, then the angle on the real box.
+  const [size, setSize] = useState({ width: 1, height: 1 })
+  const measure = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout
+    if (width > 0 && height > 0 && (width !== size.width || height !== size.height)) setSize({ width, height })
+    onLayout?.(e)
+  }
+  const { start, end } = gradientPoints(angle, size.width, size.height)
+  return <LinearGradient {...rest} onLayout={measure} colors={colors} locations={locations} start={start} end={end} />
 }
 
 /** The scrim's ink at the photo's foot (the EventCard page: 0 → 88%); Increase Contrast adds 20% (§14), to solid. */

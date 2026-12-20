@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: STEP_GAP },
   step: {
     flex: 1,
-    height: SIZE.primary,
+    height: SIZE.row,
     borderRadius: RADIUS.rowInCard,
     alignItems: 'center',
     justifyContent: 'center',

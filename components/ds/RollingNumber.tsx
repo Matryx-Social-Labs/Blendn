@@ -22,7 +22,7 @@ const SPEC: Record<RollingRole, { type: keyof typeof TYPE; family: string; cap: 
   title: { type: 'title', family: FONT_FAMILY.mono[700], cap: MAX_FONT_SCALE.title },
   bodyStrong: { type: 'bodyStrong', family: FONT_FAMILY.mono[700], cap: MAX_FONT_SCALE.bodyStrong },
   // The button's own face (Satoshi 700, tabular), not a mono run: beside the Satoshi label a mono count sat larger, higher, and drew a slashed 0.
-  button: { type: 'button', family: FONT_FAMILY.brand[700], cap: CONTROL_FONT_CAP },
+  button: { type: 'button', family: FONT_FAMILY.brand[500], cap: CONTROL_FONT_CAP },
   badge: { type: 'caption', family: FONT_FAMILY.mono[700], cap: CONTROL_FONT_CAP },
   counter: { type: 'caption', family: FONT_FAMILY.mono[500], cap: CONTROL_FONT_CAP },
   // The stepper's number (Geist Mono 700 at the heading's 20/26), capped with its discs' control.

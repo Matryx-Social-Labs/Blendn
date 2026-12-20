@@ -129,7 +129,7 @@ export function RadioCard({ title, kind = 'radio', layout = 'center', detail, hi
         </>
       ) : lead ? (
         <>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.group} style={[font('group', bold), styles.ink, styles.leadTitle]}>{title}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink, styles.leadTitle]}>{title}</Text>
           {detail ? (
             <Text testID={testID && `${testID}-detail`} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold), styles.ink, styles.detail]}>
               {detail}

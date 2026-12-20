@@ -110,7 +110,7 @@ describe('the pill', () => {
     expect(flat('h')).toMatchObject({ height: SIZE.primary, borderRadius: RADIUS.button })
     const labels = screen.getAllByText('Hold to blend in', { includeHiddenElements: true })
     expect(labels).toHaveLength(2)
-    expect(StyleSheet.flatten(labels[0].props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[700], color: COLOR.textPrimary })
+    expect(StyleSheet.flatten(labels[0].props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], color: COLOR.textPrimary })
     expect(StyleSheet.flatten(labels[1].props.style).color).toBe(COLOR.textOnGradient)
     for (const l of labels) expect(l.props.maxFontSizeMultiplier).toBe(1.3)
   })

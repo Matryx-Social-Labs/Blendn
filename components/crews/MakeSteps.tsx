@@ -19,7 +19,6 @@ import { CONTROL_FONT_CAP, font, minTarget, quickTransition, useBoldText, useInc
 import { FieldLabel, TextArea, TextField } from '../ds/TextField'
 import { Toggle } from '../ds/Toggle'
 import { Glyph } from '../ui/Glyph'
-import { SHEET_FILL } from './RowsCard'
 import { TagsInput } from './TagsInput'
 import { personFace } from '../../lib/personFace'
 
@@ -132,7 +131,6 @@ export function NameStep(p: NameStepProps) {
         </View>
         <CrewCard
           compact
-          onSheet
           // Make's preview dances on every Shuffle (each new seed plays it once); Edit crew's stays still.
           emblemScene={p.onShuffle ? 'dance' : undefined}
           crew={{
@@ -240,7 +238,6 @@ export function FriendsStep({ friends, picked, onToggle, onRetry, none = NO_FRIE
           onChangeText={search.onChange}
           placeholder="Search friends"
           busy={search.searching}
-          inSheet
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -433,7 +430,7 @@ const styles = StyleSheet.create({
   },
   list: {
     borderRadius: RADIUS.sheet,
-    backgroundColor: SHEET_FILL,
+    backgroundColor: COLOR.surface,
     overflow: 'hidden',
     padding: 0,
   },
@@ -470,7 +467,7 @@ const styles = StyleSheet.create({
   // A filled block in the sheet (Room for one more, the consent), as board 02 A draws them.
   block: {
     borderRadius: RADIUS.sheet,
-    backgroundColor: SHEET_FILL,
+    backgroundColor: COLOR.surface,
     padding: SPACE.lg,
     gap: SPACE.md,
   },

@@ -66,7 +66,7 @@ export function SystemNotice({ text, icon, kind = 'info', action, note, testID }
             onPress={action.onPress}
             style={styles.action}
           >
-            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.text]}>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.text]}>
               {action.label}
             </Text>
           </Pressable>

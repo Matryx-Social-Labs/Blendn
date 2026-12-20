@@ -98,12 +98,14 @@ describe('<ReactionBar>', () => {
     expect(onPick).not.toHaveBeenCalled()
   })
 
-  it('iOS: control glass. Android: the solid tier', async () => {
-    await render(<ReactionBar mine={[]} onPick={jest.fn()} />)
-    expect(screen.getByTestId('glass')).toBeTruthy()
-    on('android')
+  /* D-075, decided per advisor: it comes in the same gesture as the menu, so it is the same solid sheet, never glass beside it. */
+  it.each(['ios', 'android'] as const)('%s: the solid sheet material, like the menu it comes with', async (os) => {
+    on(os)
     await render(<ReactionBar mine={[]} onPick={jest.fn()} />)
     expect(screen.queryByTestId('glass')).toBeNull()
+    const [node] = screen.root!.queryAll((n) => n.props.accessibilityRole === "toolbar" && n.props.style != null)
+    const bar = StyleSheet.flatten(node.props.style)
+    expect(bar).toMatchObject({ backgroundColor: COLOR.surfaceSheet, borderWidth: 1, borderColor: COLOR.hairline })
   })
 
   it('springs in on M.snap; under Reduce Motion it fades in', async () => {

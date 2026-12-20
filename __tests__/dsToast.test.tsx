@@ -10,8 +10,8 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 
 import { Toast, toastDwell } from '../components/ds/Toast'
-import { TAB_BAR_HINT_RISE } from '../components/ds/TabBar'
-import { COLOR, DURATION, RADIUS, SIZE, SPACE } from '../lib/design/tokens'
+import { TAB_BAR_HINT_RISE, tabBarHeight } from '../components/ds/TabBar'
+import { COLOR, DURATION, RADIUS, SPACE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
@@ -93,9 +93,9 @@ describe('toastDwell', () => {
 })
 
 describe('<Toast>', () => {
-  it('iOS: a glass capsule at the top, its kind’s tint', async () => {
+  it('iOS: a solid capsule at the top (D-075), its kind’s tint kept', async () => {
     await render(<Toast kind="success" text="Saved to Going" onDismiss={jest.fn()} testID="t" />)
-    expect(screen.getByTestId('glass')).toBeTruthy()
+    expect(screen.queryByTestId('glass')).toBeNull()
     expect(flat('t')).toMatchObject({ top: SPACE.sm, left: SPACE.lg, right: SPACE.lg })
     expect(flat('t-tint').backgroundColor).toBe(COLOR.liveTint)
   })
@@ -107,9 +107,9 @@ describe('<Toast>', () => {
     expect(flat('t-body')).toMatchObject({ backgroundColor: COLOR.surfaceRaised, borderRadius: RADIUS.pressedAndroid })
     expect(flat('t').bottom).toBe(SPACE.lg)
     await render(<Toast kind="error" text="Couldn’t save." onDismiss={jest.fn()} aboveTabBar testID="t" />)
-    // Over the bar and over the centre button's check-in pill, which rises 40 above it (drive 3; 8 over the edge, the tab-bar board).
-    expect(TAB_BAR_HINT_RISE).toBe(40)
-    expect(flat('t').bottom).toBe(SPACE.tabBarBottomGapAndroid + SIZE.tabBar + TAB_BAR_HINT_RISE + SPACE.md)
+    // Over the docked bar and over the centre button's check-in pill, which rises 38.5 above its top edge (drive 3).
+    expect(TAB_BAR_HINT_RISE).toBe(38.5)
+    expect(flat('t').bottom).toBe(tabBarHeight(0) + TAB_BAR_HINT_RISE + SPACE.md)
   })
 
   it('Android: no dock sits at the bottom inset + 16; a dock of 100 lifts it to + 116; the tab roots are unchanged', async () => {
@@ -119,7 +119,7 @@ describe('<Toast>', () => {
     await render(<Toast kind="error" text="Couldn’t save." onDismiss={jest.fn()} dock={100} testID="d" />)
     expect(flat('d').bottom).toBe(INSET_BOTTOM + 100 + SPACE.lg)
     await render(<Toast kind="error" text="Couldn’t save." onDismiss={jest.fn()} aboveTabBar dock={100} testID="r" />)
-    expect(flat('r').bottom).toBe(INSET_BOTTOM + SPACE.tabBarBottomGapAndroid + SIZE.tabBar + TAB_BAR_HINT_RISE + SPACE.md)
+    expect(flat('r').bottom).toBe(tabBarHeight(INSET_BOTTOM) + TAB_BAR_HINT_RISE + SPACE.md)
   })
 
   it('reports its laid-out height, so a screen can leave room under it', async () => {

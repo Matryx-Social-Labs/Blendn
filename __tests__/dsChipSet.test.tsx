@@ -138,16 +138,19 @@ describe('the fold', () => {
   })
 })
 
-describe('touch targets never overlap (audit U-M13)', () => {
-  const rowGap = () => (StyleSheet.flatten(screen.getByTestId('s-wrap', { includeHiddenElements: true }).props.style) as { rowGap?: number }).rowGap
+describe('the gaps (mock 24 / 37: 8 both ways)', () => {
+  const wrap = () => StyleSheet.flatten(screen.getByTestId('s-wrap', { includeHiddenElements: true }).props.style) as { gap?: number; rowGap?: number; columnGap?: number }
 
-  it('the row gap is the slop a chip is given: 12 on iOS (44 − 32), 16 on Android (48 − 32), so a wrapped row’s targets only touch', async () => {
+  it('8 between chips and 8 between rows on either platform; a 36 pt chip’s 44 pt targets only touch on iOS', async () => {
     await draw()
-    expect(rowGap()).toBe(44 - 32)
+    expect(wrap().gap).toBe(8)
+    // Negative control: not the old slop-sized row gap (44 − 32).
+    expect(wrap().rowGap).toBeUndefined()
     await screen.unmount()
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true })
     await draw()
-    expect(rowGap()).toBe(48 - 32)
+    expect(wrap().gap).toBe(8)
+    expect(wrap().rowGap).toBeUndefined()
   })
 })
 

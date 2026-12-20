@@ -55,7 +55,7 @@ describe('<NotificationRow>', () => {
       <NotificationRow visual={{ type: 'creature', pseudonym: 'Cosmic Panda' }} title="Cosmic Panda liked you" context="Vinyl Night" fresh onPress={jest.fn()} testID="n" />
     )
     expect(screen.getByRole('button', { name: 'Cosmic Panda liked you, Vinyl Night, new' })).toBeTruthy()
-    expect(StyleSheet.flatten(screen.getByText('Cosmic Panda liked you', { includeHiddenElements: true }).props.style).fontFamily).toBe(FONT_FAMILY.brand[700])
+    expect(StyleSheet.flatten(screen.getByText('Cosmic Panda liked you', { includeHiddenElements: true }).props.style).fontFamily).toBe(FONT_FAMILY.brand[500])
     expect(screen.getByTestId('n-dot', { includeHiddenElements: true })).toBeTruthy()
   })
 
@@ -179,7 +179,7 @@ describe('unread → read (motion #29)', () => {
     const visual = { type: 'glyph', icon: 'sparkles' } as const
     const view = await render(<NotificationRow visual={visual} title="It’s a Blend" context="Now" fresh testID="r" />)
     expect(screen.getByTestId('r-dot', { includeHiddenElements: true })).toBeTruthy()
-    expect(StyleSheet.flatten(screen.getByText('It’s a Blend').props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[700] })
+    expect(StyleSheet.flatten(screen.getByText('It’s a Blend').props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[500] })
     await view.rerender(<NotificationRow visual={visual} title="It’s a Blend" context="Now" testID="r" />)
     expect(StyleSheet.flatten(screen.getByText('It’s a Blend').props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[500] })
   })

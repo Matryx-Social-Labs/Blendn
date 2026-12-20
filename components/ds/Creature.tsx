@@ -663,7 +663,7 @@ export const Initial = memo(function Initial({
         <Face id={id} size={size} c={c} body="" />
       </View>
       {letter ? (
-        <Text allowFontScaling={false} style={{ fontFamily: FONT_FAMILY.brand[700], fontSize: Math.round(size * INITIAL_SCALE), color: c.g }}>
+        <Text allowFontScaling={false} style={{ fontFamily: FONT_FAMILY.brand[500], fontSize: Math.round(size * INITIAL_SCALE), color: c.g }}>
           {initialOf(name)}
         </Text>
       ) : null}

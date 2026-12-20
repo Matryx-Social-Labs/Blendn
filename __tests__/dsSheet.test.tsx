@@ -245,31 +245,41 @@ describe('<Sheet>', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('iOS: sheet glass under a 60% backdrop, a 36×5 handle', async () => {
+  // D-070, mock-ups 34–37 (decided per advisor): one solid sheet on both platforms, #171515, radius 24, a 10% top line.
+  it('iOS: the solid #171515 sheet at radius 24 with a 10% top line, no glass, under the 64% backdrop, the 36×4 grabber at 16%', async () => {
     await render(signOut())
-    expect(screen.getByTestId('glass')).toBeTruthy()
+    // Negative control: not the iOS glass it was (the GlassView mock's testID).
+    expect(screen.queryByTestId('glass')).toBeNull()
+    expect(flat('s')).toMatchObject({
+      backgroundColor: COLOR.surfaceSheet,
+      borderTopWidth: 1,
+      borderTopColor: COLOR.hairline,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+    })
+    expect(COLOR.surfaceSheet).toBe('#171515')
     expect(flat('s-scrim').backgroundColor).toBe(COLOR.backdrop)
-    expect(flat('s-handle')).toMatchObject({ width: 36, height: 5 })
+    expect(COLOR.backdrop).toBe('rgba(0,0,0,0.64)')
+    expect(flat('s-handle')).toMatchObject({ width: 36, height: 4, borderRadius: 2, backgroundColor: COLOR.hairlineStrong })
   })
 
   /* Me + settings A drive 2026-11-18: on Android the secondary's fill was the solid sheet's own `surface` (Sign out, Done). */
-  it.each([
-    ['ios', MATERIAL.fillOnGlass],
-    ['android', COLOR.surfaceRaised],
-  ] as const)('%s: a secondary action steps up off the sheet (%s) and keeps its rim', async (os, fill) => {
+  it.each(['ios', 'android'] as const)('%s: a secondary action steps up off the solid sheet (surfaceRaised) and keeps its rim', async (os) => {
     on(os)
     await render(signOut({ actions: [{ label: 'Sign out', kind: 'secondary', onPress: jest.fn(), testID: 'out' }] }))
-    expect(flat('out').backgroundColor).toBe(fill)
-    expect(flat('out').backgroundColor).not.toBe(MATERIAL.solidSheet)
+    expect(flat('out').backgroundColor).toBe(COLOR.surfaceRaised)
+    expect(flat('out').backgroundColor).not.toBe(MATERIAL.fillOnGlass)
+    expect(flat('out').backgroundColor).not.toBe(COLOR.surfaceSheet)
     expect(flat('out-rim').borderColor).toBe(COLOR.inputBorder)
   })
 
-  it('Android: solid under a 50% scrim, a 32×4 handle', async () => {
+  it('Android: the solid sheet in the mock-ups’ #171515 under the same scrim and grabber', async () => {
     on('android')
     await render(signOut())
     expect(screen.queryByTestId('glass')).toBeNull()
-    expect(flat('s-scrim').backgroundColor).toBe('rgba(13,12,12,0.5)')
-    expect(flat('s-handle')).toMatchObject({ width: 32, height: 4 })
+    expect(flat('s')).toMatchObject({ backgroundColor: COLOR.surfaceSheet, borderTopColor: COLOR.hairline, borderTopLeftRadius: 24 })
+    expect(flat('s-scrim').backgroundColor).toBe(COLOR.backdrop)
+    expect(flat('s-handle')).toMatchObject({ width: 36, height: 4, backgroundColor: COLOR.hairlineStrong })
   })
 
   it('opens at its detent: short 34%, medium 56%, tall 92% of the screen', async () => {
@@ -333,8 +343,7 @@ describe('<Sheet>', () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
     await render(signOut())
     await act(async () => {})
-    // The sheet is iOS 26 glass here (the mock names it `glass`).
-    expect(flat('glass').borderColor).toBe(MATERIAL.hairlineIncreaseContrast)
+    expect(flat('s').borderColor).toBe(MATERIAL.hairlineIncreaseContrast)
     expect(StyleSheet.flatten(screen.getByText(/sign in again/).props.style).color).toBe(COLOR.textPrimary)
   })
 })
@@ -377,14 +386,14 @@ describe('the foot over a keyboard (Board composer drive: a dead band between Ca
       return { remove: () => {} }
     }) as never)
     await render(signOut())
-    // The sheet's own glass (the mock names it 'glass'): its padding is the foot.
-    const pad = () => flat('glass').paddingBottom
+    // The sheet's own padding is the foot.
+    const pad = () => flat('s').paddingBottom
     const resting = pad()
     const windowHeight = Dimensions.get('window').height
     await act(async () => handlers.keyboardWillShow({ endCoordinates: { height: 300, screenY: windowHeight - 300 } }))
     expect(pad()).toBe(8)
     // And it never rises past the status bar: capped at the keyboard's top, less the top inset and a margin.
-    expect(flat('glass').maxHeight).toBe(sheetMaxHeight(windowHeight, 0, windowHeight - 300))
+    expect(flat('s').maxHeight).toBe(sheetMaxHeight(windowHeight, 0, windowHeight - 300))
     await act(async () => handlers.keyboardWillHide())
     expect(pad()).toBe(resting)
     spy.mockRestore()
@@ -411,7 +420,6 @@ describe('the cap (drive 2: the composer slid under the status bar with the keyb
     await act(async () => fireEvent(screen.getByTestId('s-root', { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 412, height: 915 } } }))
     // The keyboard's height excludes the navigation bar; its top edge is what bounds the sheet.
     await act(async () => handlers.keyboardDidShow({ endCoordinates: { height: 300, screenY: 567 } }))
-    // Android draws the sheet's material solid (no glass): the sheet is its testID.
     expect(flat('s').maxHeight).toBe(567 - 0 - 8)
     await act(async () => handlers.keyboardDidHide())
     expect(flat('s').maxHeight).toBe(915 - 0 - 8)
@@ -796,7 +804,7 @@ describe('the place view over a keyboard (render)', () => {
     await keyboard()
     expect(place().marginBottom).toBe(336)
     expect(place().height).toBeUndefined()
-    expect(flat('glass').maxHeight).toBe(852 - 336 - 8)
+    expect(flat('s').maxHeight).toBe(852 - 336 - 8)
   })
 
   it('there is one lift: the sheet draws no KeyboardAvoidingView of its own', () => {
@@ -1074,45 +1082,37 @@ describe('the swipe-to-dismiss hands its velocity on (DS #5: release on M.fling)
   })
 
   /*
-   * SCRUM-1003: the place view (an ancestor of the glass) faded from 0, and a visual effect view under an ancestor with
-   * alpha < 1 draws without its effect: every sheet was see-through on iOS 26+ with Reduce Motion on. The glass is now
-   * presented in place by mounting (§5.2 rule 6); only what is drawn on it fades, and it leaves by unmounting.
+   * D-070 (decided per advisor): the sheet is solid on both platforms, with no visual effect view to lose under a fading
+   * ancestor (SCRUM-1003 was glass only), so under Reduce Motion the whole sheet fades in and out over 200, as DS #5 says.
    */
-  describe('(c) Reduce Motion: the glass appears in place, its content fades over 200, and the drag still tracks', () => {
+  describe('(c) Reduce Motion: the solid sheet fades in and out whole over 200, on both platforms, and the drag still tracks', () => {
     beforeEach(() => reduceMotion.mockReturnValue(true))
-    /** The static opacities on the way from the glass up to the Modal (the animated one is `opacity('make-place')`). */
-    const aboveGlass = () => {
-      const seen: number[] = []
-      for (let n = screen.getByTestId('glass', { includeHiddenElements: true }).parent; n; n = n.parent) {
-        const o = StyleSheet.flatten(n.props?.style)?.opacity
-        if (typeof o === 'number') seen.push(o)
-      }
-      return seen
-    }
     /** As it is now (the animated value), not the first paint's. */
     const opacity = (id: string) => (Reanimated.getAnimatedStyle(screen.getByTestId(id, { includeHiddenElements: true })) as { opacity?: number }).opacity
 
-    it('opens with nothing above the glass below full opacity, first frame and last; the content fades in over 200', async () => {
-      await render(signOut({ visible: true, testID: 'make' }))
-      expect(aboveGlass().every((o) => o === 1)).toBe(true)
-      // The place view (the glass's holder) has no opacity at all, animated or not.
-      expect(opacity('make-place')).toBeUndefined()
-      expect(opacity('make-content')).toBe(0)
+    it.each(['ios', 'android'] as const)('%s: opens by fading the whole sheet in over 200, with no travel', async (os) => {
+      on(os)
+      const kc = require('react-native-keyboard-controller')
+      const kcSpy = jest.spyOn(kc.KeyboardEvents, 'addListener').mockImplementation((() => ({ remove: () => {} })) as never)
+      const r = await render(signOut({ visible: true, testID: 'make' }))
+      expect(opacity('make-place')).toBe(0)
       expect(withTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 200 }))
       expect(withSpring).not.toHaveBeenCalledWith(0, expect.objectContaining({ stiffness: SPRING.travel.stiffness }))
       await act(async () => jest.advanceTimersByTime(250))
-      expect(opacity('make-place')).toBeUndefined()
-      expect(opacity('make-content')).toBe(1)
+      expect(opacity('make-place')).toBe(1)
+      r.unmount()
+      kcSpy.mockRestore()
     })
 
-    it('closes by unmounting the glass at once while the scrim fades over 200: it never fades and is never left behind', async () => {
+    it('closes by fading the whole sheet out over 200 (still there mid-fade), then it is gone', async () => {
       const r = await render(signOut({ visible: true, testID: 'make' }))
       await act(async () => jest.advanceTimersByTime(250))
       withTiming.mockClear()
       await r.rerender(signOut({ visible: false, testID: 'make' }))
-      expect(screen.queryByTestId('glass', { includeHiddenElements: true })).toBeNull()
-      expect(screen.getByTestId('make-scrim', { includeHiddenElements: true })).toBeTruthy()
       expect(withTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: 200 }))
+      await act(async () => jest.advanceTimersByTime(100))
+      expect(opacity('make-place')).toBeGreaterThan(0)
+      expect(opacity('make-place')).toBeLessThan(1)
       await act(async () => jest.advanceTimersByTime(250))
       expect(screen.queryByTestId('make-scrim', { includeHiddenElements: true })).toBeNull()
     })
@@ -1120,7 +1120,7 @@ describe('the swipe-to-dismiss hands its velocity on (DS #5: release on M.fling)
     it('focus goes to the title once it has faded in, not while it is at 0; and again on a re-open mid-exit (no second onShow)', async () => {
       const send = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {})
       const r = await render(signOut({ visible: true, testID: 'make' }))
-      // The test Modal fires onShow as it is drawn (jest.setup.js): nothing is sent while the title is at 0.
+      // The test Modal fires onShow as it is drawn (jest.setup.js): nothing is sent while the sheet is at 0.
       expect(send).not.toHaveBeenCalled()
       await act(async () => jest.advanceTimersByTime(250))
       expect(send).toHaveBeenCalledTimes(1)
@@ -1132,35 +1132,14 @@ describe('the swipe-to-dismiss hands its velocity on (DS #5: release on M.fling)
       send.mockRestore()
     })
 
-    it('the solid tier (Android, Reduce Transparency) has no glass to break: the whole sheet fades in and out over 200, as DS #5 says', async () => {
-      on('android')
-      // The jest preset's react-native-keyboard-controller listeners return nothing; the Android path needs a subscription.
-      const kc = require('react-native-keyboard-controller')
-      const kcSpy = jest.spyOn(kc.KeyboardEvents, 'addListener').mockImplementation((() => ({ remove: () => {} })) as never)
-      const r = await render(signOut({ visible: true, testID: 'make' }))
-      expect(opacity('make-place')).toBe(0)
-      expect(opacity('make-content')).toBe(1)
-      await act(async () => jest.advanceTimersByTime(250))
-      expect(opacity('make-place')).toBe(1)
-      await r.rerender(signOut({ visible: false, testID: 'make' }))
-      // Still there, fading: not unmounted at once as the glass is.
-      await act(async () => jest.advanceTimersByTime(100))
-      expect(opacity('make-place')).toBeGreaterThan(0)
-      expect(opacity('make-place')).toBeLessThan(1)
-      r.unmount()
-      kcSpy.mockRestore()
-    })
-
-    it('a re-open while the scrim is still leaving fades its content in again', async () => {
+    it('a re-open while it is still leaving fades it in again', async () => {
       const r = await render(signOut({ visible: true, testID: 'make' }))
       await act(async () => jest.advanceTimersByTime(250))
       await r.rerender(signOut({ visible: false, testID: 'make' }))
       await act(async () => jest.advanceTimersByTime(100))
       await r.rerender(signOut({ visible: true, testID: 'make' }))
-      expect(aboveGlass().every((o) => o === 1)).toBe(true)
-      expect(opacity('make-content')).toBe(0)
       await act(async () => jest.advanceTimersByTime(250))
-      expect(opacity('make-content')).toBe(1)
+      expect(opacity('make-place')).toBe(1)
     })
 
     it('a flick still dismisses, with no travelling exit', async () => {

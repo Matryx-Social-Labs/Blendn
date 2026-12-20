@@ -93,7 +93,6 @@ export const minTarget = () => (Platform.OS === 'android' ? SIZE.targetAndroid :
 const BOLDER: Record<string, string> = {
   [FONT_FAMILY.brand[400]]: FONT_FAMILY.brand[700],
   [FONT_FAMILY.brand[500]]: FONT_FAMILY.brand[700],
-  [FONT_FAMILY.brand[700]]: FONT_FAMILY.brand[900],
   [FONT_FAMILY.mono[500]]: FONT_FAMILY.mono[700],
 }
 
@@ -199,17 +198,16 @@ export function useAnnounced(
 }
 
 /**
- * What a control sits on (prompt 13 §0): the ink page, a surface card, or glass (a Sheet on iOS, the home drawer). Chip and
- * SegmentedControl read it, so a call site never passes a fill.
+ * What a control sits on (prompt 13 §0): the ink page, a surface card, the solid #171515 sheet (D-075: the Sheet and the
+ * sheet and toast materials give it once), or glass (the home drawer, a dock). Chip and SegmentedControl read it, so a call
+ * site never passes a fill. The sheet is darker than a surface card: what sinks on a card (sunken) vanishes there.
  */
-export type Ground = 'ink' | 'surface' | 'glass'
+export type Ground = 'ink' | 'surface' | 'sheet' | 'glass'
 const GroundContext = createContext<Ground>('ink')
 export const GroundProvider = GroundContext.Provider
 export const useGround = () => useContext(GroundContext)
 /** The resting fill of a chip on this ground. */
 export const chipRest = (ground: Ground) => (ground === 'glass' ? COLOR.chipFillOnGlass : ground === 'surface' ? COLOR.surfaceSunken : COLOR.surface)
-/** A SegmentedControl's track: solid even on glass (§12). */
-export const trackFill = (ground: Ground) => (ground === 'surface' ? COLOR.surfaceSunken : COLOR.surface)
 
 /**
  * A CSS transition over `quick` on the gentle curve for the given properties (Reanimated 4: off the JS thread, interruptible,
@@ -289,4 +287,4 @@ export const FADE_END_ONLY = { start: 0, end: SPACE.xxxl }
 
 /** Flow 4's page title (`.t28` on the event page, `.vt` on the venue page): 28/33, 700, -0.5. Capped at display's 1.5×. */
 // design-exception: the board's page title sits between TYPE.title (24) and TYPE.display (34); one place, for both pages.
-export const PAGE_TITLE = { fontFamily: FONT_FAMILY.brand[700], fontSize: 28, lineHeight: 33, letterSpacing: -0.5 } as const
+export const PAGE_TITLE = { fontFamily: FONT_FAMILY.brand[500], fontSize: 28, lineHeight: 33, letterSpacing: -0.5 } as const

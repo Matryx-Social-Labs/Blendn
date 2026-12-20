@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text as RNText, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text as RNText, TextInput, View } from 'react-native'
 
 import { Avatar } from '../ds/Avatar'
 import { Button } from '../ds/Button'
@@ -80,8 +80,6 @@ export function LobbyCompose({
   ticketsHidden?: boolean
 }) {
   const bold = useBoldText()
-  // The sheet is glass on iOS and a solid surface on Android (`Sheet`): a fill on it follows.
-  const onGlass = Platform.OS === 'ios'
   const titleRef = useRef<View>(null)
   const [kind, setKind] = useState<BoardPostKind>(initialKind)
   const [subKind, setSubKind] = useState(() => firstKind(initialKind, subKinds, ticketsHidden))
@@ -106,12 +104,11 @@ export function LobbyCompose({
           <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.secondary]}>Cancel</RNText>
         </Pressable>
         <View ref={titleRef} accessible accessibilityRole="header" style={styles.headTitle}>
-          <RNText numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.group} style={[font('group', bold), styles.ink, styles.center]}>New post</RNText>
+          <RNText numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink, styles.center]}>New post</RNText>
         </View>
         <Button
             label="Post"
             kind={ready ? 'primary' : 'secondary'}
-            onGlass={onGlass}
             size="pill"
             disabled={!ready}
             loading={posting}
@@ -158,7 +155,7 @@ export function LobbyCompose({
               <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink]}>Spots</RNText>
               <RNText maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.secondary]}>How many can join you</RNText>
             </View>
-            <Stepper label="How many can join you" value={spots} onChange={setSpots} min={1} max={MAX_SPOTS} onGlass={onGlass} disabled={posting} compact />
+            <Stepper label="How many can join you" value={spots} onChange={setSpots} min={1} max={MAX_SPOTS} disabled={posting} compact />
           </View>
         ) : null}
         <TextInput

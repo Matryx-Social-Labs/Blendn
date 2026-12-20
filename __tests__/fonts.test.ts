@@ -51,7 +51,8 @@ describe('fonts', () => {
     // `Set<string>` explicitly: `TYPE` is `as const`, so its family names
     // infer as a literal union and comparing them against plain strings is an
     // error rather than the lookup it reads as.
-    const used = new Set<string>(STYLES.map(([, s]) => s.fontFamily))
+    // Plus the weight Bold Text steps up to (`type.bold-text`), which no role names.
+    const used = new Set<string>([...STYLES.map(([, s]) => s.fontFamily), ...Object.values(FONT_FAMILY).flatMap((w) => Object.values(w))])
     for (const family of loaded) {
       expect([family, used.has(family)]).toEqual([family, true])
     }
@@ -103,7 +104,7 @@ describe('fonts', () => {
 
   /*
    * Jest maps every Satoshi .otf to a stub, so a typo in one of lib/fonts.ts's
-   * four requires would pass here and fail only in Metro. Where the folder is
+   * three requires would pass here and fail only in Metro. Where the folder is
    * present (a developer's machine, a build machine), each required file must
    * be in it; CI has no folder and skips this.
    */
@@ -111,7 +112,7 @@ describe('fonts', () => {
     const required = [
       ...fs.readFileSync(path.join(ROOT, 'lib/fonts.ts'), 'utf8').matchAll(/require\('\.\.\/(assets\/fonts\/satoshi\/[^']+)'\)/g),
     ].map((m) => m[1])
-    expect(required).toHaveLength(4)
+    expect(required).toHaveLength(3)
     if (!fs.existsSync(path.join(ROOT, 'assets/fonts/satoshi'))) return
     expect(required.filter((rel) => !fs.existsSync(path.join(ROOT, rel)))).toEqual([])
   })

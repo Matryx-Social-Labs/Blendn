@@ -86,9 +86,11 @@ describe('a blocked crew’s wave never reaches the crew chat (task 17 b1, task 
 })
 
 describe('Share a crew link (S7 b2)', () => {
-  it('the row sits on the sheet’s own plate: the page’s card is the colour of Android’s solid sheet', () => {
-    expect(src('components/crews/InviteFriendsSheet.tsx')).toContain('<RowsCard onSheet')
-    expect(src('components/crews/RowsCard.tsx')).toContain('onSheet: { backgroundColor: SHEET_FILL }')
+  it('the row sits on the card’s own surface, which shows on the solid #171515 sheet (D-075): no sheet-only plate', () => {
+    expect(src('components/crews/InviteFriendsSheet.tsx')).toContain('<RowsCard testID="crew-link">')
+    expect(src('components/crews/RowsCard.tsx')).toContain("card: { borderRadius: RADIUS.sheet, backgroundColor: COLOR.surface")
+    // Negative control: the plate tuned to Android's old #242121 sheet is gone.
+    expect(src('components/crews/RowsCard.tsx')).not.toContain('onSheet')
   })
   it('is shared with the one link builder’s words, through the system sheet', () => {
     expect(src('app/crews/[crewId].tsx')).toContain("shareNatively({ kind: 'crew', name: crew.name, url: result.data.url })")

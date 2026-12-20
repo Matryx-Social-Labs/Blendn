@@ -42,22 +42,24 @@ it('the feed’s window starts at the capsule’s bottom edge, its first message
   expect(under.paddingTop).toBe(frame.paddingTop)
 })
 
-describe('the capsule is the Flow 5 builder’s (flow5.js header): 56 on iOS, 60 on Android, 28 round', () => {
+describe('the capsule is the Flow 5 builder’s (flow5.js header): 56 on iOS, 60 on Android, fully round', () => {
   const capsule = () => StyleSheet.flatten(screen.getByTestId('hdr-capsule').props.style)
   const header = <ChatHeader title="Vinyl Night" leading={<Text>c</Text>} onBack={() => {}} onMore={() => {}} moreLabel="Room info" testID="hdr" />
   afterEach(() => Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true }))
 
-  it('iOS: 56 (SIZE.input), radius 28 (RADIUS.button: fully round), and the feed starts at its foot', async () => {
+  it('iOS: 56 (SIZE.input), fully round (RADIUS.capsule: RADIUS.button is 16 since D-070), and the feed starts at its foot', async () => {
     await render(header)
-    expect(capsule()).toMatchObject({ height: SIZE.input, borderRadius: RADIUS.button, gap: 10, paddingLeft: SPACE.xs, paddingRight: SPACE.sm })
-    expect(RADIUS.button * 2).toBe(SIZE.input)
+    expect(capsule()).toMatchObject({ height: SIZE.input, borderRadius: RADIUS.capsule, gap: 10, paddingLeft: SPACE.xs, paddingRight: SPACE.sm })
+    expect(RADIUS.capsule * 2).toBeGreaterThanOrEqual(SIZE.input)
+    // Negative control: not the 16 corner a button has now.
+    expect(capsule().borderRadius).not.toBe(RADIUS.button)
     expect(chatFeedFrame(INSET_TOP).style.marginTop).toBe(INSET_TOP + 2 + SIZE.input)
   })
 
-  it('Android: 60 with the builder’s 28 radius, and the feed follows the taller capsule', async () => {
+  it('Android: 60, fully round, and the feed follows the taller capsule', async () => {
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true })
     await render(header)
-    expect(capsule()).toMatchObject({ height: 60, borderRadius: RADIUS.button })
+    expect(capsule()).toMatchObject({ height: 60, borderRadius: RADIUS.capsule })
     expect(chatFeedFrame(INSET_TOP).style.marginTop).toBe(INSET_TOP + 2 + 60)
     expect(chatHeaderBottom(INSET_TOP)).toBe(INSET_TOP + 2 + 60 + SPACE.md)
   })
@@ -75,16 +77,16 @@ describe('rc9 D4: a name of two lines keeps its subtitle at large text', () => {
 
   it('the capsule grows with the text, to the header’s cap, and the feed starts at its new foot', async () => {
     expect(chatCapsuleHeight(1)).toBe(SIZE.input)
-    expect(chatCapsuleHeight(1.3)).toBe(SIZE.input + 17)
+    expect(chatCapsuleHeight(1.3)).toBe(SIZE.input + 19)
     // Past the cap the header's own text stops growing, so does the capsule.
     expect(chatCapsuleHeight(3.5)).toBe(chatCapsuleHeight(1.3))
     // Never below the builder's height: a smaller-than-default text size is not a shorter capsule.
     expect(chatCapsuleHeight(0.85)).toBe(SIZE.input)
     await atScale(1.3)
     await render(header)
-    // Negative control: a capsule fixed at 56 (the old `chatCapsuleHeight()`) fails this: two 26 pt lines and a 21 pt one need 73.
-    expect(capsule().height).toBe(SIZE.input + 17)
-    expect(chatFeedFrame(INSET_TOP, 0, 1.3).style.marginTop).toBe(INSET_TOP + 2 + SIZE.input + 17)
-    expect(chatHeaderBottom(INSET_TOP, 1.3)).toBe(INSET_TOP + 2 + SIZE.input + 17 + SPACE.md)
+    // Negative control: a capsule fixed at 56 (the old `chatCapsuleHeight()`) fails this: two 31 pt lines (bodyStrong 24 at 1.3) and a 21 pt one need 75.
+    expect(capsule().height).toBe(SIZE.input + 19)
+    expect(chatFeedFrame(INSET_TOP, 0, 1.3).style.marginTop).toBe(INSET_TOP + 2 + SIZE.input + 19)
+    expect(chatHeaderBottom(INSET_TOP, 1.3)).toBe(INSET_TOP + 2 + SIZE.input + 19 + SPACE.md)
   })
 })

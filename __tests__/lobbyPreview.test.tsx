@@ -191,8 +191,8 @@ describe('Going: New in the Lobby (the server’s count, SCRUM-1115)', () => {
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/board/[eventId]', params: { eventId: 'ev1' } })
     expect(screen.queryByText('New in the Lobby')).toBeNull()
     expect(api.getBoard).not.toHaveBeenCalled()
-    // Sheet 14's `.nlb .sub`: 13/18, so the quiet line is the board's height (meta's 14/20 drew it 2 pt taller).
-    expect(StyleSheet.flatten(screen.getByText('Rides, plus-ones and hellos before the night', { includeHiddenElements: true }).props.style)).toMatchObject({ fontSize: 13, lineHeight: 18 })
+    // The note role: 13/20 since D-070 (the mock-ups' note; it was sheet 14's 13/18).
+    expect(StyleSheet.flatten(screen.getByText('Rides, plus-ones and hellos before the night', { includeHiddenElements: true }).props.style)).toMatchObject({ fontSize: 13, lineHeight: 20 })
     await render(<NewInLobbyRow eventId="ev1" count={0} />)
     expect(screen.getByRole('button', { name: 'The Lobby. Rides, plus-ones and hellos before the night' })).toBeTruthy()
     // A page the Lobby refuses costs only the faces: the server's count still says what is new.

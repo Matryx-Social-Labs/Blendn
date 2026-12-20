@@ -36,7 +36,10 @@ import { TabBar } from '../components/ds/TabBar'
 import { BanterRow } from '../components/banter/BanterParts'
 import { DockRow } from '../components/ds/DockRow'
 import { NAVIGATOR_ROUTES, TextSizeBoundary } from '../components/TextSizeBoundary'
-import { MAX_FONT_SCALE, SPACE } from '../lib/design/tokens'
+import { MAX_FONT_SCALE, TYPE } from '../lib/design/tokens'
+
+/** Six of the row title's em: the measure a title keeps beside a trailing piece. */
+const EM = TYPE.rowTitle.fontSize
 import { ChatHeader } from '../components/chat/ChatHeader'
 import { MatchOpenerCard, RevealLine, SayHi } from '../components/chat/DmParts'
 import { RevealBar } from '../components/ds/RevealBar'
@@ -229,8 +232,8 @@ describe('at AX XXXL (fontScale 3.571)', () => {
     expect(screen.getByTestId('row-trail', hidden)).toContainElement(screen.getByTestId('row-toggle', hidden))
     expect(screen.getByText('Friends can see I’m here').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.bodyStrong)
     expect(screen.getByText(hint).props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.meta)
-    // The hairline starts at the stacked text's edge, not past a glyph that is now above it.
-    expect(StyleSheet.flatten(screen.getByTestId('g-hairline', hidden).props.style).marginLeft).toBe(SPACE.lg)
+    // The divider runs the group's full width (D-070, mock-up 07), so a stacked row needs no text edge for it.
+    expect(StyleSheet.flatten(screen.getAllByTestId('g-divider', hidden)[0].props.style).marginLeft).toBeUndefined()
     expect(uncapped(screen.toJSON())).toEqual([])
   })
 
@@ -322,7 +325,7 @@ describe('a 360 dp phone at font scale 1.3 (Android, RC drive 3: text one word p
     )
     const body = screen.getByTestId('make-crew-row-body', hidden)
     expect(StyleSheet.flatten(body.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
-    expect(flat('make-crew-row-text')).toMatchObject({ flexBasis: Math.round(6 * 17 * 1.3), minWidth: Math.round(6 * 17 * 1.3), flexGrow: 1 })
+    expect(flat('make-crew-row-text')).toMatchObject({ flexBasis: Math.round(6 * EM * 1.3), minWidth: Math.round(6 * EM * 1.3), flexGrow: 1 })
     expect(flat('make-crew-row-text').flex).toBeUndefined()
     expect(body).toContainElement(screen.getByTestId('make-crew-row-accessory', hidden))
     expect(flat('make-crew-row-accessory').flexShrink).toBe(1)
@@ -422,7 +425,7 @@ describe('an ordinary phone at an ordinary size keeps text and its trailing piec
   it('375 dp at 1.0 (an iPhone SE or mini) takes the measure: the threshold is exclusive (review R7)', async () => {
     await at(375, 1)
     await render(crewRow())
-    expect(basis('make-crew-row-text')).toBe(6 * 17)
+    expect(basis('make-crew-row-text')).toBe(6 * EM)
     await at(376, 1)
     await render(crewRow())
     expect(basis('make-crew-row-text')).toBe(0)
@@ -431,10 +434,10 @@ describe('an ordinary phone at an ordinary size keeps text and its trailing piec
   it('360 dp at 1.3, and a narrow phone at 1.0, take the measure', async () => {
     await at(360, 1.3)
     await render(crewRow())
-    expect(basis('make-crew-row-text')).toBe(Math.round(6 * 17 * 1.3))
+    expect(basis('make-crew-row-text')).toBe(Math.round(6 * EM * 1.3))
     await at(360, 1)
     await render(crewRow())
-    expect(basis('make-crew-row-text')).toBe(6 * 17)
+    expect(basis('make-crew-row-text')).toBe(6 * EM)
   })
 })
 

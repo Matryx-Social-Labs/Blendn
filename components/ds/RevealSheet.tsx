@@ -156,7 +156,7 @@ export function RevealSide({
           may take two lines and, at the AX sizes, the status too, so the strip stays a strip (C28).
         */}
         <View accessible accessibilityLabel={`${side.name}, ${status}`} style={styles.words}>
-          <Text numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+          <Text numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>
             {side.name}
           </Text>
           <Text numberOfLines={largeText ? 2 : 1} maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), { color: contrast ? COLOR.textPrimary : COLOR.textSecondary }]}>
@@ -181,7 +181,7 @@ export function RevealSide({
           </View>
           {mine && revealed.length ? (
             <View style={[styles.pill, styles.revealed, styles.action]}>
-              <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), { color: COLOR.textSecondary }]}>
+              <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), { color: COLOR.textSecondary }]}>
                 Revealed
               </Text>
             </View>

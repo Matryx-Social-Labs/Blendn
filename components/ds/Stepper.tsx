@@ -9,7 +9,7 @@ import { H } from '../../lib/haptics'
 import { useReducedMotion } from '../../lib/motion'
 import { OPACITY } from '../../lib/theme'
 import { RollingNumber } from './RollingNumber'
-import { IC_HAIRLINE, PRESSED_WASH, useIncreaseContrast } from './shared'
+import { type Ground, IC_HAIRLINE, PRESSED_WASH, useGround, useIncreaseContrast } from './shared'
 
 /** The number holds at least two digits' width, so the discs never shift between 9 and 10. */
 const NUMBER_MIN_WIDTH = 24
@@ -30,8 +30,6 @@ export type StepperProps = {
   min?: number
   /** Past ~20 it is a field, not a stepper. */
   max?: number
-  /** On an iOS glass sheet: 8% white discs. Otherwise surfaceSunken (Android's solid sheet). */
-  onGlass?: boolean
   /** While posting: 45%, nothing steps. */
   disabled?: boolean
   /** The Lobby compose sheet's `.lstep`: 40 pt discs 4 apart around a 36 pt number, each disc's slop still a 44 target. */
@@ -40,6 +38,9 @@ export type StepperProps = {
   previewState?: 'pressed-minus' | 'pressed-plus'
   testID?: string
 }
+
+/** The discs on their ground: 8% white on glass, a control's raised tier on the solid sheet (D-075), sunken on the page or a card. */
+const discFill = (ground: Ground) => (ground === 'glass' ? MATERIAL.fillOnGlass : ground === 'sheet' ? COLOR.surfaceRaised : COLOR.surfaceSunken)
 
 /**
  * A small integer with a floor and a ceiling
@@ -55,9 +56,10 @@ export type StepperProps = {
  * buttons. The number caps at 1.3×; the discs are fixed. Increase Contrast:
  * the 50% hairline on the discs.
  */
-export function Stepper({ label, value, onChange, min = 1, max = 20, onGlass = false, disabled = false, compact = false, previewState, testID }: StepperProps) {
+export function Stepper({ label, value, onChange, min = 1, max = 20, disabled = false, compact = false, previewState, testID }: StepperProps) {
   const android = Platform.OS === 'android'
   const contrast = useIncreaseContrast()
+  const discColor = discFill(useGround())
   const reduceMotion = useReducedMotion()
   const [down, setDown] = useState<Side | null>(null)
   const nudge = useSharedValue(0)
@@ -96,7 +98,7 @@ export function Stepper({ label, value, onChange, min = 1, max = 20, onGlass = f
           style={[
             styles.disc,
             compact && styles.discCompact,
-            { backgroundColor: onGlass ? MATERIAL.fillOnGlass : COLOR.surfaceSunken },
+            { backgroundColor: discColor },
             android && pressed && { borderRadius: RADIUS.pressedAndroid },
             contrast && IC_HAIRLINE,
             atBound && { opacity: OPACITY.disabled },

@@ -156,10 +156,10 @@ describe('Room info (I-A)', () => {
 })
 
 describe('the cards show on both platforms’ sheets', () => {
-  it('on Android’s surface sheet a card is sunken, never the sheet’s own surface', () => {
-    expect(cardFill('surface')).toBe(COLOR.surfaceSunken)
-    expect(cardFill('surface')).not.toBe(COLOR.surface)
+  it('on the solid #171515 sheet (D-075) a card is the surface, never the sunken tone (1.02:1 there)', () => {
+    expect(cardFill('sheet')).toBe(COLOR.surface)
+    expect(cardFill('sheet')).not.toBe(COLOR.surfaceSunken)
   })
-  // Control: iOS's glass sheet keeps the board's surface card.
-  it('on iOS’s glass a card is surface', () => expect(cardFill('glass')).toBe(COLOR.surface))
+  // Control: a card nested on a surface card still sinks.
+  it('on a surface card a card is sunken', () => expect(cardFill('surface')).toBe(COLOR.surfaceSunken))
 })

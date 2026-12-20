@@ -80,11 +80,10 @@ function MutedRoomsContent() {
       testID="muted-rooms-partial-empty"
     />
   ) : (
-    // Centred on the page (remaining-screens 05 A): both ways to mute, and one neutral way on to where they are.
+    // Centred on the page: both ways to mute, and one neutral way on. The glyph unlit (mock 17; decided per advisor).
     <View style={styles.centred}>
       <StateScreen
         icon="bell-off"
-        litWell
         title="No muted rooms"
         body="Mute a room from its info, or swipe a chat left in the Banter. It lands here, so you can turn it back on."
         actions={[{ label: 'Go to the Banter', kind: 'secondary', onPress: () => router.navigate('/(tabs)/chat') }]}

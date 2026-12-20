@@ -4,7 +4,7 @@ import { AccessibilityInfo, Keyboard, Platform, StyleSheet, Text, TextInput, Vie
 import { COLOR, FONT_FAMILY, ICON, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { OPACITY } from '../../lib/theme'
 import { DOOR_CODE_LENGTH, type DoorCodeSheetModel } from '../../lib/useCheckInFlow'
-import { FieldBorder, FieldLabel } from '../ds/TextField'
+import { FIELD_CARET, FieldBorder, FieldLabel } from '../ds/TextField'
 import { Sheet } from '../ds/Sheet'
 import { font, useBoldText, useIncreaseContrast, useLargeText } from '../ds/shared'
 import { Icon } from '../ui/Icon'
@@ -126,8 +126,7 @@ export function DoorCodeSheet({ door, eventLine, testID }: { door: DoorCodeSheet
             returnKeyType="go"
             placeholder="••• •••"
             placeholderTextColor={COLOR.textTertiary}
-            selectionColor={COLOR.textPrimary}
-            cursorColor={COLOR.textPrimary}
+            {...FIELD_CARET}
             maxFontSizeMultiplier={MAX_FONT_SCALE.numericDisplay}
             accessibilityLabel="Door code"
             accessibilityHint={error ?? HINT}

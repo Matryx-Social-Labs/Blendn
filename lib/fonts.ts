@@ -25,9 +25,9 @@ export const FONT_MODULES = {
    * The design system's families (lib/design/tokens.ts `FONT_FAMILY`). Liquid
    * Ember's Plus Jakarta Sans and Manrope were retired and are not loaded.
    *
-   * Satoshi is the unmodified Fontshare OTF, required from a gitignored folder:
+   * Satoshi is the unmodified Fontshare OTF (400, 500, and 700 for Bold Text only: the mock-ups set nothing heavier than 500, D-070), required from a gitignored folder:
    * the ITF licence lets the app embed it but not this public repo publish it.
-   * A build without the four files fails to bundle, by name, rather than
+   * A build without the three files fails to bundle, by name, rather than
    * shipping the system font — docs/RELEASING.md, "Satoshi", says where they
    * come from. Geist Mono is OFL, from its npm package — the two files by
    * path: the package's index requires all eighteen weights, and every one
@@ -36,7 +36,6 @@ export const FONT_MODULES = {
   Satoshi_400Regular: require('../assets/fonts/satoshi/Satoshi-Regular.otf'),
   Satoshi_500Medium: require('../assets/fonts/satoshi/Satoshi-Medium.otf'),
   Satoshi_700Bold: require('../assets/fonts/satoshi/Satoshi-Bold.otf'),
-  Satoshi_900Black: require('../assets/fonts/satoshi/Satoshi-Black.otf'),
   GeistMono_500Medium: require('@expo-google-fonts/geist-mono/500Medium/GeistMono_500Medium.ttf'),
   GeistMono_700Bold: require('@expo-google-fonts/geist-mono/700Bold/GeistMono_700Bold.ttf'),
 } as const

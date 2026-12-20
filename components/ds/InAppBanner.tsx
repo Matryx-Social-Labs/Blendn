@@ -185,7 +185,7 @@ export function InAppBanner({ kind = 'default', visual, title, context, onPress,
 const styles = StyleSheet.create({
   place: { position: 'absolute', left: SPACE.sm, right: SPACE.sm },
   body: {
-    minHeight: SIZE.primary,
+    minHeight: SIZE.row,
     borderRadius: RADIUS.capsule,
     flexDirection: 'row',
     alignItems: 'center',

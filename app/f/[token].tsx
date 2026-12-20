@@ -200,7 +200,7 @@ function InviteScreen() {
                 */}
                 <Title
                   variant="display"
-                  family={FONT_FAMILY.brand[900]}
+                  family={FONT_FAMILY.brand[500]}
                   accessibilityRole="header"
                   numberOfLines={HEADLINE_LINES}
                   style={[styles.title, headline(person.name, state).length > LONG_NAME ? styles.titleLong : styles.titleShort]}

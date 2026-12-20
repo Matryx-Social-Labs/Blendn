@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 
 import { useLatest } from '../../lib/useLatest'
 import { useFocused } from '../toastDock'
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Icon, type IconName } from '../ui/Icon'
@@ -15,8 +15,12 @@ import { Title } from './Title'
 /** One component, two well sizes (the R3 ruling): 56 inline (a list, a card), 80 for a whole screen. */
 const WELL = { inline: 56, screen: 80 } as const
 const GLYPH_FRACTION = { inline: 0.5, screen: 0.45 } as const
-/** The full-screen well sits at 22% of the height (flow-15's system screen). */
-const WELL_TOP = 0.22
+/** A whole screen's bare glyph (D-070, mock-ups 13, 17): 32 pt, no well. */
+const SCREEN_GLYPH = 32
+/** The foot's distance from the screen's bottom edge (mock 13 empty.css): 56, or the inset + 16 where that is more. */
+const SCREEN_FOOT = 56
+/** A whole screen's lede stops at 330 pt (mock-ups 13, 17: `bl-empty__body`), so a short line never runs to the edge. */
+const LEDE_MEASURE = 330
 
 /** The circle a state's glyph sits in. Decorative: the title says what happened. */
 export function GlyphWell({ icon, size = 'inline', lit = false, testID }: { icon: IconName; size?: 'inline' | 'screen'; lit?: boolean; testID?: string }) {
@@ -60,7 +64,7 @@ export const stateActionKind = (index: number): ButtonKind => (index === 0 ? 'li
 
 export type StateScreenProps = {
   icon: IconName
-  /** The well lit in the screen's hue (fill + glyph): an empty state that is calm, not a failure (Muted rooms, remaining-screens 05 A). */
+  /** The inline well lit in the screen's hue (fill + glyph). A whole screen's bare glyph stays the secondary ink (decided per advisor). */
   litWell?: boolean
   title: string
   /** One paragraph; the server's sentence verbatim where there is one. */
@@ -127,12 +131,42 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const insets = useSafeAreaInsets()
-  const { height } = useWindowDimensions()
   const screen = variant === 'screen'
 
   useSaidOnArrival(announce === false ? null : (announce ?? (body ? `${title}. ${body}` : title)), screen)
 
-  const content = (
+  const content = screen ? (
+    // D-070 (mock-ups 13, 17): a whole screen's state sits at the foot, left-aligned, the glyph bare.
+    <View style={styles.screenColumn}>
+      {lead ? (
+        <View testID={testID && `${testID}-lead`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {lead}
+        </View>
+      ) : (
+        <View testID={testID && `${testID}-glyph`} style={styles.glyph} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Icon name={icon} size={SCREEN_GLYPH} color={contrast ? COLOR.textPrimary : COLOR.textSecondary} />
+        </View>
+      )}
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.stateTitle} style={[font('stateTitle', bold), styles.title, styles.left]}>
+        {title}
+      </Text>
+      {body ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.lede} style={[font('lede', bold), styles.left, styles.lede, { color: contrast ? COLOR.textPrimary : COLOR.textSecondary }]}>
+          <BodyWithLink body={body} link={bodyLink} />
+        </Text>
+      ) : null}
+      {note ? (
+        <Text
+          numberOfLines={noteMono ? 2 : undefined}
+          ellipsizeMode={noteMono ? 'middle' : undefined}
+          maxFontSizeMultiplier={MAX_FONT_SCALE[noteMono ? 'caption' : 'meta']}
+          style={[noteMono ? monoCaption(bold) : font('meta', bold), styles.left, { color: contrast ? COLOR.textSecondary : COLOR.textTertiary }]}
+        >
+          {note}
+        </Text>
+      ) : null}
+    </View>
+  ) : (
     <View style={styles.column}>
       {lead ? (
         <View testID={testID && `${testID}-lead`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -143,7 +177,7 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
       )}
       {/* Inline, the state sits in a list or under a section heading, so its title is a step below both (r7 M5: 24 pt bold read louder than the page). */}
       {/* Every line stops at its role's cap, so at AX XXXL the actions under it stay on the screen (A21, A25). */}
-      <Title variant={screen ? 'title' : 'bodyStrong'} accessibilityRole="header" textBreakStrategy="balanced" lineBreakStrategyIOS="standard" style={styles.title}>
+      <Title variant="bodyStrong" accessibilityRole="header" textBreakStrategy="balanced" lineBreakStrategyIOS="standard" style={styles.title}>
         {title}
       </Title>
       {body ? (
@@ -163,7 +197,8 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
       ) : null}
     </View>
   )
-  const kinds = actions.map((a, i) => a.kind ?? stateActionKind(i))
+  // A whole screen's recovery is its one CTA, the primary (mock-up 17); a list's state keeps the lit one.
+  const kinds = actions.map((a, i) => a.kind ?? (screen && i === 0 ? 'primary' : stateActionKind(i)))
   // A lit action is never 56 pt (the primary's): a state with one stacks all of its actions at 48.
   const actionSize = kinds.includes('lit') ? 'md' : undefined
   const buttons = actions.map(({ kind: _kind, loading, ...action }, i) => (
@@ -180,13 +215,15 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
   }
   return (
     <View testID={testID} style={styles.fill}>
-      <ScrollView contentContainerStyle={[styles.screen, { paddingTop: Math.round(height * WELL_TOP) }]}>{content}</ScrollView>
-      {buttons.length || foot ? (
-        <View testID={testID && `${testID}-dock`} style={[styles.dock, { paddingBottom: insets.bottom + SPACE.lg }]}>
-          {buttons}
-          {foot ? <View style={styles.foot}>{foot}</View> : null}
-        </View>
-      ) : null}
+      <ScrollView testID={testID && `${testID}-scroll`} contentContainerStyle={[styles.screen, { paddingBottom: Math.max(SCREEN_FOOT, insets.bottom + SPACE.lg) }]}>
+        {content}
+        {buttons.length || foot ? (
+          <View testID={testID && `${testID}-dock`} style={styles.dock}>
+            {buttons}
+            {foot ? <View style={styles.foot}>{foot}</View> : null}
+          </View>
+        ) : null}
+      </ScrollView>
     </View>
   )
 }
@@ -217,6 +254,11 @@ const styles = StyleSheet.create({
   gutter: { paddingHorizontal: SPACE.gutter },
   fill: { flex: 1 },
   foot: { alignItems: 'center', gap: SPACE.sm },
-  screen: { paddingHorizontal: SPACE.gutter },
-  dock: { gap: SPACE.md, paddingTop: SPACE.lg, paddingHorizontal: SPACE.gutter },
+  screen: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: SPACE.gutter },
+  screenColumn: { gap: SPACE.md },
+  // 24 to the title: the column's 12 and 12 more (mock-ups 13, 17).
+  glyph: { marginBottom: SPACE.md },
+  left: { textAlign: 'left' },
+  lede: { maxWidth: LEDE_MEASURE },
+  dock: { gap: SPACE.md, marginTop: SPACE.xxl },
 })

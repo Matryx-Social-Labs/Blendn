@@ -9,7 +9,7 @@ import { H } from '../../lib/haptics'
 import { motionTokens, useReducedMotion } from '../../lib/motion'
 import { OPACITY } from '../../lib/theme'
 import { monoCaption } from './MonoFamily'
-import { CONTROL_FONT_CAP, focusRing, font, trackFill, useBoldText, useGround, useIncreaseContrast, useScreenReader, useSelection } from './shared'
+import { CONTROL_FONT_CAP, focusRing, font, useBoldText, useGround, useIncreaseContrast, useScreenReader } from './shared'
 
 /** Under a finger, a segment the thumb isn't on dims before the thumb moves (the page's pressed state). */
 const PRESSED_SEGMENT = 0.7
@@ -25,8 +25,11 @@ const DOT = 8
 const DIVIDER_HEIGHT = 20
 /** The smaller sizes, by the board that drew them; a segment is the height less the 4 pt track inset on each side. */
 const HEIGHT = { compact: 44, line: 33 } as const
-/** The thumb's rim in the hue's edge colour. */
-const RIM = 1
+/** The track's and the thumb's corners, concentric 4 pt apart: mock 36 on a sheet or the page, mock 12 on a surface card. */
+const CORNERS = {
+  page: { track: RADIUS.button, thumb: RADIUS.control },
+  card: { track: RADIUS.control, thumb: RADIUS.thumb },
+} as const
 
 /** How far past an end (in segments) the thumb is shown for `over` segments of finger travel. */
 export const rubberBand = (over: number) => {
@@ -75,20 +78,20 @@ export type SegmentedControlProps = Choice & {
 const LABEL_MIN_SCALE = 0.8
 
 /**
- * A segment's label and badge, drawn twice: 500 on the track, 700 inside the thumb. One line on both platforms, shrinking to
- * fit (to 80%) rather than wrapping: a second line in the fixed 48 capsule was sliced (A2, D-L10), and the capsule cannot
- * grow (the thumb and the ink row are laid out against it).
+ * A segment's label and badge, drawn twice at 15/500 (mocks 36, 12): #B3AEAD on the track, white inside the thumb (`onThumb`).
+ * One line on both platforms, shrinking to fit (to 80%) rather than wrapping: a second line in the fixed 48 track was sliced
+ * (A2, D-L10), and the track cannot grow (the thumb and the ink row are laid out against it).
  */
-function SegmentLabel({ item, badge, ink, pair, bold, segment }: { item: string; badge: SegmentBadge; ink: boolean; pair: boolean; bold: boolean; segment: number }) {
-  const family = ink ? FONT_FAMILY.brand[700] : FONT_FAMILY.brand[500]
-  const role = pair ? 'meta' : 'button'
+function SegmentLabel({ item, badge, onThumb, bold, segment }: { item: string; badge: SegmentBadge; onThumb: boolean; bold: boolean; segment: number }) {
+  const family = FONT_FAMILY.brand[500]
+  const role = 'control'
   // The control cap, or less where the segment is shorter than the capped line (the line's 25 pt segment): a line taller
   // than its segment was shrunk and pushed to the bottom edge on iOS, cut to nothing at the largest text (task 02 drive).
   const cap = Math.min(CONTROL_FONT_CAP, segment / TYPE[role].lineHeight)
   // Such a label sets no line height, so its line follows the capped font: at font scale 2.0 Android scales a line height
   // past maxFontSizeMultiplier, and the fit loop, which shrinks only the font, took the line's labels to 4 dp.
   const short = cap < CONTROL_FONT_CAP
-  const color = COLOR.textPrimary
+  const color = onThumb ? COLOR.textPrimary : COLOR.textSecondary
   return (
     <View style={styles.labelRow}>
       <Text
@@ -120,12 +123,11 @@ export const spoken = (item: string, badge: SegmentBadge) =>
   badge === 'dot' ? `${item}, someone’s live` : typeof badge === 'number' ? `${item}, ${badge}` : item
 
 /**
- * The segmented control (guidelines/components/SegmentedControl.html; ROUND3
- * B10; the sweep's switch.html): a 48 pt solid capsule with a hue thumb. The
- * thumb is the one selection colour, so the control is never coloured (§12), and
- * it is solid even on glass. The track follows its ground (`GroundProvider`).
+ * The segmented control (D-070, mocks 36 and 12; the sweep's switch.html): a 48 pt solid ink track, 4 pt in, under a
+ * raised #2E2A2A thumb. Never coloured, solid even on glass; on a surface card (`GroundProvider`) its corners tighten
+ * from 16 / 12 to 12 / 8.
  *
- * The labels are drawn twice: white 500 on the track and white 700 in a row
+ * The labels are drawn twice: #B3AEAD on the track and white in a row
  * inside the thumb, so the colour changes exactly at the thumb's edge, mid-slide
  * or mid-drag. Badges ride the labels (a count, or a live dot).
  *
@@ -157,8 +159,7 @@ export function SegmentedControl({
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const screenReader = useScreenReader()
-  const ground = useGround()
-  const sel = useSelection()
+  const corners = CORNERS[useGround() === 'surface' ? 'card' : 'page']
   const [focused, setFocused] = useState(false)
   const n = items.length
   const pair = pairProp === true
@@ -257,7 +258,6 @@ export function SegmentedControl({
   const onLayout = (e: LayoutChangeEvent) => {
     segmentWidth.set(Math.max(1, (e.nativeEvent.layout.width - SPACE.xs * 2) / n))
   }
-  const trackStyle: ViewStyle = { backgroundColor: trackFill(ground) }
   const dividerStyle = { opacity: selected === null ? 1 : 0, transition: DIVIDER_FADE } as unknown as ViewStyle
 
   return (
@@ -268,7 +268,7 @@ export function SegmentedControl({
           onLayout={onLayout}
           accessibilityRole={radio ? 'radiogroup' : 'tablist'}
           accessibilityLabel={pair ? `${items[0]} or ${items[1]}` : undefined}
-          style={[styles.control, { height }, trackStyle, contrast && styles.contrast, disabled && { opacity: OPACITY.disabled }]}
+          style={[styles.control, { height, borderRadius: corners.track }, contrast && styles.contrast, disabled && { opacity: OPACITY.disabled }]}
         >
           {items.map((item, i) => {
             const on = i === selected
@@ -290,16 +290,16 @@ export function SegmentedControl({
                 accessibilityState={radio ? { checked: on, disabled } : { selected: on, disabled }}
                 style={({ pressed }) => [styles.segment, !on && (pressed || previewPressed === i) && { opacity: PRESSED_SEGMENT }]}
               >
-                <SegmentLabel item={item} badge={badges?.[i] ?? null} ink={false} pair={pair} bold={bold} segment={height - SPACE.xs * 2} />
+                <SegmentLabel item={item} badge={badges?.[i] ?? null} onThumb={false} bold={bold} segment={height - SPACE.xs * 2} />
               </Pressable>
             )
           })}
           {/* Above the labels: the opaque thumb covers the white label under it, so only its own ink label shows. Drawn
-              underneath, the white 500 label bled through the ink 700 one (two weights, two widths: garbled text). */}
+              underneath, the label under the thumb bled through its own (garbled text). */}
           <View style={styles.track} pointerEvents="none">
             {pair ? <Animated.View testID={testID && `${testID}-divider`} style={[styles.divider, dividerStyle]} /> : null}
             {showThumb ? (
-              <Animated.View testID={testID && `${testID}-thumb`} style={[styles.thumb, { width: `${100 / n}%`, backgroundColor: sel.fill }, thumbStyle]}>
+              <Animated.View testID={testID && `${testID}-thumb`} style={[styles.thumb, { width: `${100 / n}%`, borderRadius: corners.thumb }, thumbStyle]}>
                 <Animated.View
                   testID={testID && `${testID}-ink`}
                   accessibilityElementsHidden
@@ -308,19 +308,17 @@ export function SegmentedControl({
                 >
                   {items.map((item, i) => (
                     <View key={item} style={styles.segment}>
-                      <SegmentLabel item={item} badge={badges?.[i] ?? null} ink pair={pair} bold={bold} segment={height - SPACE.xs * 2} />
+                      <SegmentLabel item={item} badge={badges?.[i] ?? null} onThumb bold={bold} segment={height - SPACE.xs * 2} />
                     </View>
                   ))}
                 </Animated.View>
-                {/* The rim is its own layer, so the ink row keeps the thumb's full width and the labels stay in register. */}
-                <View testID={testID && `${testID}-rim`} pointerEvents="none" style={[styles.rim, { borderColor: sel.edge }]} />
               </Animated.View>
             ) : null}
           </View>
         </View>
       </GestureDetector>
       {focused || previewState === 'focused'
-        ? focusRing(height / 2).map((ring, i) => (
+        ? focusRing(corners.track).map((ring, i) => (
             <View key={i} testID={i ? undefined : testID && `${testID}-focus`} pointerEvents="none" style={ring} />
           ))
         : null}
@@ -331,14 +329,13 @@ export function SegmentedControl({
 const styles = StyleSheet.create({
   control: {
     height: SIZE.control,
-    borderRadius: RADIUS.capsule,
+    backgroundColor: COLOR.ink,
     flexDirection: 'row',
     padding: SPACE.xs,
   },
   contrast: { borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast },
   track: { position: 'absolute', top: SPACE.xs, bottom: SPACE.xs, left: SPACE.xs, right: SPACE.xs },
-  thumb: { position: 'absolute', top: 0, bottom: 0, borderRadius: RADIUS.capsule, overflow: 'hidden' },
-  rim: { ...StyleSheet.absoluteFill, borderRadius: RADIUS.capsule, borderWidth: RIM },
+  thumb: { position: 'absolute', top: 0, bottom: 0, backgroundColor: COLOR.surfaceRaised, overflow: 'hidden' },
   ink: { position: 'absolute', top: 0, bottom: 0, flexDirection: 'row' },
   divider: { position: 'absolute', top: '50%', left: '50%', width: 1, height: DIVIDER_HEIGHT, marginTop: -DIVIDER_HEIGHT / 2, backgroundColor: COLOR.hairlineStrong },
   segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE.sm },

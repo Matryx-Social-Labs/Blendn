@@ -51,10 +51,10 @@ describe('<VenuePass>', () => {
   const pass = (props: Partial<React.ComponentProps<typeof VenuePass>> = {}) =>
     render(<VenuePass title="Vinyl Night" hereCount={14} tasteCount={3} onConfirm={jest.fn()} testID="v" {...props} />)
 
-  it('is the sheet tier at radius 24, with the thumb, the label, the title and N inside now', async () => {
+  it('is the solid sheet at radius 24 (D-075), with the thumb, the label, the title and N inside now', async () => {
     await pass({ cover: 'https://example.com/cover.jpg' })
     expect(flat('v')).toMatchObject({ borderRadius: RADIUS.sheet })
-    expect(screen.getByTestId('glass')).toBeTruthy()
+    expect(screen.queryByTestId('glass')).toBeNull()
     expect(flat('v-thumb')).toMatchObject({ width: 56, height: 56, borderRadius: RADIUS.thumb })
     expect(style('YOU’RE HERE')).toMatchObject({ fontFamily: FONT_FAMILY.mono[500], color: COLOR.textSecondary })
     expect(style('Vinyl Night')).toMatchObject({ fontSize: TYPE.title.fontSize, color: COLOR.textPrimary })

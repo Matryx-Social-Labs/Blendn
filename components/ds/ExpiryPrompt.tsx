@@ -119,7 +119,7 @@ function StayRow({ disabled, onPress }: { disabled: boolean; onPress: () => void
 }
 
 /** The notice's well: 56, raised, its glyph at 28 in `textSecondary` (Flow 11 `expiry`). */
-const WELL = SIZE.primary
+const WELL = SIZE.row
 const WELL_GLYPH = SPACE.xxl - SPACE.xs
 
 /**
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   actions: { gap: SPACE.sm },
   ink: { color: COLOR.textPrimary },
   stay: {
-    minHeight: SIZE.primary,
+    minHeight: SIZE.row,
     borderRadius: RADIUS.button,
     backgroundColor: COLOR.surface,
     alignItems: 'center',

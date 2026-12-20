@@ -129,7 +129,7 @@ export function WavedAtYouList({
   return (
     <View style={styles.wrap}>
       <View style={styles.head} accessible accessibilityRole="header" accessibilityLabel={`Waved at you, ${total}`}>
-        <Title family={FONT_FAMILY.brand[700]} maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={styles.ink}>
+        <Title family={FONT_FAMILY.brand[500]} maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={styles.ink}>
           Waved at you
         </Title>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.mono[500]), { color: secondary }]}>

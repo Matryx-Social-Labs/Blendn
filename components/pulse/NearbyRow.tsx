@@ -192,7 +192,7 @@ export function WhenHeading({ title, count, note, live = false }: { title: strin
           <PresenceDot kind="live" />
         </View>
       ) : null}
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.group} style={[font('group', bold), styles.ink]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink]}>
         {title}
       </Text>
       {count === null ? null : (
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   timeCol: { width: TIME_COL, paddingTop: SPACE.xxs, alignItems: 'flex-end' },
   live: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
   right: { textAlign: 'right' },
-  thumb: { width: SIZE.primary, height: SIZE.primary, borderRadius: RADIUS.thumb, overflow: 'hidden', backgroundColor: COLOR.surface },
+  thumb: { width: SIZE.row, height: SIZE.row, borderRadius: RADIUS.thumb, overflow: 'hidden', backgroundColor: COLOR.surface },
   text: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   // Board `.tags` / `.tg`: 6 apart, 4 under the words; each 24 tall, 8 in, on the glass fill.
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.xs + SPACE.xxs, marginTop: SPACE.xs },

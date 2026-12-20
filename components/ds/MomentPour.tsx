@@ -37,7 +37,7 @@ export const ROOM_AT = 700
 export const ASK_AT = 1600
 /** #9: "You're in." is 900 28/32, −0.8: no TYPE role is (`moment` is 44/48). */
 const YOURE_IN_TYPE = {
-  fontFamily: FONT_FAMILY.brand[900],
+  fontFamily: FONT_FAMILY.brand[500],
   // design-exception: motion #9 sets "You're in." at 28/32, between the heading and moment roles
   fontSize: 28,
   // design-exception: motion #9, with the size above

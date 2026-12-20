@@ -195,7 +195,7 @@ function RoomOpenCard({ here, onPress }: { here: number | null; onPress: () => v
     >
       <Icon name="door-open" size={DOOR_GLYPH} color={ROSE.glyph} />
       <View style={styles.shrink}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('group', bold), styles.ink]}>The room is open</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('rowTitle', bold), styles.ink]}>The room is open</Text>
         {here === null ? null : (
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.secondary]}>
             <Text style={[styles.mono, styles.ink]}>{compactCount(here)}</Text> here now
@@ -299,7 +299,7 @@ export function LobbyRowNews({ eventId, count }: { eventId: string; count: numbe
       style={({ pressed }) => [styles.rowNews, pressed && styles.pressed]}
     >
       <Icon name="door-open" size={ICON.inline} color={ROSE.glyph} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.rose, styles.shrinkText]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.rose, styles.shrinkText]}>
         {`Lobby · ${compactCount(count)} new`}
       </Text>
     </Pressable>

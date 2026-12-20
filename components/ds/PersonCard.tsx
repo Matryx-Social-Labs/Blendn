@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 
 import ScalePress from '../motion/ScalePress'
 import { Icon, type IconName } from '../ui/Icon'
-import { COLOR, FONT_FAMILY, ICON, MATERIAL, PRESS, RADIUS, SIZE, SPACE, MAX_FONT_SCALE } from '../../lib/design/tokens'
+import { COLOR, FONT_FAMILY, ICON, PRESS, RADIUS, SIZE, SPACE, MAX_FONT_SCALE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { useReducedMotion } from '../../lib/motion'
 import type { LeadPill } from '../../lib/roomLens'
@@ -111,8 +111,8 @@ const PRE_EVENT = 'You can only message people from an event you have both atten
  * - At the largest text the actions stack (NOTES § Person sheet).
  *
  * The sheet renders only what the caller sent for THIS person (`lensView` over their deck card): it never reaches for
- * the viewer's own profile, so an anonymous person shows no name, photo, bio or employer. iOS draws its panels in 8%
- * white on the glass sheet, Android in surfaceSunken on the solid one.
+ * the viewer's own profile, so an anonymous person shows no name, photo, bio or employer. Its panels are the solid
+ * sheet's controls (D-075): raised, as the Message neutral is there.
  */
 export function PersonCardContent({
   person,
@@ -147,7 +147,7 @@ export function PersonCardContent({
   useEffect(() => {
     if (refusalText) AccessibilityInfo.announceForAccessibility(refusalText)
   }, [refusalText])
-  const panel = Platform.OS === 'android' ? COLOR.surfaceSunken : MATERIAL.fillOnGlass
+  const panel = COLOR.surfaceRaised
   /** Liked and Waved are lit, never white (direction C: no white selection): the hue's fill, its 1 pt rim, the glyph in its light tone. */
   const sel = useSelection()
   const lit = { backgroundColor: sel.fill, borderColor: sel.edge }
@@ -345,7 +345,6 @@ export function PersonCardContent({
           <Button
             label="Message"
             kind="secondary"
-            onGlass
             size="dock"
             icon="message-circle"
             pressHaptic={false}
@@ -454,7 +453,7 @@ function TextAction({ label, onPress, testID }: { label: string; onPress?: () =>
       accessibilityLabel={label}
       style={[styles.textAction, { minHeight: minTarget() }]}
     >
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>{label}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>{label}</Text>
     </Control>
   )
 }
@@ -520,7 +519,7 @@ const styles = StyleSheet.create({
   /** The ⋯ in the head: 44 on iOS, 48 on Android. */
   circle: { width: minTarget(), height: minTarget(), borderRadius: RADIUS.capsule, alignItems: 'center', justifyContent: 'center' },
   pill: {
-    height: SIZE.tabBarCompact,
+    height: SIZE.primary,
     borderRadius: RADIUS.capsule,
     flexDirection: 'row',
     alignItems: 'center',

@@ -158,7 +158,7 @@ function ClosedLine({ message, reason }: { message: string; reason: string | nul
     <View testID="venue-closed" accessible accessibilityLabel={[message, reason].filter(Boolean).join(' ')} style={styles.closed}>
       <Icon name="eye-off" size={ICON.control} color={COLOR.textSecondary} />
       <View style={styles.closedWords}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('group', bold), styles.ink]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('rowTitle', bold), styles.ink]}>
           {message}
         </Text>
         {reason ? (
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: RADIUS.sheet,
   },
   modes: { gap: SPACE.xs },
-  liveRow: { minHeight: SIZE.primary, justifyContent: 'center' },
+  liveRow: { minHeight: SIZE.row, justifyContent: 'center' },
   ink: { color: COLOR.textPrimary },
   secondary: { color: COLOR.textSecondary },
   closed: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },

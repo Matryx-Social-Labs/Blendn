@@ -80,13 +80,14 @@ describe('Notifications screen: the muted rooms group', () => {
 })
 
 describe('Muted rooms screen', () => {
-  // Board remaining-screens 05 A: bell-off lit in the violet hue, both ways to mute named, one neutral way on.
+  // Both ways to mute named, one neutral way on. The glyph is unlit (D-070, decided per advisor: mock 17 draws it #b3aead).
   it('says there are none, names both ways to mute, and Go to the Banter opens it', async () => {
     await render(<MutedRoomsScreen />)
     expect(await screen.findByText('No muted rooms')).toBeTruthy()
     expect(screen.getByText('Mute a room from its info, or swipe a chat left in the Banter. It lands here, so you can turn it back on.')).toBeTruthy()
     const well = StyleSheet.flatten(screen.getByTestId('muted-rooms-empty-well', { includeHiddenElements: true }).props.style)
-    expect(well.backgroundColor).toBe(COLOR.selectionVioletFill)
+    expect(well.backgroundColor).toBe(COLOR.surface)
+    expect(well.backgroundColor).not.toBe(COLOR.selectionVioletFill)
     await fireEvent.press(screen.getByRole('button', { name: 'Go to the Banter' }))
     expect(router.navigate).toHaveBeenCalledWith('/(tabs)/chat')
   })

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text as RNText, View } from 'react-native'
+import { Pressable, StyleSheet, Text as RNText, View } from 'react-native'
 
 import { Button } from '../ds/Button'
 import { UploadRing } from '../ds/ChatBubble'
@@ -91,7 +91,7 @@ export function ComposePhoto({ onChange, disabled = false }: { onChange: (next: 
         <View testID="compose-warning" style={styles.warn}>
           <View style={styles.warnHead}>
             <Icon name="eye-off" size={WARN_GLYPH} color={VIOLET.glyph} />
-            <RNText accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+            <RNText accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[500]), styles.ink]}>
               You go by a nickname here
             </RNText>
           </View>
@@ -99,7 +99,7 @@ export function ComposePhoto({ onChange, disabled = false }: { onChange: (next: 
             A face, a number plate or your street in a photo can show who you are.
           </RNText>
           <View style={styles.warnActions}>
-            <Button label="Choose another" kind="secondary" onGlass={Platform.OS === 'ios'} size="pill" disabled={disabled} onPress={() => void choose()} />
+            <Button label="Choose another" kind="secondary" size="pill" disabled={disabled} onPress={() => void choose()} />
             <Button label="Use it" kind="lit" size="pill" disabled={disabled} onPress={() => void send(stage.shot)} testID="compose-use-it" />
           </View>
         </View>

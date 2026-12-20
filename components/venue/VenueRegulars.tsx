@@ -149,7 +149,7 @@ export function VenueRegulars({ venueId, venueName }: { venueId: string; venueNa
               style={({ pressed }) => [styles.turnOff, pressed && styles.dim]}
               testID="venue-regular-off"
             >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink, styles.underline]}>Turn off</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink, styles.underline]}>Turn off</Text>
             </Pressable>
           </View>
         ) : null}
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   itemIcon: { marginTop: SPACE.xxs },
   actions: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.xs },
   knows: {
-    minHeight: SIZE.primary,
+    minHeight: SIZE.row,
     borderRadius: RADIUS.rowInCard,
     backgroundColor: COLOR.surface,
     flexDirection: 'row',

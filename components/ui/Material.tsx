@@ -7,6 +7,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 
 import { COLOR, MATERIAL } from '../../lib/design/tokens'
 import { tint } from '../../lib/theme'
+import { GroundProvider } from '../ds/shared'
 
 /**
  * What a surface is for (DESIGN-BRIEF §5.4): `bar` (tab bar, top bar, docks,
@@ -14,20 +15,23 @@ import { tint } from '../../lib/theme'
  * (floating circle buttons), `media` (controls over one hero photo), `toast`.
  */
 export type MaterialRole = 'bar' | 'sheet' | 'control' | 'media' | 'toast'
-/** glass: iOS 26+. blur: iOS 16.4–25. solid: Android (Tier B) and Reduce Transparency. */
+/** glass: iOS 26+. blur: iOS 16.4–25. solid: Android (Tier B), Reduce Transparency, and the sheet and toast roles everywhere. */
 export type MaterialTier = 'glass' | 'blur' | 'solid'
+/**
+ * The roles that can draw glass or blur. The sheet and toast roles float over content, and are solid on every tier with a
+ * 10% line all round (D-075, decided per advisor).
+ */
+export type GlassRole = Exclude<MaterialRole, 'sheet' | 'toast'>
 
 /*
  * Ink under each role, so text and icons on it pass at the clearest glass
  * setting (§5.2 rule 5) — every one a token (tokens.json R4-0 B10: text and
  * toast 0.80, media 0.25).
  */
-export const GLASS: Record<MaterialRole, string> = {
+export const GLASS: Record<GlassRole, string> = {
   bar: MATERIAL.glassTintBar,
-  sheet: MATERIAL.glassTintSheet,
   control: MATERIAL.glassTintIcon,
   media: MATERIAL.glassTintMedia,
-  toast: MATERIAL.glassTintToast,
 }
 
 /**
@@ -38,10 +42,8 @@ export const GLASS: Record<MaterialRole, string> = {
 const MEDIA_FLOOR = tint(COLOR.ink, MATERIAL.glassDimMedia)
 
 /** The blur tier cannot saturate the backdrop, so it tints harder (§5.3). */
-export const BLUR: Record<MaterialRole, { material: BlurTint; tint: string }> = {
+export const BLUR: Record<GlassRole, { material: BlurTint; tint: string }> = {
   bar: { material: 'systemChromeMaterialDark', tint: MATERIAL.blurTintBar },
-  toast: { material: 'systemChromeMaterialDark', tint: MATERIAL.blurTintBar },
-  sheet: { material: 'systemChromeMaterialDark', tint: MATERIAL.blurTintSheet },
   control: { material: 'systemThinMaterialDark', tint: MATERIAL.blurMaterial },
   media: { material: 'systemUltraThinMaterialDark', tint: MATERIAL.blurMaterial },
 }
@@ -49,7 +51,7 @@ export const BLUR: Record<MaterialRole, { material: BlurTint; tint: string }> = 
 export const SOLID: Record<MaterialRole, string> = {
   bar: MATERIAL.solidBar,
   toast: MATERIAL.solidBar,
-  sheet: MATERIAL.solidSheet,
+  sheet: COLOR.surfaceSheet,
   control: MATERIAL.solidControl,
   media: MATERIAL.solidControl,
 }
@@ -164,23 +166,24 @@ type MaterialProps = Omit<ViewProps, 'role'> & {
 }
 
 export function Material({ role, style, animatedStyle, children, ...rest }: MaterialProps) {
-  const tier = useMaterialTier()
+  const deviceTier = useMaterialTier()
+  // A panel floating over content (the sheet and toast roles) is solid, with its line all round (D-075).
+  const glassRole = role === 'sheet' || role === 'toast' ? null : role
+  const tier = glassRole ? deviceTier : 'solid'
   // Typed as the animated ones, which take every plain style too; the plain ones draw when nothing moves.
   const Glass = (animatedStyle ? animatedGlassView() : GlassView) as ReturnType<typeof animatedGlassView>
   const Box = (animatedStyle ? Animated.View : View) as typeof Animated.View
 
-  if (tier === 'glass') {
+  if (glassRole && tier === 'glass') {
     return (
       <Glass
         {...rest}
         glassEffectStyle={role === 'media' ? 'clear' : 'regular'}
-        tintColor={GLASS[role]}
+        tintColor={GLASS[glassRole]}
         colorScheme="dark"
         style={[styles.clip, style, animatedStyle]}
       >
         {role === 'media' ? <View testID="material-media-floor" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: MEDIA_FLOOR }]} /> : null}
-        {/* A toast lands over the screen's title: liquid glass's tint alone left the title legible through it (SCRUM-1074). */}
-        {role === 'toast' ? <View testID="material-toast-floor" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: GLASS.toast }]} /> : null}
         {children}
       </Glass>
     )
@@ -193,23 +196,24 @@ export function Material({ role, style, animatedStyle, children, ...rest }: Mate
    * the composer stays focused).
    */
   const layers =
-    tier === 'blur' ? (
+    glassRole && tier === 'blur' ? (
       <>
-        <BlurView tint={BLUR[role].material} intensity={BLUR_INTENSITY} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: BLUR[role].tint }]} />
+        <BlurView tint={BLUR[glassRole].material} intensity={BLUR_INTENSITY} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: BLUR[glassRole].tint }]} />
       </>
-    ) : (
+    ) : !glassRole ? null : (
       <LinearGradient colors={MATERIAL.solidInnerHighlight.colors} style={styles.highlight} />
     )
-  // A bar or sheet keeps a top hairline; a circle (control, media) takes it all round, or on a ground of its own tone it
+  // A bar keeps a top hairline; a circle (control, media) and a floating panel take it all round, or on a ground of its own tone it
   // reads as a half-moon (r7 L14: Home's filter circle) or not at all (L13: the profile's circles on the creature hero).
   const round = role === 'control' || role === 'media'
-  const surface = tier === 'blur' ? styles.edge : [round ? styles.solidRim : styles.solid, { backgroundColor: SOLID[role] }]
+  const rim = !glassRole ? styles.panelRim : round ? styles.solidRim : styles.solid
+  const surface = tier === 'blur' ? styles.edge : [rim, { backgroundColor: SOLID[role] }]
 
   return (
     <Box {...rest} style={[styles.clip, surface, style, animatedStyle]}>
       {layers}
-      {children}
+      {glassRole ? children : <GroundProvider value="sheet">{children}</GroundProvider>}
     </Box>
   )
 }
@@ -220,6 +224,8 @@ const styles = StyleSheet.create({
   /** Tier B (§13): a 1pt top hairline and a 0 → 6% white highlight over the top 12pt. */
   solid: { borderTopWidth: 1, borderTopColor: MATERIAL.solidTopHairline },
   solidRim: { borderWidth: 1, borderColor: MATERIAL.solidTopHairline },
+  /** The Sheet's own 10% line, all round: these panels float, and a top line alone reads as an arc. */
+  panelRim: { borderWidth: 1, borderColor: COLOR.hairline },
   highlight: {
     position: 'absolute',
     top: 0,

@@ -87,7 +87,7 @@ export function LookingForCard({ label, image, selected = false, size = 'regular
           <Image source={image} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
           <PhotoScrim testID={testID && `${testID}-scrim`} foot={SCRIM_FOOT_ALPHA} style={styles.scrim} />
           <Text
-            style={[tall ? font('control', true) /* Flow 4 `.icd b`: 700 15/20 */ : font('button', bold), styles.word, tall && styles.tallWord]}
+            style={[tall ? font('control', bold) /* Flow 4 `.icd b`: 15/20, at 500 (D-070) */ : font('button', bold), styles.word, tall && styles.tallWord]}
             maxFontSizeMultiplier={CONTROL_FONT_CAP}
             numberOfLines={tall ? 2 : 1}
           >

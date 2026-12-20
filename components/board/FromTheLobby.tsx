@@ -189,7 +189,7 @@ function TheCard({
           style={styles.foot}
           testID="from-lobby-read"
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[500]), styles.ink]}>
             {card.more > 0 ? `Read the Lobby · ${card.more} more` : 'Read the Lobby'}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} numberOfLines={1} style={[font('note', bold), styles.secondary, styles.until]}>

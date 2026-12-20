@@ -100,7 +100,7 @@ export function ProfileBar({ scrollY, title, onBack, actions = [], overPhoto = f
           importantForAccessibility="no-hide-descendants"
           style={[styles.title, { top: barTop(insets.top), height: circle, left: inset, right: inset }, titleStyle]}
         >
-          <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('bodyStrong', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('bodyStrong', bold, FONT_FAMILY.brand[500]), styles.ink]}>
             {title}
           </Text>
         </Animated.View>

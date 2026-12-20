@@ -8,9 +8,8 @@ import { monoCaption } from './MonoFamily'
 import { CONTROL_FONT_CAP, font, minTarget, useBoldText, useIncreaseContrast, useLargeText } from './shared'
 
 /*
- * One field everywhere (ROUND3 B4, the R3 ruling): the sign-in form's solid
- * surface capsule and its multi-line sibling. Never on glass. The pieces below
- * are shared with <DateField>.
+ * One field everywhere (ROUND3 B4, the R3 ruling; D-070, mocks 15 and 09): the solid surface field and its multi-line
+ * sibling. Never on glass. The pieces below are shared with <DateField>.
  */
 
 /** TextArea's counter turns amber in the last 40 characters. */
@@ -30,9 +29,9 @@ function joinRefs(own: { current: TextInput | null }, theirs?: Ref<TextInput>) {
 }
 
 /**
- * How a form draws its labels. `mono` is the DS default (Geist Mono, uppercase). `sentence` is the profile editors' (Me +
- * settings A 03/04, owner approved 2026-11-18): the label as written, Satoshi 500 at the `note` size (13/18), so a form
- * about a person does not SHOUT ("WHAT ARE YOU OPEN TO?").
+ * How a form draws its labels. `mono` is the DS default (Geist Mono, uppercase). `sentence` is the profile editors' (mock 09
+ * `.bl-field > span`, D-070): the label as written, the `meta` role (14/20, 400), so a form about a person does not SHOUT
+ * ("WHAT ARE YOU OPEN TO?").
  */
 export const FieldLabelCase = createContext<'mono' | 'sentence'>('mono')
 
@@ -43,7 +42,7 @@ export function FieldLabel({ text, bold, contrast }: { text: string; bold: boole
   return (
     <Text
       maxFontSizeMultiplier={MAX_FONT_SCALE.label}
-      style={[sentence ? font('note', bold, FONT_FAMILY.brand[500]) : font('label', bold), styles.label, { color: contrast ? COLOR.textPrimary : COLOR.textSecondary }]}
+      style={[sentence ? font('meta', bold) : font('label', bold), styles.label, { color: contrast ? COLOR.textPrimary : COLOR.textSecondary }]}
     >
       {text}
     </Text>
@@ -97,20 +96,40 @@ export function FieldNotes({ error, hint, bold }: { error?: string; hint?: strin
 }
 
 /**
- * The field's edge, drawn over it so a focus change never moves the text: 1 pt
- * inputBorder at rest (50% under Increase Contrast), a 2 pt white ring while
+ * The field's edge, drawn over it so a focus change never moves the text: a 1 pt
+ * 10% hairline at rest (mocks 15, 09; 50% under Increase Contrast), a 2 pt white ring while
  * focused, destructive while in error, until the value changes.
  */
+/**
+ * A field's edge (D-070, decided per advisor): 10% at rest, mock 22's 16% at focus with the orange caret (`FIELD_CARET`).
+ * The error keeps its own colour. Increase Contrast: 50% at rest and the 2 pt white ring at focus, so focus still stands out.
+ */
 export function FieldBorder({ focused, error, contrast, radius, testID }: { focused: boolean; error: boolean; contrast: boolean; radius: number; testID?: string }) {
-  const color = error ? COLOR.destructive : focused ? COLOR.focusRing : contrast ? MATERIAL.hairlineIncreaseContrast : COLOR.inputBorder
+  const ring = focused && (contrast || error)
+  const color = error ? COLOR.destructive : focused ? (contrast ? COLOR.focusRing : COLOR.hairlineStrong) : contrast ? MATERIAL.hairlineIncreaseContrast : COLOR.hairline
   return (
     <View
       testID={testID}
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: focused ? SPACE.xxs : 1, borderColor: color }]}
+      style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: ring ? SPACE.xxs : 1, borderColor: color }]}
     />
   )
 }
+
+/** The caret and the selection handles (mock 22 `.bl-ob1-input i`): the brand orange. */
+export const FIELD_CARET = { selectionColor: COLOR.brandOrange, cursorColor: COLOR.brandOrange } as const
+
+/**
+ * The field's named sizes (D-070, decided per advisor): one size cannot match the mock-ups within ±1 pt. `compact`: mock 09
+ * (edit profile), 52 pt, the value 16/400. `regular`: mock 15 (new crew), 56 pt, 17/400. `large`: mock 22 (your name), 64 pt,
+ * 24/500, 20 in.
+ */
+export type FieldSize = 'compact' | 'regular' | 'large'
+const FIELD_SIZE = {
+  compact: { height: SIZE.inputCompact, role: 'body', pad: SPACE.lg },
+  regular: { height: SIZE.input, role: 'lede', pad: SPACE.lg },
+  large: { height: SIZE.inputLarge, role: 'entry', pad: SPACE.lg + SPACE.xs },
+} as const
 
 /** Focus as the TextInput reports it, chained to the caller's own handlers. */
 function useFocus({ onFocus, onBlur }: Pick<TextInputProps, 'onFocus' | 'onBlur'>) {
@@ -154,9 +173,8 @@ const spokenHint = (error?: string, value?: string, limit?: number, hint?: strin
   [error, limit ? `${measure(value ?? '')} of ${limit} characters` : undefined, hint].filter(Boolean).join('. ') || undefined
 
 /**
- * The text field (DESIGN-BRIEF §12, guidelines/components/TextField.html): a
- * 56 pt surface capsule, the label above in Geist Mono, one error sentence
- * below. `secure` draws dots in Geist Mono with an eye that is its own 44 pt
+ * The text field (D-070, mock 15 `.bl-field`): 56 pt, radius 16, the surface under a 1 pt hairline, 16 in, the value at
+ * 17/400 (the `lede` role) and a tertiary Satoshi counter; the label above in Geist Mono, one error sentence below. `secure` draws dots in Geist Mono with an eye that is its own 44 pt
  * button ("Show password").
  *
  * No haptic on focus or typing. No pressed state on either platform: a field
@@ -177,6 +195,7 @@ export function TextField({
   secure = false,
   defaultRevealed = false,
   labelAside,
+  size = 'regular',
   previewState,
   inputRef,
   testID,
@@ -184,6 +203,8 @@ export function TextField({
   onBlur,
   ...rest
 }: FieldProps & {
+  /** The field's height and value type (`FieldSize`); `regular` by default. */
+  size?: FieldSize
   /** How the limit counts, when the server's rule is not characters: `(v) => v.length` for a zod `max()` (UTF-16 units). */
   measure?: (value: string) => number
   /** A password: dots, and the eye. */
@@ -209,7 +230,8 @@ export function TextField({
   const atRest = !secure && !!value && !focus.focused && previewState !== 'focused'
   const [counterWidth, setCounterWidth] = useState(0)
   // The overlay stops where the input does: before the counter and its gap.
-  const restRight = SPACE.xl + (limit !== undefined ? counterWidth + SPACE.md : 0)
+  const box = FIELD_SIZE[size]
+  const restRight = box.pad + (limit !== undefined ? counterWidth + SPACE.md : 0)
   const eye = minTarget()
 
   return (
@@ -226,7 +248,7 @@ export function TextField({
         accessible={false} importantForAccessibility="no"
         onPress={() => input.current?.focus()}
         disabled={disabled}
-        style={[styles.box, secure && { paddingRight: eye + SPACE.sm }]}
+        style={[styles.box, { height: box.height, paddingHorizontal: box.pad }, secure && { paddingRight: eye + SPACE.sm }]}
       >
         <TextInput
           {...rest}
@@ -240,17 +262,16 @@ export function TextField({
           editable={!disabled}
           secureTextEntry={masked}
           placeholderTextColor={COLOR.textTertiary}
-          selectionColor={COLOR.textPrimary}
-          cursorColor={COLOR.textPrimary}
+          {...FIELD_CARET}
           maxFontSizeMultiplier={CONTROL_FONT_CAP}
           accessibilityLabel={label ?? rest.placeholder}
           accessibilityHint={spokenHint(error, value, limit, hint, measure)}
           accessibilityState={{ disabled }}
-          style={[masked ? font('body', bold, FONT_FAMILY.mono[500]) : font('body', bold), styles.input, styles.line, masked && styles.dots, atRest && styles.under]}
+          style={[masked ? font(box.role, bold, FONT_FAMILY.mono[500]) : font(box.role, bold), styles.input, styles.line, masked && styles.dots, atRest && styles.under]}
         />
         {atRest ? (
           // At rest a long value ends in an ellipsis (Me + settings A 03: the job title was cut at a word); focused, the input draws it.
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { right: restRight }]}>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { paddingLeft: box.pad, right: restRight }]}>
             <Text
               testID={testID && `${testID}-rest`}
               accessibilityElementsHidden
@@ -258,20 +279,20 @@ export function TextField({
               numberOfLines={1}
               ellipsizeMode="tail"
               maxFontSizeMultiplier={CONTROL_FONT_CAP}
-              style={[font('body', bold), { color: COLOR.textPrimary }]}
+              style={[font(box.role, bold), { color: COLOR.textPrimary }]}
             >
               {value}
             </Text>
           </View>
         ) : null}
         {ownPlaceholder ? (
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { paddingRight: eye + SPACE.sm }]}>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.placeholder, { paddingLeft: box.pad, paddingRight: eye + SPACE.sm }]}>
             <Text
               accessibilityElementsHidden
               importantForAccessibility="no"
               numberOfLines={1}
               maxFontSizeMultiplier={CONTROL_FONT_CAP}
-              style={[font('body', bold), { color: COLOR.textTertiary }]}
+              style={[font(box.role, bold), { color: COLOR.textTertiary }]}
             >
               {ownPlaceholder}
             </Text>
@@ -282,7 +303,7 @@ export function TextField({
             accessibilityElementsHidden
             importantForAccessibility="no"
             onLayout={(e) => setCounterWidth(e.nativeEvent.layout.width)}
-            style={[monoCaption(bold), { color: error ? COLOR.destructive : COLOR.textTertiary }]}
+            style={[font('note', bold), styles.tabular, { color: error ? COLOR.destructive : COLOR.textTertiary }]}
             maxFontSizeMultiplier={CONTROL_FONT_CAP}
           >
             {`${measure(value)}/${limit}`}
@@ -294,7 +315,7 @@ export function TextField({
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={revealed ? 'Hide password' : 'Show password'}
-            style={[styles.eye, { width: eye, height: eye, top: (SIZE.input - eye) / 2, right: (SIZE.input - eye) / 2 }]}
+            style={[styles.eye, { width: eye, height: eye, top: (box.height - eye) / 2, right: (box.height - eye) / 2 }]}
           >
             <Icon name={revealed ? 'eye-off' : 'eye'} size={ICON.control} color={COLOR.textSecondary} />
           </Pressable>
@@ -304,7 +325,7 @@ export function TextField({
           focused={focus.focused || previewState === 'focused'}
           error={!!error}
           contrast={contrast}
-          radius={RADIUS.capsule}
+          radius={RADIUS.button}
         />
       </Pressable>
       <FieldNotes error={error} hint={hint} bold={bold} />
@@ -371,8 +392,7 @@ export function TextArea({
           onBlur={focus.onBlur}
           editable={!disabled}
           placeholderTextColor={COLOR.textTertiary}
-          selectionColor={COLOR.textPrimary}
-          cursorColor={COLOR.textPrimary}
+          {...FIELD_CARET}
           textAlignVertical="top"
           // Reading text in a box that grows with it: the body role's cap, not the one-line control cap (RC drive 3 D-B).
           maxFontSizeMultiplier={MAX_FONT_SCALE.body}
@@ -404,13 +424,14 @@ const styles = StyleSheet.create({
   spread: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: SPACE.sm },
   box: {
     height: SIZE.input,
-    borderRadius: RADIUS.capsule,
+    borderRadius: RADIUS.button,
     backgroundColor: COLOR.surface,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE.md,
-    paddingHorizontal: SPACE.xl,
+    paddingHorizontal: SPACE.lg,
   },
+  tabular: { fontVariant: ['tabular-nums'] },
   input: { color: COLOR.textPrimary, padding: 0 },
   line: { flex: 1 },
   /** Grows from its content (basis auto) past the minimum; `flex: 1` would pin it at the minimum. */
@@ -419,7 +440,7 @@ const styles = StyleSheet.create({
   /** The input's own text under the at-rest overlay: still there to select and to read, never drawn twice. */
   under: { color: 'transparent' },
   /** A masked field's own placeholder, where the native one would sit: the box's left padding, centred in its height. */
-  placeholder: { justifyContent: 'center', paddingLeft: SPACE.xl },
+  placeholder: { justifyContent: 'center', paddingLeft: SPACE.lg },
   eye: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   area: {
     borderRadius: RADIUS.sheet,

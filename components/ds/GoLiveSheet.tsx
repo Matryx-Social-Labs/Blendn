@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { HoldToConfirm } from './HoldToConfirm'
 import { RadioRing } from './RadioRing'
@@ -24,7 +24,7 @@ const SERVER = {
   noArea: 'You can’t go live here yet.',
 }
 /** The dial's rows: 56 pt (Flow 11 `goLive`). */
-const ROW_HEIGHT = SIZE.primary
+const ROW_HEIGHT = SIZE.row
 const noop = () => {}
 
 /** What each refusal sheet needs to say; `message` is the server's sentence, verbatim, where there is one. */
@@ -168,7 +168,7 @@ export function GoLiveSheet({
       body="People in the room here tonight see you by your nickname for today. Outside the room, this place only shows how busy it is — never who."
       testID={testID}
     >
-      <View accessibilityRole="radiogroup" style={[styles.dial, { backgroundColor: ios ? MATERIAL.fillOnGlass : COLOR.surfaceSunken }]}>
+      <View accessibilityRole="radiogroup" style={styles.dial}>
         {CHOICES.map((c, i) => {
           const isStay = c.value === 'stay'
           const sub = isStay ? 'Keeps you live while you’re here, up to 4 hours' : null
@@ -228,7 +228,8 @@ export function GoLiveSheet({
 }
 
 const styles = StyleSheet.create({
-  dial: { borderRadius: RADIUS.sheet, overflow: 'hidden' },
+  // A block on the solid sheet (D-075): the surface, on both platforms.
+  dial: { borderRadius: RADIUS.sheet, overflow: 'hidden', backgroundColor: COLOR.surface },
   hairline: { height: StyleSheet.hairlineWidth, backgroundColor: COLOR.hairline },
   row: { minHeight: ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.sm },
   text: { flex: 1 },

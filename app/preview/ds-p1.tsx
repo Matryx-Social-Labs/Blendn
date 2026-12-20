@@ -13,6 +13,7 @@ import { RadioCard } from '../../components/ds/RadioCard'
 import { SearchField } from '../../components/ds/SearchField'
 import { SegmentedControl } from '../../components/ds/SegmentedControl'
 import { SettingsGroup, SettingsRow } from '../../components/ds/SettingsRow'
+import { type Ground, GroundProvider } from '../../components/ds/shared'
 import { Stepper } from '../../components/ds/Stepper'
 import { TabBar, type Tab } from '../../components/ds/TabBar'
 import { TextArea, TextField } from '../../components/ds/TextField'
@@ -96,7 +97,7 @@ function TextFields() {
     ['counter', { label: 'Crew name', value: 'Nebula', limit: 32 }],
   ] as const
   return (
-    <Section title="TextField" note="56 pt surface capsule · focus is the 2 pt white ring · no haptic (H.error is the submit button’s)">
+    <Section title="TextField" note="radius 16 on #242121 · 10% edge at rest, 16% and the orange caret at focus (the 2 pt white ring under Increase Contrast) · no haptic (H.error is the submit button’s)">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-textfield-${state}`}>
           <TextField label="Email" value="" onChangeText={noop} {...props} />
@@ -108,6 +109,11 @@ function TextFields() {
       <Cell label="secure · eye on (revealed)" testID="ds-textfield-secure-revealed">
         <TextField label="Password" value="hunter2hunter2" onChangeText={noop} secure defaultRevealed />
       </Cell>
+      {(['compact', 'regular', 'large'] as const).map((size) => (
+        <Cell key={size} label={`size · ${size}`} testID={`ds-textfield-size-${size}`}>
+          <TextField label="Crew name" value="Nebula" onChangeText={noop} size={size} />
+        </Cell>
+      ))}
       <Cell label="live · type, focus, reveal" testID="ds-textfield-live">
         <TextField testID="ds-textfield-live-email" label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
         <TextField testID="ds-textfield-live-password" label="Password" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure error={password && password.length < 12 ? 'Use at least 12 characters.' : undefined} />
@@ -187,7 +193,7 @@ function SearchFields() {
         </Cell>
       ))}
       <Cell label="in a sheet" testID="ds-searchfield-sheet" style={styles.surface}>
-        <SearchField placeholder="Search cities" value="" onChangeText={noop} inSheet />
+        <SearchField placeholder="Search cities" value="" onChangeText={noop} />
       </Cell>
       <Cell label="live · with the filter button" testID="ds-searchfield-live" style={[styles.plate, styles.row]}>
         <View style={styles.grow}>
@@ -395,31 +401,33 @@ function LookingFor() {
 
 function Steppers() {
   const [n, setN] = useState(2)
-  const row = (props: Partial<ComponentProps<typeof Stepper>>) => (
-    <View style={styles.spread}>
-      <Text style={styles.body}>Spots</Text>
-      <Stepper label="Spots" value={2} onChange={noop} {...props} />
-    </View>
+  const row = (props: Partial<ComponentProps<typeof Stepper>>, ground: Ground = 'sheet') => (
+    <GroundProvider value={ground}>
+      <View style={styles.spread}>
+        <Text style={styles.body}>Spots</Text>
+        <Stepper label="Spots" value={2} onChange={noop} {...props} />
+      </View>
+    </GroundProvider>
   )
   return (
-    <Section title="Stepper" note="H.select per step, none at a bound · one adjustable element · iOS glass sheet: 8% discs, Android: surfaceSunken">
-      <Cell label="live · on glass" testID="ds-stepper-live" style={styles.plate}>
-        {row({ value: n, onChange: setN, onGlass: true, testID: 'ds-stepper-live-control' })}
+    <Section title="Stepper" note="H.select per step, none at a bound · one adjustable element · on the solid sheet (D-075): raised discs, on a card: sunken">
+      <Cell label="live · on the sheet" testID="ds-stepper-live" style={styles.sheet}>
+        {row({ value: n, onChange: setN, testID: 'ds-stepper-live-control' })}
       </Cell>
-      <Cell label="at the floor" testID="ds-stepper-floor" style={styles.plate}>
-        {row({ value: 1, onGlass: true })}
+      <Cell label="at the floor" testID="ds-stepper-floor" style={styles.sheet}>
+        {row({ value: 1 })}
       </Cell>
-      <Cell label="at the ceiling" testID="ds-stepper-ceiling" style={styles.plate}>
-        {row({ value: 20, onGlass: true })}
+      <Cell label="at the ceiling" testID="ds-stepper-ceiling" style={styles.sheet}>
+        {row({ value: 20 })}
       </Cell>
-      <Cell label="pressed · plus" testID="ds-stepper-pressed" style={styles.plate}>
-        {row({ onGlass: true, previewState: 'pressed-plus' })}
+      <Cell label="pressed · plus" testID="ds-stepper-pressed" style={styles.sheet}>
+        {row({ previewState: 'pressed-plus' })}
       </Cell>
-      <Cell label="disabled · while posting" testID="ds-stepper-disabled" style={styles.plate}>
-        {row({ onGlass: true, disabled: true })}
+      <Cell label="disabled · while posting" testID="ds-stepper-disabled" style={styles.sheet}>
+        {row({ disabled: true })}
       </Cell>
-      <Cell label="on a solid sheet" testID="ds-stepper-solid" style={styles.surface}>
-        {row({})}
+      <Cell label="on a surface card" testID="ds-stepper-solid" style={styles.surface}>
+        {row({}, 'surface')}
       </Cell>
     </Section>
   )
@@ -485,6 +493,8 @@ function TabBars() {
 function TopBars() {
   const states = [
     ['rest', { title: 'Edit profile' }],
+    ['large', { title: 'Settings', large: true }],
+    ['large-condensed', { title: 'Settings', large: true, state: 'condensed' }],
     ['scrolled', { title: 'Edit profile', state: 'scrolled' }],
     ['condensed', { title: 'Edit profile', state: 'condensed' }],
     ['actions', { title: 'Friends', actions: [{ icon: 'user-plus', label: 'Add a friend', onPress: noop }] }],
@@ -503,7 +513,7 @@ function TopBars() {
     ],
   ] as const
   return (
-    <Section title="TopBar" note="no bar at rest · the bar glass mounted once scrolled (glass never fades) · back is silent, Save plays H.primary">
+    <Section title="TopBar" note="A: 24 in, the hairline circle, the title 20 beside it · B (large): the bare chevron, the title 28 under it · the bar glass once scrolled · back is silent, Save plays H.primary">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-topbar-${state}`} style={[styles.topStage, state === 'scrolled' || state === 'condensed' ? styles.plate : null]}>
           <SafeAreaInsetsContext.Provider value={NO_INSETS}>
@@ -590,6 +600,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   plate: { backgroundColor: VENUE_PLATES.club[0] },
   surface: { backgroundColor: COLOR.surface },
+  sheet: { backgroundColor: COLOR.surfaceSheet },
   filter: {
     width: SIZE.control,
     height: SIZE.control,

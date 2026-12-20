@@ -2,23 +2,17 @@ import { Children, createContext, Fragment, isValidElement, useContext, useEffec
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
-import { Glyph } from '../ui/Glyph'
 import { Icon, type IconName } from '../ui/Icon'
-import { COLOR, FONT_FAMILY, ICON, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
+import { COLOR, ICON, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
-import { useReducedMotion } from '../../lib/motion'
-import { OPACITY, tint } from '../../lib/theme'
+import { OPACITY } from '../../lib/theme'
 import { Spinner } from './Loader'
-import { font, IC_HAIRLINE, LIGHT, PRESSED_WASH, useBoldText, useIncreaseContrast, useLargeText, useMinMeasure, useSelection, quickTransition } from './shared'
+import { font, PRESSED_WASH, useBoldText, useIncreaseContrast, useLargeText, useMinMeasure, quickTransition } from './shared'
 import { Toggle } from './Toggle'
 
 export type SettingsTrail = 'switch' | 'chevron' | 'external' | 'none'
 
-const ROW_MIN_HEIGHT = SIZE.primary
-/** The tile a switch row's glyph sits in: 32 pt, `RADIUS.thumb`, `surfaceRaised`; the hue's light pours into it when the switch is on. */
-const TILE = SPACE.xxl
-/** The Danger zone's outline (Flow 7 `settings`): the destructive colour at 38%. */
-const DANGER_RING = 0.38
+const ROW_MIN_HEIGHT = SIZE.row
 const ROLE = { switch: 'switch', chevron: 'button', external: 'link', none: undefined } as const
 
 export type SettingsRowProps = {
@@ -63,52 +57,36 @@ function useRollbackHaptic(error: boolean) {
   }, [error])
 }
 
-/** A switch row's leading glyph: in its tile, lit in the screen's hue while the switch is on, its verb played as it turns on. */
-function SwitchTile({ icon, on, testID }: { icon: IconName; on: boolean; testID?: string }) {
-  const sel = useSelection()
-  const reduceMotion = useReducedMotion()
-  const light = on ? (reduceMotion ? LIGHT.pourReduced : LIGHT.pour) : reduceMotion ? LIGHT.drainReduced : LIGHT.drain
-  return (
-    <View testID={testID} style={styles.tile}>
-      <Animated.View testID={testID && `${testID}-light`} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: sel.fill }, light]} />
-      <Glyph name={icon} size={ICON.control} color={on ? sel.glyph : COLOR.textPrimary} play={on} />
-    </View>
-  )
-}
+/**
+ * One column per card (SCRUM-1568, board waves-row-00p-2 A): in a card that holds a switch row, every row stacks at the
+ * accessibility sizes as a switch row does, so switch rows and arrow rows share one text edge at every size. A card without a
+ * switch is untouched.
+ */
+export const SwitchCardContext = createContext(false)
+SwitchCardContext.displayName = 'SwitchCard'
 
 /**
- * One column per card (SCRUM-1568, board waves-row-00p-2 A): in a card that holds a switch row, every row draws its glyph in
- * the tile and stacks at the accessibility sizes as a switch row does, so switch rows and arrow rows share one text edge at
- * every size. An arrow row's tile is the switch tile at rest; it never lights. A card without a switch is untouched.
+ * How a SettingsGroup draws its rows (D-070, decided per advisor). `flat` (mock-ups 07, 08, 10): on the page, the gutter their
+ * inset, 64 tall (72 `tall`), the glyph 2 in either side. `list` (19): 56 tall, the glyph on the edge, a 16 pt trail glyph.
+ * `card` (20): 48 tall, 16 in, inside a 10% outline.
  */
-export const TiledCardContext = createContext(false)
-TiledCardContext.displayName = 'TiledCard'
+export type SettingsLook = 'flat' | 'list' | 'card'
+const GroupedContext = createContext<{ look: SettingsLook; tall: boolean } | null>(null)
 
 const rowProps = (row: unknown) => (isValidElement(row) ? (row.props as Partial<SettingsRowProps>) : null)
 
 /**
- * A card is tiled when one of its rows is a switch with a glyph of ours, or when its board draws the tile (`force`). Any card
- * of rows provides it (`TiledCardContext`): SettingsGroup, and a crew's RowsCard. It reads the card's direct `SettingsRow`
- * children only: a switch row drawn by another component (OffersFromPlacesRow) is not seen, so its card says `tiled`.
+ * A card holds a switch when one of its rows is a switch, or when it says so (`force`). Any card of rows provides it
+ * (`SwitchCardContext`): SettingsGroup, and a crew's RowsCard. It reads the card's direct `SettingsRow` children only: a switch
+ * row drawn by another component (OffersFromPlacesRow) is not seen, so its card says `switches`.
  */
-export function isTiledCard(rows: ReactNode, force = false): boolean {
-  return force || Children.toArray(rows).some((row) => {
-    const p = rowProps(row)
-    return p?.trail === 'switch' && !!p.icon && !p.leading
-  })
-}
-
-/** Where a row's text starts, so the hairline under the row above begins there. A stacked row's text starts at its edge. */
-const textEdge = (row: unknown, large: boolean, tiled: boolean) => {
-  const p = rowProps(row)
-  const ownTile = p?.trail === 'switch' || tiled
-  if (large && ownTile) return SPACE.lg
-  return SPACE.lg + (ownTile && p?.icon && !p.leading ? TILE : ICON.control) + SPACE.lg
+export function isSwitchCard(rows: ReactNode, force = false): boolean {
+  return force || Children.toArray(rows).some((row) => rowProps(row)?.trail === 'switch')
 }
 
 /**
- * A settings row (guidelines/components/SettingsRow.html): at least 56 pt, a
- * 20 pt glyph (a switch row's sits in a 32 pt tile that the hue lights while it is on), a title, a hint, and a switch, chevron or external-link trail.
+ * A settings row (guidelines/components/SettingsRow.html): at least 56 pt (64 and flat in a group, mock-up 07), a bare
+ * 20 pt glyph in textSecondary (D-070: no tile), a title, a hint, and a switch, chevron or external-link trail.
  *
  * One element for a screen reader: "{title}, {hint}, switch, on" — the whole
  * row toggles, so the switch is drawn, not focused. It plays `H.toggle` (§10.2,
@@ -117,7 +95,7 @@ const textEdge = (row: unknown, large: boolean, tiled: boolean) => {
  * <Toggle>'s thumb. Busy dims the toggle beside its spinner. The title and
  * hint grow to their roles' caps and the row grows. At the accessibility sizes
  * a switch row stacks, as iOS Settings does: the glyph, the text at the card's
- * full width, then the switch under it. In a card with a switch (`TiledCardContext`)
+ * full width, then the switch under it. In a card with a switch (`SwitchCardContext`)
  * every row is drawn that way, its arrow under its text: one column (SCRUM-1568). Side by side, the 51 pt switch left the
  * text a column one to three words wide, four screens tall (RC drive 3 D-D).
  * Increase Contrast whitens the trailing glyph.
@@ -153,13 +131,15 @@ export function SettingsRow({
   useRollbackHaptic(error)
 
   const isSwitch = trail === 'switch'
-  // A switch row, or any row of a card with one (`TiledCardContext`): the tile, and the stack at the accessibility sizes.
-  const tiled = useContext(TiledCardContext) || isSwitch
-  const stacked = useLargeText() && tiled
+  // A switch row, or any row of a card with one (`SwitchCardContext`), stacks at the accessibility sizes.
+  const switchCard = useContext(SwitchCardContext)
+  const stacked = useLargeText() && (switchCard || isSwitch)
+  const grouped = useContext(GroupedContext)
   const measure = useMinMeasure('bodyStrong')
   // Text and an accessory share a row that wraps: past the text's measure the accessory goes under it (`useMinMeasure`).
   const beside = !!accessory && !stacked
   const ink = destructive ? COLOR.destructive : COLOR.textPrimary
+  const listTrail = grouped?.look === 'list'
   const press = isSwitch
     ? () => {
         H.toggle(!value)
@@ -203,6 +183,8 @@ export function SettingsRow({
       accessibilityState={{ disabled, busy, checked: isSwitch ? value : undefined }}
       style={({ pressed }) => [
         styles.row,
+        grouped && LOOK_ROW[grouped.look],
+        grouped?.tall && styles.rowTall,
         stacked && styles.stacked,
         // Android's live press is the ripple; the wash stands in for it only in the gallery.
         ((pressed && Platform.OS !== 'android') || previewState === 'pressed') && {
@@ -211,7 +193,11 @@ export function SettingsRow({
       ]}
     >
       {leading ??
-        (icon ? tiled ? <SwitchTile testID={testID && `${testID}-tile`} icon={icon} on={isSwitch && value} /> : <Icon name={icon} size={ICON.control} color={ink} /> : null)}
+        (icon ? (
+          <View testID={testID && `${testID}-glyph`} style={grouped?.look === 'flat' && styles.glyphFlat}>
+            <Icon name={icon} size={ICON.control} color={destructive ? COLOR.destructive : COLOR.textSecondary} />
+          </View>
+        ) : null)}
       {beside ? (
         <View testID={testID && `${testID}-body`} style={styles.body}>
           {words}
@@ -234,8 +220,8 @@ export function SettingsRow({
       {trail === 'chevron' || trail === 'external' ? (
         <Icon
           name={trail === 'chevron' ? 'chevron-right' : 'external-link'}
-          size={ICON.inline}
-          color={contrast ? COLOR.textPrimary : COLOR.textTertiary}
+          size={listTrail ? ICON.inline : ICON.control}
+          color={contrast ? COLOR.textPrimary : listTrail ? COLOR.textTertiary : COLOR.textSecondary}
         />
       ) : null}
       {focused || previewState === 'focused' ? (
@@ -247,55 +233,69 @@ export function SettingsRow({
 }
 
 /**
- * Settings rows in a 24 pt surface card under a mono label (a heading), with
- * hairlines from the text edge. Increase Contrast: the hairlines at 50% and
- * 1 pt, the card outlined, the label white.
+ * Settings rows under a section label (D-070), in sentence case as written: `sectionLabel` 14/20 at 500. `flat` (mock-up 07):
+ * no card, the rows on the page with the screen's gutter as their inset, a full-width 0.08 divider under each. `list` (19): a
+ * 10% line above and below and 10% dividers between the rows, inset to the text. `card` (20): a 10% outline at radius 16,
+ * 10% dividers between the rows. The Danger zone (mock-up 34, decided per advisor): flat rows, the label and glyph in red, no
+ * outline. Increase Contrast: the lines at 50%, the label white.
  */
 export function SettingsGroup({
   title,
   children,
   danger = false,
-  sentence = false,
-  tiled: forceTiles = false,
+  switches = false,
+  look = 'flat',
+  tall = false,
   testID,
 }: {
   title?: string
   children: ReactNode
-  /** The title in sentence case (Satoshi 13/18) where it names a moment, not a setting: Tips (remaining-screens 04 A). Default: the mono label. */
-  sentence?: boolean
-  /** The Danger zone (Flow 7): no fill, a 1 pt outline in the destructive colour at 38%, and 24 pt more room above it. */
+  /** The Danger zone: the label in the destructive red, and 24 pt more room above it. Its rows say `destructive`. */
   danger?: boolean
-  /** Tile every row though none is a switch, where the card's board draws the tile (Notification settings' Sounds card). */
-  tiled?: boolean
+  /** The group holds a switch row drawn by another component (OffersFromPlacesRow), which `isSwitchCard` cannot see. */
+  switches?: boolean
+  /** How the rows are drawn; the Danger zone is always `flat`. */
+  look?: SettingsLook
+  /** `flat` rows at 72 rather than 64 (mock-up 08's "Tell me about", mock-up 10). */
+  tall?: boolean
   testID?: string
 }) {
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
-  const large = useLargeText()
-  const tiled = isTiledCard(children, forceTiles)
+  const drawn: SettingsLook = danger ? 'flat' : look
+  const rows = Children.toArray(children)
+  // A flat group rules under every row, the last too; a list or card closes on its own edge.
+  const ruled = (i: number) => drawn === 'flat' || i < rows.length - 1
+  const line = contrast ? MATERIAL.hairlineIncreaseContrast : drawn === 'flat' ? COLOR.divider : COLOR.hairline
   return (
-    <View testID={testID} style={[styles.group, danger && styles.dangerRoom]}>
+    <View testID={testID} style={danger && styles.dangerRoom}>
       {title ? (
-        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.label} style={[sentence ? font('note', bold, FONT_FAMILY.brand[500]) : font('label', bold, FONT_FAMILY.brand[700]), styles.label, contrast && styles.labelContrast]}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={MAX_FONT_SCALE.sectionLabel}
+          style={[font('sectionLabel', bold), styles.label, danger && styles.labelDanger, contrast && !danger && styles.labelContrast]}
+        >
           {title}
         </Text>
       ) : null}
-      <View testID={testID && `${testID}-card`} style={[styles.card, danger && styles.dangerCard, contrast && IC_HAIRLINE]}>
-        <TiledCardContext.Provider value={tiled}>
-          {Children.toArray(children).map((row, i) => (
-            // `toArray` keys each row, so a row's focus and rollback state stay with it when rows come and go.
-            <Fragment key={isValidElement(row) ? row.key : i}>
-              {i ? (
-                <View
-                  testID={testID && `${testID}-hairline`}
-                  accessibilityElementsHidden
-                  style={[styles.hairline, { marginLeft: textEdge(row, large, tiled) }, contrast && styles.hairlineContrast]}
-                />
-              ) : null}
-              {row}
-            </Fragment>
-          ))}
-        </TiledCardContext.Provider>
+      <View testID={testID && `${testID}-card`} style={drawn === 'flat' ? undefined : [LOOK_GROUP[drawn], contrast && { borderColor: MATERIAL.hairlineIncreaseContrast }]}>
+        <SwitchCardContext.Provider value={isSwitchCard(children, switches)}>
+          <GroupedContext.Provider value={{ look: drawn, tall }}>
+            {rows.map((row, i) => (
+              // `toArray` keys each row, so a row's focus and rollback state stay with it when rows come and go.
+              <Fragment key={isValidElement(row) ? row.key : i}>
+                {row}
+                {ruled(i) ? (
+                  <View
+                    testID={testID && `${testID}-divider`}
+                    accessibilityElementsHidden
+                    style={[styles.divider, { backgroundColor: line }, drawn === 'list' && styles.dividerList]}
+                  />
+                ) : null}
+              </Fragment>
+            ))}
+          </GroupedContext.Provider>
+        </SwitchCardContext.Provider>
       </View>
     </View>
   )
@@ -309,7 +309,15 @@ const styles = StyleSheet.create({
     padding: SPACE.lg,
     minHeight: ROW_MIN_HEIGHT,
   },
-  tile: { width: TILE, height: TILE, borderRadius: RADIUS.thumb, backgroundColor: COLOR.surfaceRaised, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  // Flat (mock-up 07): 64 tall, 8 above and below, no side padding (the screen's gutter), 12 to the text.
+  rowFlat: { minHeight: SIZE.rowTall, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.md },
+  rowTall: { minHeight: SIZE.rowTwoLine },
+  // List (mock-up 19): 56 tall, no side padding, the glyph on the edge and 16 to the text (text at 36).
+  rowList: { minHeight: SIZE.row, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.lg },
+  // Card (mock-up 20): 48 tall, 16 in, 12 to the text.
+  rowCard: { minHeight: SIZE.control, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.lg, gap: SPACE.md },
+  // 2 either side of the 20 pt glyph (mock-up 07 flow.css:16-17): the text at gutter + 36.
+  glyphFlat: { marginHorizontal: SPACE.xxs },
   /** Stacked: a column at the card's width, everything from its leading edge. */
   stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: SPACE.md },
   text: { flex: 1, minWidth: 0, gap: SPACE.xxs },
@@ -321,12 +329,16 @@ const styles = StyleSheet.create({
   body: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: SPACE.lg, rowGap: SPACE.xxs },
   textBeside: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: SPACE.xxs },
   focus: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: RADIUS.rowInCard, borderWidth: SPACE.xxs, borderColor: COLOR.focusRing },
-  group: { gap: SPACE.sm },
-  label: { color: COLOR.textSecondary, paddingLeft: SPACE.lg },
+  label: { color: COLOR.textTertiary, paddingTop: SPACE.xl, paddingBottom: SPACE.sm },
   labelContrast: { color: COLOR.textPrimary },
-  card: { borderRadius: RADIUS.sheet, backgroundColor: COLOR.surface, overflow: 'hidden' },
-  dangerCard: { backgroundColor: 'transparent', borderWidth: 1, borderColor: tint(COLOR.destructive, DANGER_RING) },
+  labelDanger: { color: COLOR.destructive },
   dangerRoom: { marginTop: SPACE.xl },
-  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: COLOR.hairline },
-  hairlineContrast: { height: 1, backgroundColor: MATERIAL.hairlineIncreaseContrast },
+  divider: { height: 1 },
+  // Inset to the text: the 20 pt glyph and its 16.
+  dividerList: { marginLeft: ICON.control + SPACE.lg },
+  groupList: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLOR.hairline },
+  groupCard: { borderWidth: 1, borderColor: COLOR.hairline, borderRadius: RADIUS.card, overflow: 'hidden' },
 })
+
+const LOOK_ROW = { flat: styles.rowFlat, list: styles.rowList, card: styles.rowCard } as const
+const LOOK_GROUP = { list: styles.groupList, card: styles.groupCard } as const

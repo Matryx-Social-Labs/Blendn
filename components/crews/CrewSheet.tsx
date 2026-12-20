@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react'
-import { Platform, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
-import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, RADIUS, SPACE } from '../../lib/design/tokens'
+import { COLOR, FONT_FAMILY, MAX_FONT_SCALE, RADIUS, SPACE } from '../../lib/design/tokens'
 import { crewBadge, tagText, type CrewCard } from '../../lib/crews'
 import { ACHIEVEMENT } from '../ds/AchievementBadge'
 import { Chip } from '../ds/Chip'
@@ -112,8 +112,8 @@ const styles = StyleSheet.create({
   about: {
     marginTop: SPACE.md + SPACE.xxs,
     borderRadius: RADIUS.rowInCard,
-    // The sheet's own fill: 8% white on iOS glass, sunken on Android's solid sheet (CrewCard onSheet).
-    backgroundColor: Platform.OS === 'android' ? COLOR.surfaceSunken : MATERIAL.fillOnGlass,
+    // A block on the solid sheet (D-075): the surface, as a card on the page.
+    backgroundColor: COLOR.surface,
     padding: SPACE.md,
     gap: SPACE.xs,
   },

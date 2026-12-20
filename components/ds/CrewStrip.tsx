@@ -30,7 +30,7 @@ const EMBLEM = 40
 const FACE = 24
 /** Off (crews hidden at this event): one quiet line. The frame's second sentence ("The strip hides and “We’re here” is refused") is a note on behaviour, not copy (owner's ruling, PR #393). */
 const OFF_LINE = 'Crews are off at this event.'
-const ROW_MIN_HEIGHT = SIZE.primary + SPACE.sm
+const ROW_MIN_HEIGHT = SIZE.row + SPACE.sm
 /** The off line's edge: 1 pt at 14%. */
 const OFF_EDGE = 0.14
 
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   strip: { borderRadius: RADIUS.sheet, overflow: 'hidden' },
   surface: { backgroundColor: COLOR.surface },
   off: {
-    minHeight: SIZE.primary,
+    minHeight: SIZE.row,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE.md,

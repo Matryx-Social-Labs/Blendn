@@ -32,7 +32,7 @@ export function DayHeading({
       accessibilityLabel={accessibilityLabel ?? (weekday ? `${date}, ${weekday}` : date)}
       style={styles.row}
     >
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('bodyStrong', bold, FONT_FAMILY.brand[700]), styles.date]}>{date}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('bodyStrong', bold, FONT_FAMILY.brand[500]), styles.date]}>{date}</Text>
       {weekday ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.weekday]}>{weekday}</Text> : null}
     </View>
   )

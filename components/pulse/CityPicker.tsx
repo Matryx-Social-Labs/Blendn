@@ -85,7 +85,7 @@ export function CityPicker({ visible, onClose, cities, countries = [], homeCount
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title} detents={['medium', 'tall']} testID="city-picker">
-      <SearchField value={query} onChangeText={setQuery} placeholder="Search cities" inSheet testID="city-search" />
+      <SearchField value={query} onChangeText={setQuery} placeholder="Search cities" testID="city-search" />
 
       {sharing && showLocate ? (
         <Pressable
@@ -117,7 +117,7 @@ export function CityPicker({ visible, onClose, cities, countries = [], homeCount
           {groups.map((group) => (
             <View key={group.key} testID={`city-group-${group.key}`}>
               {group.label ? (
-                <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.label} style={[font('label', bold, FONT_FAMILY.brand[700]), styles.secondary, styles.groupLabel]}>
+                <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.label} style={[font('label', bold, FONT_FAMILY.brand[500]), styles.secondary, styles.groupLabel]}>
                   {group.label}
                 </Text>
               ) : null}

@@ -270,7 +270,7 @@ export default function SignIn() {
       hitSlop={FORGOT_SLOP}
       testID="sign-in-forgot"
     >
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.forgot]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.forgot]}>
         Forgot password?
       </Text>
     </Pressable>

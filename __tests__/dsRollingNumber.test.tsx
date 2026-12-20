@@ -112,9 +112,9 @@ it('at large text the digits stop at their role’s cap, so the column never cli
 })
 
 describe('the button role and grouping (the filter sheet’s "Show 6,422 places")', () => {
-  it('role="button" is the button’s own Satoshi 700 at 16/20, tabular, capped with the control (a mono count sat larger and higher beside the label)', async () => {
+  it('role="button" is the button’s own Satoshi 500 at 17/23, tabular, capped with the control (a mono count sat larger and higher beside the label)', async () => {
     await render(<RollingNumber value={42} role="button" />)
-    expect(StyleSheet.flatten(all('4')[0].props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[700], fontSize: 16, lineHeight: 20, fontVariant: ['tabular-nums'] })
+    expect(StyleSheet.flatten(all('4')[0].props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: 17, lineHeight: 23, fontVariant: ['tabular-nums'] })
     expect(all('4')[0].props.maxFontSizeMultiplier).toBe(1.3)
   })
 

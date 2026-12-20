@@ -101,7 +101,7 @@ it('the action is its own button, 700 14 white, silent, reaching the 44 pt targe
   const onPress = jest.fn()
   const haptics = Object.keys(H).map((k) => jest.spyOn(H, k as keyof typeof H).mockImplementation(() => {}))
   await render(<SectionHeader title="Tonight" action={{ label: 'See all', onPress }} testID="h" />)
-  expect(style('See all')).toMatchObject({ fontFamily: FONT_FAMILY.brand[700], fontSize: TYPE.meta.fontSize, color: COLOR.textPrimary })
+  expect(style('See all')).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.meta.fontSize, color: COLOR.textPrimary })
   const button = screen.getByRole('button', { name: 'See all' })
   await fireEvent.press(button)
   expect(onPress).toHaveBeenCalledTimes(1)
@@ -148,8 +148,8 @@ it('Bold Text steps the title to 900 and the action to 900', async () => {
   jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(true)
   await render(<SectionHeader title="Tonight" action={{ label: 'See all', onPress: jest.fn() }} />)
   await act(async () => {})
-  expect(style('Tonight').fontFamily).toBe(FONT_FAMILY.brand[900])
-  expect(style('See all').fontFamily).toBe(FONT_FAMILY.brand[900])
+  expect(style('Tonight').fontFamily).toBe(FONT_FAMILY.brand[700])
+  expect(style('See all').fontFamily).toBe(FONT_FAMILY.brand[700])
 })
 
 it('the action is a control: it stops at the control cap, so "Nights out" and "See all" never run together at AX (You hand-off 1)', async () => {
@@ -166,4 +166,34 @@ it('a count that is a floor prints "N+" and is heard the same (BAR-10), plain or
   expect(screen.getByText('1.2k+')).toBeTruthy()
   await render(<SectionHeader title="Exact" count={7} testID="e" />)
   expect(screen.getByText('7')).toBeTruthy()
+})
+
+// D-070: the mock-ups' quiet list label (`ul-label` on 03, 04, 06, 07, 08, 10): 14/20 at 500 in textTertiary, 24 above and 8
+// below, sentence case as written. The 20 pt heading stays the default (control).
+describe('<SectionHeader variant="label">', () => {
+  // Bold Text off: an earlier test turned it on, and its answer is cached until this render's query settles.
+  beforeEach(() => jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(false))
+  const draw = async (ui: React.ReactElement) => {
+    await render(ui)
+    await act(async () => {})
+  }
+  it('is the section label: 14/20/500 in textTertiary, 24 above and 8 below, read as a heading', async () => {
+    await draw(<SectionHeader variant="label" title="Privacy & safety" testID="h" />)
+    expect(style('Privacy & safety')).toMatchObject({ fontSize: 14, lineHeight: 20, fontFamily: FONT_FAMILY.brand[500], color: COLOR.textTertiary })
+    expect(StyleSheet.flatten(screen.getByTestId('h-block').props.style)).toMatchObject({ paddingTop: 24, paddingBottom: 8 })
+    expect(screen.getByRole('header', { name: 'Privacy & safety' })).toBeTruthy()
+    expect(screen.getByText('Privacy & safety').props.maxFontSizeMultiplier).toBe(2)
+  })
+
+  it('its count sits in the same quiet type', async () => {
+    await draw(<SectionHeader variant="label" title="Past" count={12} testID="h" />)
+    expect(style('12')).toMatchObject({ fontSize: 14, color: COLOR.textTertiary })
+    expect(screen.getByRole('header', { name: 'Past, 12' })).toBeTruthy()
+  })
+
+  it('the default is still the 20 pt heading in white, with no label padding (control)', async () => {
+    await draw(<SectionHeader title="Privacy & safety" testID="h" />)
+    expect(style('Privacy & safety')).toMatchObject({ fontSize: TYPE.heading.fontSize, color: COLOR.textPrimary })
+    expect(StyleSheet.flatten(screen.getByTestId('h-block').props.style).paddingTop).toBeUndefined()
+  })
 })

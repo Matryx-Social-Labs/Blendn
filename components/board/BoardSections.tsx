@@ -250,7 +250,7 @@ function TakenDownCard({ onWriteNew }: { onWriteNew?: () => void }) {
             hitSlop={(minTarget() - TYPE.meta.lineHeight) / 2}
             style={({ pressed }) => [styles.takenDownAction, pressed && styles.pressed]}
           >
-            <RNText maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+            <RNText maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>
               Write a new post
             </RNText>
           </Pressable>

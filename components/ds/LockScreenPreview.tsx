@@ -72,7 +72,7 @@ function Sample({ sample, index, bold, testID }: { sample: SampleNotification; i
         <DiscMark height={MARK} />
       </View>
       <View style={styles.words}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={FRAME_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.primary]}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={FRAME_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.primary]}>
           {sample.title}
         </Text>
         {/* Two lines, as a lock screen gives a body; a sample puts its title last, so a cut only ever takes the title (lib/pushAsk). */}

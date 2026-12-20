@@ -9,6 +9,7 @@ import React from 'react'
 import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native'
 
 import { GlyphWell, StateScreen } from '../components/ds/StateScreen'
+import { SELECTION } from '../components/ds/shared'
 import { COLOR, MATERIAL, MAX_FONT_SCALE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { AX_XXXL, uncapped } from './helpers/ax'
@@ -64,7 +65,7 @@ describe('<StateScreen>', () => {
     expect(inline).toMatchObject({ fontFamily: TYPE.bodyStrong.fontFamily, fontSize: TYPE.bodyStrong.fontSize })
     expect(inline.fontSize).toBeLessThan(TYPE.heading.fontSize)
     await render(<StateScreen variant="screen" icon="cloud-off" title="Blend’n can’t reach the server" />)
-    expect(text('Blend’n can’t reach the server')).toMatchObject({ fontFamily: TYPE.title.fontFamily, fontSize: TYPE.title.fontSize })
+    expect(text('Blend’n can’t reach the server')).toMatchObject({ fontFamily: TYPE.stateTitle.fontFamily, fontSize: TYPE.stateTitle.fontSize })
   })
 
   it('busy: the primary action shows its busy state', async () => {
@@ -90,7 +91,42 @@ describe('<StateScreen>', () => {
     announce.mockRestore()
   })
 
-  it('full screen: the 80 well, the actions docked, and the screen announced on arrival', async () => {
+  // D-070, mock-ups 13 and 17: the whole-screen state sits at the foot, left-aligned, under the thumb.
+  it('full screen: bottom-anchored and 24 in, the bare 32 glyph, the state title, the lede at most 330 wide, the primary 32 under it', async () => {
+    await render(
+      <StateScreen variant="screen" icon="bell-off" title="No muted rooms" body="Mute a room from its info." actions={[{ label: 'Go to the Banter', onPress: jest.fn() }]} testID="s" />
+    )
+    expect(screen.queryByTestId('s-well')).toBeNull()
+    expect(screen.getByTestId('s-glyph', { includeHiddenElements: true })).toBeTruthy()
+    const column = StyleSheet.flatten(screen.getByTestId('s-scroll').props.contentContainerStyle)
+    expect(column).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 24 })
+    expect(text('No muted rooms')).toMatchObject({ fontSize: 32, lineHeight: 38, textAlign: 'left', color: COLOR.textPrimary })
+    expect(text('Mute a room from its info.')).toMatchObject({ fontSize: 17, lineHeight: 26, maxWidth: 330, textAlign: 'left', color: COLOR.textSecondary })
+    expect(flat('s-dock').marginTop).toBe(32)
+    // The state's one CTA is the primary at 52, not the lit 48 a list's state uses.
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Go to the Banter' }).props.style).height).toBe(52)
+  })
+
+  it('full screen: the foot sits 56 from the screen’s bottom, and the glyph is always the secondary ink, lit or not (decided per advisor, mock 13 empty.css)', async () => {
+    await render(<StateScreen variant="screen" icon="bell-off" litWell title="No muted rooms" testID="s" />)
+    const column = StyleSheet.flatten(screen.getByTestId('s-scroll').props.contentContainerStyle)
+    expect(column.paddingBottom).toBe(56)
+    // Negative control: not the inset + 16 it was (50 on a 34 pt inset; 16 here, where the inset is 0).
+    expect(column.paddingBottom).not.toBe(16)
+    const strokes = (c: string) => screen.root!.queryAll((n) => n.props.stroke === c && n.props.width === 32).length
+    expect(strokes(COLOR.textSecondary)).toBeGreaterThan(0)
+    // Negative control: never the hue's glyph colour that `litWell` gave it.
+    expect(strokes(SELECTION.rose.glyph)).toBe(0)
+  })
+
+  it('inline keeps the centred well (control)', async () => {
+    await render(<StateScreen icon="bell-off" title="No muted rooms" actions={[{ label: 'Go to the Banter', onPress: jest.fn() }]} testID="s" />)
+    expect(flat('s-well').width).toBe(56)
+    expect(text('No muted rooms').textAlign).toBe('center')
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Go to the Banter' }).props.style).height).toBe(48)
+  })
+
+  it('full screen: the actions docked, and the screen announced on arrival', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
     await render(
       <StateScreen
@@ -102,7 +138,6 @@ describe('<StateScreen>', () => {
         testID="s"
       />
     )
-    expect(flat('s-well').width).toBe(80)
     expect(screen.getByTestId('s-dock')).toBeTruthy()
     expect(announce).toHaveBeenCalledWith('Not open to you. This event is 21+.', { queue: false })
   })
@@ -157,8 +192,8 @@ describe('at AX XXXL (A21, A25: the title and body pushed the actions off the sc
         testID="s"
       />
     )
-    expect(screen.getByText('You’re offline').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.title)
-    expect(screen.getByText(/Check your connection/).props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.body)
+    expect(screen.getByText('You’re offline').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.stateTitle)
+    expect(screen.getByText(/Check your connection/).props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.lede)
     expect(screen.getByText('Last synced 9:41 PM').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.meta)
     expect(uncapped(screen.toJSON())).toEqual([])
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()

@@ -98,21 +98,24 @@ describe('the stylesheet, frame 1141:4643', () => {
 
 describe('the bar does not clip what rises above the disc', () => {
   /*
-   * The disc's (c) pill (a pin and "Toit") rises above the 64 pt capsule
-   * (Flow 4 T10). The glass is a layer behind the row, not a clipping parent
-   * around it, so nothing above the bar is cut off (components/ds/TabBar).
+   * The disc's (c) pill (a pin and "Toit") rises above the docked bar (Flow 4 T10), and the 40 pt fade sits above it too.
+   * The ink surface is a layer behind the row, not a clipping parent around it, so nothing above the bar is cut off
+   * (components/ds/TabBar).
    */
   const BAR = () => stripComments(read('components/ds/TabBar.tsx'))
-  it('the laying-out view is not the clipping view', () => {
+  const style = (name: string) => {
     const src = BAR()
-    const bar = src.slice(src.indexOf('  bar: {'), src.indexOf('  round: {'))
-    expect(bar).not.toContain("overflow: 'hidden'")
+    const at = src.indexOf(`  ${name}: {`)
+    return src.slice(at, src.indexOf('\n', at))
+  }
+  it('neither the laying-out view nor its surface clips', () => {
+    expect(style('bar')).not.toContain('overflow')
+    expect(style('surface')).not.toContain('overflow')
   })
 
-  // Reshaped as it settles into the compact pill (SCRUM-1023): its radius is half its height at every frame.
-  it('the glass is behind the row, rounded to the capsule', () => {
-    expect(BAR()).toMatch(/<Material testID=\{`\$\{testID\}-capsule`\} role="bar" style=\{styles\.capsule\} animatedStyle=\{capsule\} \/>\s*\n\s*<View testID=\{`\$\{testID\}-row`\}/)
-    expect(BAR()).toMatch(/borderRadius: s\.radius/)
+  it('the surface is a layer behind the row, and the fade rises above the bar', () => {
+    expect(BAR()).toMatch(/style=\{\[styles\.surface[^\n]*\n[\s\S]*?testID=\{`\$\{testID\}-row`\}/)
+    expect(style('fade')).toContain('top: -SIZE.tabBarFade')
   })
 })
 

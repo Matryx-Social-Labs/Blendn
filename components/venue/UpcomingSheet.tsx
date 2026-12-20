@@ -12,7 +12,7 @@ import { Logger } from '../../lib/logger'
 import { appendUpcoming, upcomingRows, UPCOMING_PAGE, type UpcomingRow } from '../../lib/venuePage'
 
 /** A row is as tall as a target, and fixed: the list can place any row without measuring the ones above it. */
-const ROW = SIZE.primary
+const ROW = SIZE.row
 /** The list's own height, as a share of the screen: it scrolls inside the tall sheet and windows its rows, so thousands cost a screenful. */
 const LIST_SHARE = 0.6
 const MORE_FAILED = 'Couldn’t load more.'

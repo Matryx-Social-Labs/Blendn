@@ -36,10 +36,11 @@ it('.fc: the friends card is lit from its top-left corner in ember over the surf
   expect(screen.getByTestId('pulse-friends-glow', { includeHiddenElements: true })).toBeTruthy()
 })
 
-it('.qc / .qc.on: a header chip is 36 pt, and a selected chip’s count is ember, not grey', async () => {
+it('.qc / .qc.on (D-070, mock 02 `.bl-pill--on`): a header chip is 36 pt; a selected chip is #F4F1F0 and its count ink, not ember', async () => {
   await render(<Chip label="Tonight" count="214" size="header" selected onPress={jest.fn()} testID="c" />)
-  expect(StyleSheet.flatten(screen.getByTestId('c').props.style).minHeight).toBe(36)
-  expect(StyleSheet.flatten(screen.getByTestId('c-count').props.style).color).toBe(COLOR.selectionEmberGlyph)
+  expect(StyleSheet.flatten(screen.getByTestId('c').props.style)).toMatchObject({ minHeight: 36, backgroundColor: COLOR.lightFill })
+  expect(StyleSheet.flatten(screen.getByTestId('c-count').props.style).color).toBe(COLOR.ink)
+  expect(StyleSheet.flatten(screen.getByTestId('c-count').props.style).color).not.toBe(COLOR.selectionEmberGlyph)
   // Control: off, the count is the secondary grey.
   await render(<Chip label="Tonight" count="214" size="header" onPress={jest.fn()} testID="d" />)
   expect(StyleSheet.flatten(screen.getByTestId('d-count').props.style).color).toBe(COLOR.textSecondary)

@@ -8,8 +8,8 @@
  * `#F05423` is 3.50:1. `EMBER` itself was deleted (`retiredDesign.test.ts`).
  */
 import { NEUTRAL_RIM, neutralFill } from '../components/ds/Button'
-import { PRESSED_WASH, SELECTION } from '../components/ds/shared'
-import { BLUR, GLASS, SOLID, type MaterialRole } from '../components/ui/Material'
+import { PRESSED_WASH, SELECTION, type Ground } from '../components/ds/shared'
+import { BLUR, GLASS, SOLID, type GlassRole, type MaterialRole } from '../components/ui/Material'
 import { COLOR, GRADIENT, MAX_FONT_SCALE as DESIGN_MAX_FONT_SCALE, TYPE as DESIGN_TYPE } from '../lib/design/tokens'
 
 jest.mock('expo-glass-effect', () => ({}))
@@ -206,13 +206,14 @@ describe('the neutral reads as a button on every ground', () => {
   const white: Rgb = [255, 255, 255]
   const grey: Rgb = [128, 128, 128]
   /** Each ground as painted, and the Button's ground for it. iOS glass is measured over the worst (brightest) backdrop. */
-  const GROUNDS: [string, Rgb, 'ink' | 'surface' | 'glass'][] = [
+  const GROUNDS: [string, Rgb, Ground][] = [
     ['the page (ink)', rgb(COLOR.ink), 'ink'],
     ['a surface card', rgb(COLOR.surface), 'surface'],
-    ['the Android sheet (solid)', rgb(SOLID.sheet), 'surface'],
-    ['the iOS sheet (glass over white)', over(GLASS.sheet, white), 'glass'],
-    ['the iOS sheet (glass over grey)', over(GLASS.sheet, grey), 'glass'],
-    ['the iOS sheet (blur over white)', over(BLUR.sheet.tint, white), 'glass'],
+    ['the sheet (solid on both platforms, D-075)', rgb(SOLID.sheet), 'sheet'],
+    // The sheet left glass; a bar (the home drawer, a dock) is the glass a secondary still sits on.
+    ['an iOS bar (glass over white)', over(GLASS.bar, white), 'glass'],
+    ['an iOS bar (glass over grey)', over(GLASS.bar, grey), 'glass'],
+    ['an iOS bar (blur over white)', over(BLUR.bar.tint, white), 'glass'],
   ]
 
   for (const [name, ground, kind] of GROUNDS) {
@@ -225,9 +226,9 @@ describe('the neutral reads as a button on every ground', () => {
     }
   }
 
-  it('the fill is never the ground: it steps up on a surface card and on the Android sheet', () => {
-    expect(neutralFill('lg', 'surface')).not.toBe(SOLID.sheet)
-    expect(luminance(rgb(neutralFill('lg', 'surface')))).toBeGreaterThan(luminance(rgb(SOLID.sheet)))
+  it('the fill is never the ground: it steps up on a surface card and on the sheet', () => {
+    expect(neutralFill('lg', 'sheet')).toBe(COLOR.surfaceRaised)
+    expect(luminance(rgb(neutralFill('lg', 'sheet')))).toBeGreaterThan(luminance(rgb(SOLID.sheet)))
   })
 
   it('advisory, measured so nobody drops the rim: the fill alone is under 3:1 on every ground', () => {
@@ -254,12 +255,13 @@ describe('on <Material>, over the worst backdrop', () => {
   const MEDIA_DIM = 'rgba(0,0,0,0.45)'
 
   const tiers: [string, (role: MaterialRole) => string][] = [
-    ['glass', (role) => GLASS[role]],
-    ['blur', (role) => BLUR[role].tint],
+    ['glass', (role) => GLASS[role as GlassRole]],
+    ['blur', (role) => BLUR[role as GlassRole].tint],
     ['solid', (role) => SOLID[role]],
   ]
   for (const [tier, paint] of tiers) {
-    for (const role of Object.keys(ON) as MaterialRole[]) {
+    // The sheet role draws solid on every tier (D-075), so it has no glass or blur to check.
+    for (const role of Object.keys(tier === 'solid' ? SOLID : GLASS) as MaterialRole[]) {
       for (const [name, backdrop] of Object.entries(BACKDROPS)) {
         it(`${role} on ${tier}, over ${name}`, () => {
           const [fg, min] = ON[role]
@@ -278,8 +280,8 @@ describe('type scales', () => {
     expect(Math.min(...Object.values(DESIGN_TYPE).map((r) => r.fontSize))).toBeGreaterThanOrEqual(12)
   })
 
-  it('has the boards’ 15/22 secondary line (lede, owner 2026-11-06): reading text, AA in the secondary ink on every surface', () => {
-    expect(DESIGN_TYPE.lede).toEqual({ fontFamily: 'Satoshi_400Regular', fontSize: 15, lineHeight: 22, letterSpacing: 0 })
+  it('has the mock-ups’ 17/26 secondary line (lede, D-070, mock-ups 13 and 17): reading text, AA in the secondary ink on every surface', () => {
+    expect(DESIGN_TYPE.lede).toEqual({ fontFamily: 'Satoshi_400Regular', fontSize: 17, lineHeight: 26, letterSpacing: 0 })
     expect(DESIGN_MAX_FONT_SCALE.lede).toBe(DESIGN_MAX_FONT_SCALE.body)
     for (const bg of [COLOR.ink, COLOR.surfaceSunken, COLOR.surface, COLOR.surfaceRaised]) {
       expect(contrast(COLOR.textSecondary, bg)).toBeGreaterThanOrEqual(4.5)

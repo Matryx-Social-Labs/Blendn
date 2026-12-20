@@ -315,7 +315,7 @@ export function TonightView({
               accessibilityLabel="Turn on Precise Location"
               testID="tonight-approximate-turn-on"
             >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>Turn on</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>Turn on</Text>
             </Pressable>
           </View>
         </View>
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   skeleton: { borderRadius: RADIUS.card, backgroundColor: COLOR.surfaceSunken },
   passDock: { paddingHorizontal: SPACE.md, paddingTop: SPACE.md },
   approx: {
-    height: SIZE.primary,
+    height: SIZE.row,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE.md,

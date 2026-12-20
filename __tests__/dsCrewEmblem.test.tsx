@@ -208,7 +208,7 @@ describe('<CrewEmblem>', () => {
     await render(<CrewEmblem seed={SEEDS[2]} size={120} scene="sleepy" testID="e" />)
     const xml = screen.getByTestId('e-xml', HIDDEN).props.xml as string
     const id = xml.match(/clipPath id="([^"]+)c"/)![1]
-    expect(xml).toBe(huddleMarkup(SEEDS[2], 120, id, { scene: 'sleepy', t: 1 }).replaceAll('Satoshi,system-ui', 'Satoshi_900Black'))
+    expect(xml).toBe(huddleMarkup(SEEDS[2], 120, id, { scene: 'sleepy', t: 1 }).replaceAll('Satoshi,system-ui', 'Satoshi_500Medium'))
   })
 
   it('one emblem moves at a time: a second asked to move shows its still; the Mix’s two clink together', async () => {

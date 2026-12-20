@@ -1,8 +1,7 @@
 /*
- * <SegmentedControl> (guidelines/components/SegmentedControl.html; ROUND3 B10):
- * a 48 pt solid surface capsule, never on glass, with a hue thumb that slides
- * on M.snap; H.select when it changes, none on the current segment; 45%
- * disabled.
+ * <SegmentedControl> (D-070, mocks 36 and 12): a 48 pt ink track, 4 pt in, radius 16 (12 on a surface card), with a
+ * #2E2A2A thumb (radius 12, or 8) that slides on M.snap; labels 15/500, white on the thumb, #B3AEAD off it; H.select when
+ * it changes, none on the current segment; 45% disabled.
  */
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import React from 'react'
@@ -41,30 +40,35 @@ const draw = (props: Record<string, unknown> = {}) =>
   render(<SegmentedControl {...({ items: ITEMS, selected: 0, onChange: jest.fn(), testID: 's', ...props } as Props)} />)
 
 describe('<SegmentedControl>', () => {
-  it('is a 48 pt surface capsule with an ember thumb and a 1 pt rim, never glass', async () => {
+  it('mock 36: a 48 pt ink track, radius 16, 4 pt in, under a #2E2A2A thumb of radius 12 and no rim', async () => {
     await draw()
-    expect(flat('s')).toMatchObject({ height: SIZE.control, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surface })
-    expect(flat('s-thumb').backgroundColor).toBe(COLOR.selectionEmberFill)
-    expect(flat('s-rim')).toMatchObject({ borderWidth: 1, borderColor: COLOR.brandOrange })
+    expect(flat('s')).toMatchObject({ height: SIZE.control, borderRadius: RADIUS.button, backgroundColor: COLOR.ink, padding: SPACE.xs })
+    expect(flat('s-thumb')).toMatchObject({ backgroundColor: COLOR.surfaceRaised, borderRadius: RADIUS.control })
+    expect(screen.queryByTestId('s-rim', { includeHiddenElements: true })).toBeNull()
+    // Negative control: not the old surface capsule under the ember-lit thumb.
+    expect(flat('s').borderRadius).not.toBe(RADIUS.capsule)
+    expect(flat('s').backgroundColor).not.toBe(COLOR.surface)
+    expect(flat('s-thumb').backgroundColor).not.toBe(COLOR.selectionEmberFill)
   })
 
-  it('under a rose hue the thumb and its rim are rose', async () => {
+  it('the hue no longer colours the thumb', async () => {
     await render(
       <HueProvider value="rose">
         <SegmentedControl items={['Sign in', 'Create account']} selected={0} onChange={jest.fn()} testID="s" />
       </HueProvider>
     )
-    expect(flat('s-thumb').backgroundColor).toBe(COLOR.selectionRoseFill)
-    expect(flat('s-rim').borderColor).toBe(COLOR.brandRose)
+    expect(flat('s-thumb').backgroundColor).toBe(COLOR.surfaceRaised)
   })
 
-  it('the labels are white at 500 on the track; white at 700 is inside the thumb', async () => {
+  it('the labels are 15/500: #B3AEAD on the track, white inside the thumb (mock 36, 12)', async () => {
     await draw()
-    expect(text('Sign in')).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[500] })
-    expect(text('Create account')).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[500] })
+    expect(text('Sign in')).toMatchObject({ color: COLOR.textSecondary, fontFamily: FONT_FAMILY.brand[500], fontSize: 15 })
+    expect(text('Create account')).toMatchObject({ color: COLOR.textSecondary, fontFamily: FONT_FAMILY.brand[500], fontSize: 15 })
     const ink = within(screen.getByTestId('s-ink', { includeHiddenElements: true })).getAllByText(/./, { includeHiddenElements: true })
     expect(ink).toHaveLength(2)
-    for (const label of ink) expect(StyleSheet.flatten(label.props.style)).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[700] })
+    for (const label of ink) expect(StyleSheet.flatten(label.props.style)).toMatchObject({ color: COLOR.textPrimary, fontFamily: FONT_FAMILY.brand[500], fontSize: 15 })
+    // Negative control: not the old 17 pt button role.
+    expect(text('Sign in').fontSize).not.toBe(TYPE.button.fontSize)
   })
 
   it('is a tab-like group: each segment a tab, the current one selected', async () => {
@@ -107,7 +111,7 @@ describe('<SegmentedControl>', () => {
 
   it('compact is the Lobby sheet’s 44 pt `.lseg`: a 36 pt segment whose slop still makes the 44 target', async () => {
     await draw({ size: 'compact' })
-    expect(flat('s')).toMatchObject({ height: 44, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surface })
+    expect(flat('s')).toMatchObject({ height: 44, borderRadius: RADIUS.button, backgroundColor: COLOR.ink })
     expect(screen.getByTestId('s-0').props.hitSlop).toMatchObject({ top: 4, bottom: 4 })
   })
 
@@ -124,7 +128,7 @@ describe('<SegmentedControl>', () => {
         await draw({ ...(size ? { size } : {}), ...(pair ? { pair: true, selected: null } : {}) })
         const label = screen.getByText('Sign in')
         const segment = flat('s').height - SPACE.xs * 2
-        expect(TYPE[pair ? 'meta' : 'button'].lineHeight * label.props.maxFontSizeMultiplier).toBeLessThanOrEqual(segment)
+        expect(TYPE.control.lineHeight * label.props.maxFontSizeMultiplier).toBeLessThanOrEqual(segment)
       }
     }
   })
@@ -297,22 +301,36 @@ describe('semantics and ground', () => {
     expect(screen.getByRole('radio', { name: 'Sign in' }).props.accessibilityState).toMatchObject({ checked: true })
   })
 
-  it('on a surface card the track is the sunken surface', async () => {
+  it('on a surface card (mock 12, the Link | QR code card): the ink track at radius 12 under a radius-8 thumb', async () => {
     await render(
       <GroundProvider value="surface">
         <SegmentedControl items={ITEMS} selected={0} onChange={jest.fn()} testID="s" />
       </GroundProvider>
     )
-    expect(flat('s').backgroundColor).toBe(COLOR.surfaceSunken)
+    expect(flat('s')).toMatchObject({ backgroundColor: COLOR.ink, borderRadius: RADIUS.control })
+    expect(flat('s-thumb')).toMatchObject({ backgroundColor: COLOR.surfaceRaised, borderRadius: RADIUS.thumb })
+    expect(flat('s').backgroundColor).not.toBe(COLOR.surfaceSunken)
   })
 
-  it('on glass the track is still solid', async () => {
+  it('on the solid sheet (mock 35): the ink track at radius 16 under a radius-12 thumb, the page’s corners', async () => {
+    await render(
+      <GroundProvider value="sheet">
+        <SegmentedControl items={ITEMS} selected={0} onChange={jest.fn()} testID="s" />
+      </GroundProvider>
+    )
+    expect(flat('s')).toMatchObject({ backgroundColor: COLOR.ink, borderRadius: RADIUS.button })
+    expect(flat('s-thumb')).toMatchObject({ backgroundColor: COLOR.surfaceRaised, borderRadius: RADIUS.control })
+    // Negative control: not the surface card's tighter corners.
+    expect(flat('s').borderRadius).not.toBe(RADIUS.control)
+  })
+
+  it('on glass (mock 36, a sheet) the track is still solid ink', async () => {
     await render(
       <GroundProvider value="glass">
         <SegmentedControl items={ITEMS} selected={0} onChange={jest.fn()} testID="s" />
       </GroundProvider>
     )
-    expect(flat('s').backgroundColor).toBe(COLOR.surface)
+    expect(flat('s')).toMatchObject({ backgroundColor: COLOR.ink, borderRadius: RADIUS.button })
   })
 })
 

@@ -44,7 +44,7 @@ export type NewPillProps = {
 }
 
 /**
- * "↑ New" (buttons board C, owner 2026-11-17: one look for the four "new" pills): a glass capsule saying rows arrived out of
+ * "↑ New" (buttons board C, owner 2026-11-17: one look for the four "new" pills): a solid capsule (D-075) saying rows arrived out of
  * view. Pressing it goes to them; the list never moves under the finger on its own. 36 pt on the toast tier, centred,
  * silent. It is navigation, not a yes: never lit, never a hue. Reduce Motion: it fades in.
  */
@@ -69,7 +69,7 @@ export function NewPill({ label, direction = 'up', count, top, bottom, accessibi
             style={styles.press}
           >
             <Icon name={direction === 'up' ? 'arrow-up' : 'arrow-down'} size={ICON.inline} color={COLOR.textPrimary} />
-            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>
               {count ? <Text style={[font('meta', bold, FONT_FAMILY.mono[700]), styles.tabular]}>{`${count} `}</Text> : null}
               {label}
             </Text>

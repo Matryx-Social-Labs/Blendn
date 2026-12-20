@@ -94,14 +94,16 @@ function Cell({ label, testID, children, style }: { label: string; testID: strin
   )
 }
 
-const KINDS: ButtonKind[] = ['primary', 'lit', 'secondary', 'tertiary', 'destructive', 'danger']
+const KINDS: ButtonKind[] = ['primary', 'lit', 'secondary', 'line', 'light', 'tertiary', 'destructive', 'danger']
 const SIZES: ButtonSize[] = ['lg', 'md', 'sm']
-/** A lit action is never 56 pt: that is the primary's. */
+/** A lit action is never 52 pt: that is the primary's. */
 const sizesOf = (kind: ButtonKind) => (kind === 'lit' ? SIZES.filter((size) => size !== 'lg') : SIZES)
 const LABEL: Record<ButtonKind, string> = {
   primary: 'I’m going',
   lit: 'Accept',
   secondary: 'Not now',
+  line: 'Continue with email',
+  light: 'Continue with Apple',
   tertiary: 'Skip',
   destructive: 'Delete my account',
   danger: 'Delete account',
@@ -283,6 +285,29 @@ function Settings() {
           <SettingsRow icon="users" title="Friends can see who I am in rooms" trail="switch" value={false} onValueChange={() => {}} />
           <SettingsRow icon="shield" title="Blocked users" hint="3" trail="chevron" onPress={() => {}} />
           <SettingsRow icon="download" title="Get a copy of your data" trail="chevron" onPress={() => {}} />
+        </SettingsGroup>
+      </Cell>
+      <Cell label="tall · 72 (08, 10)" testID="ds-settings-group-tall">
+        <SettingsGroup title="Tell me about" tall>
+          <SettingsRow icon="users" title="Waves" hint="When someone waves at you in a room" trail="switch" value={on} onValueChange={setOn} />
+          <SettingsRow icon="bell" title="Rooms opening" hint="When a room you’re going to opens" trail="switch" value={false} onValueChange={() => {}} />
+        </SettingsGroup>
+      </Cell>
+      <Cell label="list · 56, dividers inset 36 (19)" testID="ds-settings-group-list">
+        <SettingsGroup look="list">
+          <SettingsRow icon="shield" title="Community guidelines" trail="chevron" onPress={() => {}} />
+          <SettingsRow icon="eye" title="Privacy policy" trail="chevron" onPress={() => {}} />
+        </SettingsGroup>
+      </Cell>
+      <Cell label="card · 48, outlined (20)" testID="ds-settings-group-card">
+        <SettingsGroup look="card">
+          <SettingsRow icon="map-pin" title="City" hint="Bengaluru" />
+          <SettingsRow icon="users" title="Member since" hint="2026" />
+        </SettingsGroup>
+      </Cell>
+      <Cell label="danger zone · flat, red (34)" testID="ds-settings-group-danger">
+        <SettingsGroup title="Danger zone" danger>
+          <SettingsRow icon="trash" title="Delete account" trail="chevron" destructive onPress={() => {}} />
         </SettingsGroup>
       </Cell>
     </Section>
@@ -474,8 +499,8 @@ const styles = StyleSheet.create({
   photo: { backgroundColor: VENUE_PLATES.brewery[1] },
   white: { backgroundColor: COLOR.textPrimary, alignItems: 'center' },
   whiteDot: {
-    width: SIZE.primary,
-    height: SIZE.primary,
+    width: SIZE.row,
+    height: SIZE.row,
     borderRadius: RADIUS.capsule,
     backgroundColor: COLOR.textPrimary,
     alignItems: 'center',

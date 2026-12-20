@@ -72,7 +72,6 @@ import { showSheet } from '../../lib/sheet'
 import { isNightRated, markNightRated, useRatedNights } from '../../lib/ratedNights'
 import { usePullToRefresh } from '../../lib/usePullToRefresh'
 import { TAB_BAR_CLEARANCE } from './_layout'
-import { useTabListScroll } from '../../lib/tabBarSettle'
 
 /**
  * Going — the events that are yours.
@@ -348,8 +347,6 @@ function GoingScreenInner() {
   // The branded pull (motion #18); Android keeps the platform's control.
   const pullRefresh = useCallback(() => void onRefresh(), [onRefresh])
   const pull = usePullToRefresh({ refreshing, onRefresh: pullRefresh })
-  // On the UI thread: the tab bar's settle (SCRUM-1023), and the pull its offset while it is the pull's.
-  const onScroll = useTabListScroll(pull)
 
   /** Back into the list where it was, rather than at the end. */
   const restoreRow = useCallback((event: EventRow, index: number) => {
@@ -900,7 +897,6 @@ function GoingScreenInner() {
             // absolutely positioned tab bar on top of that.
             contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + SPACE.xl }}
             {...pull.listProps}
-            onScroll={onScroll}
           />
           {pull.indicator}
         </FadeInUp>
@@ -1065,7 +1061,7 @@ function TextAction({ label, accessibilityLabel, onPress, testID }: { label: str
       hitSlop={(minTarget() - TYPE.meta.lineHeight) / 2}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.ink]}>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>
         {label}
       </Text>
     </Pressable>
@@ -1121,7 +1117,7 @@ function MoreRow({ item, onPress }: { item: Extract<GoingItem, { kind: 'more' }>
       accessibilityState={{ disabled: item.busy, busy: item.busy }}
     >
       {item.busy ? <Spinner size={18} /> : null}
-      <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), item.failed ? styles.bad : styles.ink]}>{text}</Text>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), item.failed ? styles.bad : styles.ink]}>{text}</Text>
     </ScalePress>
   )
 }
@@ -1196,7 +1192,7 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   inset: { marginHorizontal: SPACE.gutter },
   /** Under the row's text: past its 56 pt thumb and the row's gap, so it starts where the title does. */
-  below: { paddingLeft: SIZE.primary + SPACE.md, paddingBottom: SPACE.sm, alignItems: 'flex-start' },
+  below: { paddingLeft: SIZE.row + SPACE.md, paddingBottom: SPACE.sm, alignItems: 'flex-start' },
   // Flow 3 `going` empty: the title at 124, the state at 260: 96 under the title's own 40 pt line and its 24 pt top.
   /*
    * The empty and failed states scroll: at the accessibility sizes the title, the paragraph and the action outgrow the

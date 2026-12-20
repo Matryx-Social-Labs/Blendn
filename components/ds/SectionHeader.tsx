@@ -20,7 +20,7 @@ const shown = (n: number, floor = false) => `${compactCount(n)}${floor ? '+' : '
 /**
  * How every section inside a screen starts (guidelines/components/SectionHeader.html):
  * the heading at 20, an optional "· N" count in Geist Mono at textSecondary,
- * and at the right a text action in 700 14 white ("See all", "Edit") or a
+ * and at the right a text action in 500 14 white ("See all", "Edit") or a
  * built slot (`right`, a small control that carries its own haptic). An
  * optional caption in meta under it.
  *
@@ -33,6 +33,9 @@ const shown = (n: number, floor = false) => `${compactCount(n)}${floor ? '+' : '
  *
  * `countStyle="lit"` (a screen's own list, in its world): the count is a 22 pt capsule in the hue's fill with its 1 pt edge, the
  * number white in Geist Mono 700 12/16, `Badge`'s geometry. The reader still hears "{title}, {N}".
+ *
+ * `variant="label"` (D-070, the mock-ups' `ul-label` on 03, 04, 06, 07, 08, 10): a list's quiet label, `sectionLabel` 14/20 at
+ * 500 in textTertiary, 24 above and 8 below, its count in the same type. Sentence case, as written.
  */
 export function SectionHeader({
   title,
@@ -43,9 +46,12 @@ export function SectionHeader({
   live = false,
   caption,
   right,
+  variant = 'heading',
   testID,
 }: {
   title: string
+  /** `heading`: the 20 pt section title. `label`: the quiet 14 pt list label. */
+  variant?: 'heading' | 'label'
   count?: number
   /** The count is a floor (a full page was counted): it prints "N+" and is spoken the same (BAR-10). */
   more?: boolean
@@ -64,9 +70,13 @@ export function SectionHeader({
   const [focused, setFocused] = useState(false)
   const slop = (minTarget() - TYPE.meta.lineHeight) / 2
   const heading = count == null ? title : `${title}, ${grouped(count, more)}`
+  const label = variant === 'label'
+  const role = label ? 'sectionLabel' : 'heading'
+  const cap = MAX_FONT_SCALE[role]
+  const quiet = label ? styles.labelInk : styles.muted
 
   return (
-    <View style={styles.block}>
+    <View testID={testID && `${testID}-block`} style={[styles.block, label && styles.labelBlock]}>
       <View testID={testID} style={[styles.row, { alignItems: right ? 'center' : 'baseline' }]}>
         <View accessible accessibilityRole="header" accessibilityLabel={heading} style={styles.left}>
           {live ? (
@@ -75,7 +85,7 @@ export function SectionHeader({
             </View>
           ) : null}
           {/* A heading stops at its cap and, at the accessibility sizes, wraps in full ("Finish your pro…" at AX XXXL, D2). */}
-          <Text numberOfLines={largeText ? undefined : 2} maxFontSizeMultiplier={MAX_FONT_SCALE.heading} style={[font('heading', bold), styles.title]}>
+          <Text numberOfLines={largeText ? undefined : 2} maxFontSizeMultiplier={cap} style={[font(role, bold), styles.title, label && styles.labelInk]}>
             {title}
           </Text>
           {count != null && countStyle === 'lit' ? (
@@ -86,8 +96,8 @@ export function SectionHeader({
             </View>
           ) : count != null ? (
             <>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.heading} style={[font('heading', bold), styles.muted]}>·</Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.heading} style={[font('heading', bold, FONT_FAMILY.mono[700]), styles.muted, styles.tabular]}>{shown(count, more)}</Text>
+              <Text maxFontSizeMultiplier={cap} style={[font(role, bold), quiet]}>·</Text>
+              <Text maxFontSizeMultiplier={cap} style={[label ? font(role, bold) : font('heading', bold, FONT_FAMILY.mono[700]), quiet, styles.tabular]}>{shown(count, more)}</Text>
             </>
           ) : null}
         </View>
@@ -107,7 +117,7 @@ export function SectionHeader({
                   accessibilityState={{ disabled: !!action.busy, busy: !!action.busy }}
                   style={[styles.actionBox, { minWidth: minTarget() }, action.busy && styles.busy]}
                 >
-                  <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.action]}>
+                  <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.action]}>
                     {action.label}
                   </Text>
                 </Pressable>
@@ -129,6 +139,8 @@ export function SectionHeader({
 
 const styles = StyleSheet.create({
   block: { gap: SPACE.xs },
+  labelBlock: { paddingTop: SPACE.xl, paddingBottom: SPACE.sm },
+  labelInk: { color: COLOR.textTertiary },
   // The title is never given up for a slot: when the two do not fit, the slot wraps under it instead.
   row: { flexDirection: 'row', flexWrap: 'wrap', rowGap: SPACE.xs, columnGap: SPACE.md, justifyContent: 'space-between' },
   left: { flexDirection: 'row', alignItems: 'baseline', gap: SPACE.xs, flexShrink: 0, maxWidth: '100%' },

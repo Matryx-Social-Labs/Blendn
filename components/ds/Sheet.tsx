@@ -18,14 +18,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { Icon, type IconName } from '../ui/Icon'
-import { Material, useMaterialTier } from '../ui/Material'
 import { COLOR, DURATION, EASING, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, SPRING, TYPE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { PresentsHere, useClosedByLink, useTurnGate, useTurnWatch } from '../../lib/modalTurn'
 import { openerNow, returnFocus } from '../../lib/focusReturn'
 import { motionTokens, useReducedMotion } from '../../lib/motion'
 import { notifySheetDismissed } from '../../lib/sheetDismissed'
-import { OPACITY, tint } from '../../lib/theme'
+import { OPACITY } from '../../lib/theme'
 import { Button, type ButtonKind, type ButtonProps } from './Button'
 import { CONTROL_FONT_CAP, FADE_END_ONLY, font, GroundProvider, IC_HAIRLINE, minTarget, useBoldText, useIncreaseContrast, useLargeText } from './shared'
 import { Title } from './Title'
@@ -41,10 +40,8 @@ const DISMISS_FRACTION = 0.3
 const FLING_VELOCITY = 800
 /** Above the top detent the sheet follows the finger at half speed. ponytail: #18's pull resistance; the brief names none for sheets. */
 const RUBBER_BAND = 0.5
-/** Android's scrim (§13); iOS uses `COLOR.backdrop`, 60%. */
-const ANDROID_SCRIM = 0.5
-const HANDLE = { ios: { width: 36, height: 5 }, android: { width: 32, height: 4 } } as const
-const HANDLE_ALPHA = 0.3
+/** The grabber (D-070, mock-ups 34–37): 36×4 at 16% white, the same on both platforms. */
+const HANDLE = { width: 36, height: 4 } as const
 
 /**
  * Where a released drag settles: a detent's index, or 'dismiss'. `height` is
@@ -303,10 +300,7 @@ function useSheetMotion({
   visibleHeight,
   insetTop,
   headScrolls,
-  solid,
 }: {
-  /** The material is the solid tier (Android, Reduce Transparency): no visual effect view, so the whole sheet may fade. */
-  solid: boolean
   visible: boolean
   /** The header is in a scroll that has more than fits: the header drags the sheet only as a pull down from the scroll's top. */
   headScrolls: boolean
@@ -337,10 +331,8 @@ function useSheetMotion({
   const offset = useSharedValue(reduceMotion ? 0 : window.height)
   const scrim = useSharedValue(0)
   /*
-   * Reduce Motion's way in (DS #5 rm: "200ms fade; drag still tracks"): the sheet does not travel. What fades is what is drawn
-   * ON the glass, never the glass or anything holding it: a visual effect view under an ancestor below full opacity draws
-   * without its effect, and every sheet was see-through (SCRUM-1003, Material §5.2 rule 6). The glass appears by mounting.
-   * The solid tier has no effect to lose: there the whole sheet fades in and out, as DS #5 says.
+   * Reduce Motion's way in (DS #5 rm: "200ms fade; drag still tracks"): the sheet does not travel; the whole sheet fades in
+   * and out. It is solid on both platforms (D-070), so there is no visual effect view to lose under the fade (SCRUM-1003).
    */
   const fade = useSharedValue(reduceMotion ? 0 : 1)
   /** The flick's speed (pt/s, downward) a drag-dismiss hands to the exit, so there is no seam between the finger and the slide. */
@@ -414,8 +406,8 @@ function useSheetMotion({
     // A flick down hands its speed to the slide out: a spring that carries it, clamped at the bottom, never a fresh curve from rest.
     const v = flingV.get()
     flingV.set(0)
-    // Reduce Motion: the glass leaves by unmounting at once (`Sheet` drops the place view) while the scrim fades; solid fades out.
-    if (reduceMotion) fade.set(solid ? withTiming(0, { duration: base, easing: gentle }) : 0)
+    // Reduce Motion: the whole sheet fades out with the scrim (DS #5), no travel.
+    if (reduceMotion) fade.set(withTiming(0, { duration: base, easing: gentle }))
     else offset.set(v > 0 ? withSpring(window.height, { ...SPRING.fling, velocity: v, overshootClamping: true }) : withTiming(window.height, out))
     scrim.set(withTiming(0, { duration: base, easing: gentle }))
     // A spring has no end time: give the flick the room it needs to reach the bottom before the Modal goes.
@@ -514,30 +506,22 @@ function useSheetMotion({
     // Moving: the keyboard's own frame. Still (progress 0 or 1): the exact resting value.
     const liftNow = follow && p > 0 && p < 1 ? Math.max(0, -kb.height.get()) : lift.get()
     return {
-      ...(solid ? { opacity: fade.get() } : null),
+      opacity: fade.get(),
       transform: [{ translateY: offset.get() }],
       marginBottom: liftNow,
       ...(levels ? { height: sheetHeightAt(liftNow, room.get().visibleHeight, room.get().insetTop, height.get()) } : null),
     }
   })
   const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.get() }))
-  /*
-   * On the content inside the glass only (the grip and head, the scroll, the actions): never on the place view. One style
-   * per view: an animated style attached to several views drives only one of them.
-   */
-  const fadeHead = useAnimatedStyle(() => ({ opacity: solid ? 1 : fade.get() }))
-  const fadeScroll = useAnimatedStyle(() => ({ opacity: solid ? 1 : fade.get() }))
-  const fadeActions = useAnimatedStyle(() => ({ opacity: solid ? 1 : fade.get() }))
-  const contentFade = { head: fadeHead, scroll: fadeScroll, actions: fadeActions }
   /** The hairline under a pinned header: there once the content has moved off its top, as an iOS scroll edge is. */
   const edgeStyle = useAnimatedStyle(() => ({ opacity: headAtTop.get() ? 0 : 1 }))
-  return { mounted, drag, headDrag, scrollNative, headAtTop, placeStyle, scrimStyle, contentFade, edgeStyle, natural, fixedHeight: !!levels }
+  return { mounted, drag, headDrag, scrollNative, headAtTop, placeStyle, scrimStyle, edgeStyle, natural, fixedHeight: !!levels }
 }
 
 /**
  * The one L3 surface (guidelines/components/Sheet.html): an action tray, a
- * refusal, a confirm. iOS: sheet-tier glass under a 60% backdrop, 24 pt top
- * radius, a 36×5 handle. Android: solid under a 50% scrim, a 32×4 handle;
+ * refusal, a confirm. One solid #171515 sheet on both platforms (D-070, decided per advisor) under the 64% backdrop, a 24 pt
+ * top radius, a 10% top line and the 36×4 grabber at 16% white;
  * system back dismisses. The body states the consequence; irreversible actions
  * sit lowest, in `destructiveFill`.
  *
@@ -550,8 +534,7 @@ function useSheetMotion({
  * Motion #5: rises on `M.travel`, the scrim fades over `base`; a drag tracks
  * the finger, rubber-banding above the top detent, and settles on `M.fling`
  * with its velocity. Reduce Motion: it does not rise; the scrim fades over
- * 200 ms. Glass never fades (§5.2 rule 6), so the sheet itself appears in
- * place and leaves by unmounting; only its content fades in. Increase Contrast: the 50% hairline and the body in white.
+ * 200 ms and so does the whole sheet, in and out (it is solid: D-075). Increase Contrast: the 50% hairline and the body in white.
  *
  * A screen reader's focus goes to the title on open and back to the control
  * that opened it once it has gone (WCAG 2.4.3, lib/focusReturn); VoiceOver's
@@ -560,7 +543,6 @@ function useSheetMotion({
  * ponytail: the material does not grow more opaque near full height.
  */
 export function Sheet({ visible: wanted, onClose, title, headerAction, headerNote, header, body, icon, art, actions = [], detents, flush = false, children, dismissible = true, focusRef, onDismissed, onShown, testID }: SheetProps) {
-  const android = Platform.OS === 'android'
   /*
    * One Modal on screen at a time on iOS (`lib/modalTurn.ts`, RC drive 4 D-9): asked for, `visible` waits for the
    * screen to be free; a sheet iOS refuses anyway is taken down and asks again, backing off, while it is wanted. A sheet
@@ -573,7 +555,6 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const reduceMotion = useReducedMotion()
-  const solid = useMaterialTier() === 'solid'
   const titleRef = useRef<ComponentRef<typeof Text>>(null)
   /** The modal root's height: the real visible area (the whole screen on Android, translucent bars). */
   const [rootHeight, setRootHeight] = useState<number | null>(null)
@@ -681,7 +662,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     opener.current = null
   })
   const ios = Platform.OS === 'ios'
-  const { mounted, drag, headDrag, scrollNative, headAtTop, placeStyle, scrimStyle, contentFade, edgeStyle, natural, fixedHeight } = useSheetMotion({
+  const { mounted, drag, headDrag, scrollNative, headAtTop, placeStyle, scrimStyle, edgeStyle, natural, fixedHeight } = useSheetMotion({
     visible,
     heights,
     opening,
@@ -693,7 +674,6 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     visibleHeight,
     insetTop: insets.top,
     headScrolls: overflowing,
-    solid,
     onGone: () => {
       if (!ios) dismissed.current?.()
     },
@@ -740,7 +720,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
         testID={testID && `${testID}-well`}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.well, { backgroundColor: android ? COLOR.surfaceSunken : MATERIAL.fillOnGlass }]}
+        style={[styles.well, { backgroundColor: COLOR.surface }]}
       >
         <Icon name={icon} />
       </View>
@@ -777,7 +757,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
             onPress={headerAction.onPress}
             style={headerAction.disabled && { opacity: OPACITY.disabled }}
           >
-            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[700]), styles.title]}>{headerAction.label}</Text>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.title]}>{headerAction.label}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -824,7 +804,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     const target = titleRef.current ?? focusRef?.current
     if (target) AccessibilityInfo.sendAccessibilityEvent(target, 'focus')
   }
-  // Under Reduce Motion the title is still fading in from 0 for `base`, and VoiceOver passes over a view at alpha 0.
+  // Under Reduce Motion the sheet is still fading in from 0 for `base`, and VoiceOver passes over a view at alpha 0.
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const clearFocusTimer = () => {
     if (focusTimer.current) clearTimeout(focusTimer.current)
@@ -832,7 +812,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
   }
   const focusTitle = () => {
     clearFocusTimer()
-    if (reduceMotion && !solid) focusTimer.current = setTimeout(sendFocus, motionTokens(true).duration.base)
+    if (reduceMotion) focusTimer.current = setTimeout(sendFocus, motionTokens(true).duration.base)
     else sendFocus()
   }
   useEffect(() => clearFocusTimer, [])
@@ -861,7 +841,6 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
     if (visible && titleRef.current) AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus')
   }, [title, visible])
 
-  const handle = android ? HANDLE.android : HANDLE.ios
 
   return (
     <Modal
@@ -907,19 +886,17 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
         <View style={styles.end}>
           <Animated.View
             testID={testID && `${testID}-scrim`}
-            style={[StyleSheet.absoluteFill, { backgroundColor: android ? tint(COLOR.ink, ANDROID_SCRIM) : COLOR.backdrop }, scrimStyle]}
+            style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}
           >
             <Pressable style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no" onPress={dismissible ? requestClose : undefined} />
           </Animated.View>
-          {/* Under Reduce Motion a leaving sheet is gone at once: the glass never fades out (SCRUM-1003). */}
-          {visible || !reduceMotion || solid ? (
           <Animated.View testID={testID && `${testID}-place`} accessibilityViewIsModal onAccessibilityEscape={requestClose} style={placeStyle}>
-            <Material
+            <View
               testID={testID}
-              role="sheet"
               onLayout={(e) => natural.set(e.nativeEvent.layout.height)}
               style={[
                 styles.sheet,
+                styles.surface,
                 fixedHeight && styles.fill,
                 { paddingBottom: sheetBottomPadding(insets.bottom, keyboardUp) - (flush ? SPACE.sm : 0), ...(fixedHeight ? null : { maxHeight: frame.maxHeight }) },
                 contrast && IC_HAIRLINE,
@@ -927,7 +904,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
             >
               {/* The grip (and a pinned title row) stays above the scroll: a sheet scrolled down to its actions can still be dragged away. */}
               <GestureDetector gesture={drag}>
-                <Animated.View style={contentFade.head}>
+                <View>
                   <View testID={testID && `${testID}-grip`} style={[styles.grip, overflowing && !pinHead && { height: minTarget() }]}>
                     {dismissible ? (
                       <Pressable
@@ -937,7 +914,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                         hitSlop={{ bottom: minTarget() - SPACE.xl }}
                         style={styles.handleHit}
                       >
-                        <View testID={testID && `${testID}-handle`} style={[styles.handle, handle]} />
+                        <View testID={testID && `${testID}-handle`} style={styles.handle} />
                       </Pressable>
                     ) : null}
                   </View>
@@ -952,7 +929,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                     </View>
                   ) : null}
                   {pinHead && scrolls ? <Animated.View testID={testID && `${testID}-edge`} pointerEvents="none" style={[styles.edge, contrast && { backgroundColor: MATERIAL.hairlineIncreaseContrast }, edgeStyle]} /> : null}
-                </Animated.View>
+                </View>
               </GestureDetector>
               {scrolls ? (
                 /*
@@ -981,7 +958,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                     testID={testID && `${testID}-content`}
                     // Under a pinned header the scroll keeps a floor (its content, up to two targets): pinned rows never squeeze
                     // the form to nothing (review R5).
-                    style={[styles.content, contentFade.scroll, pinHead && { minHeight: Math.min(contentTall, SCROLL_FLOOR_TARGETS * minTarget()) }]}
+                    style={[styles.content, pinHead && { minHeight: Math.min(contentTall, SCROLL_FLOOR_TARGETS * minTarget()) }]}
                     // With no header at all the content keeps its 12 pt from the grip (review L8); a pinned header holds its own.
                     contentContainerStyle={[styles.contentInner, !hasHead && styles.contentBelow]}
                     keyboardShouldPersistTaps="handled"
@@ -1001,14 +978,14 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                         <View style={styles.head}>{scrollHead}</View>
                       </GestureDetector>
                     ) : null}
-                    <GroundProvider value={android ? 'surface' : 'glass'}>{children}</GroundProvider>
+                    <GroundProvider value="sheet">{children}</GroundProvider>
                   </Animated.ScrollView>
                 </GestureDetector>
               ) : null}
               {sorted.length ? (
-                <Animated.View style={[styles.actions, fixedHeight && styles.pinned, contentFade.actions]}>
+                <View style={[styles.actions, fixedHeight && styles.pinned]}>
                   {/* The actions sit on the sheet too: a secondary steps up off it on both platforms (`neutralFill`). */}
-                  <GroundProvider value={android ? 'surface' : 'glass'}>
+                  <GroundProvider value="sheet">
                   {sorted.map(({ kind = 'secondary', disabled, loading, ...action }) => (
                     <Button
                       // Keyed by testID when there is one, so a label that changes in place ("Show 1 place" → "Show 2 places") keeps its Button.
@@ -1021,11 +998,10 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                     />
                   ))}
                   </GroundProvider>
-                </Animated.View>
+                </View>
               ) : null}
-            </Material>
+            </View>
           </Animated.View>
-          ) : null}
         </View>
       </GestureHandlerRootView>
       </PresentsHere.Provider>
@@ -1041,6 +1017,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: RADIUS.sheet,
     paddingHorizontal: SPACE.gutter,
   },
+  // D-070 (decided per advisor): one solid sheet on both platforms, #171515 under a 10% top line (unslop-29 ui.css:33).
+  surface: { backgroundColor: COLOR.surfaceSheet, borderTopWidth: 1, borderTopColor: COLOR.hairline, overflow: 'hidden' },
   /**
    * The handle's strip (the head's old top padding), so the handle is inside the drag's bounds (Android checks them). A full
    * target while the sheet scrolls, when the header drags only from the scroll's top.
@@ -1059,7 +1037,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: SPACE.sm,
   },
-  handle: { borderRadius: RADIUS.capsule, backgroundColor: tint(COLOR.textPrimary, HANDLE_ALPHA) },
+  handle: { ...HANDLE, borderRadius: HANDLE.height / 2, backgroundColor: COLOR.hairlineStrong },
+  scrim: { backgroundColor: COLOR.backdrop },
   well: {
     width: SIZE.circleButton,
     height: SIZE.circleButton,

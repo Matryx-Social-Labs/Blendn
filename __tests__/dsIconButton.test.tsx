@@ -46,18 +46,38 @@ const draw = (props: Partial<React.ComponentProps<typeof IconButton>> = {}) =>
   render(<IconButton icon="chevron-left" accessibilityLabel="Back" onPress={jest.fn()} testID="i" {...props} />)
 
 describe('<IconButton>', () => {
-  it('is a 44 pt glass circle on iOS, a button named by its action', async () => {
+  // D-070 (mock-ups 11–21, `bl-header`): the circle has no fill, only the 0.10 hairline.
+  it('is a 44 pt circle on iOS with no fill, only the hairline ring, a button named by its action', async () => {
     await draw()
     expect(flat('i')).toMatchObject({ width: SIZE.circleButton, height: SIZE.circleButton, borderRadius: RADIUS.circleButton })
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
-    expect(screen.getByTestId('glass').props.glassEffectStyle).toBe('regular')
+    expect(screen.queryByTestId('glass')).toBeNull()
+    expect(flat('i-ring')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairline, borderRadius: RADIUS.circleButton })
+    expect(flat('i-ring').backgroundColor).toBeUndefined()
   })
 
-  it('is a 48 dp solid circle on Android', async () => {
+  it('is a 48 dp circle on Android, the same ring', async () => {
     on('android')
     await draw()
     expect(flat('i')).toMatchObject({ width: SIZE.circleButtonAndroid, borderRadius: RADIUS.circleButtonAndroid })
+    expect(screen.queryByTestId('blur')).toBeNull()
+    expect(flat('i-ring')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairline })
+  })
+
+  it('Increase Contrast draws the 50% hairline instead of the ring, never both', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+    await draw()
+    await act(async () => {})
+    expect(screen.getByTestId('i-contrast')).toBeTruthy()
+    expect(screen.queryByTestId('i-ring')).toBeNull()
+  })
+
+  it('bare (header mode B): the glyph alone in a 40 pt box, no ring and no glass, its target kept at 44 by slop', async () => {
+    await draw({ tier: 'bare', size: 'sm' })
+    expect(flat('i')).toMatchObject({ width: SIZE.circleButtonSm, height: SIZE.circleButtonSm })
+    expect(screen.queryByTestId('i-ring')).toBeNull()
     expect(screen.queryByTestId('glass')).toBeNull()
+    expect(screen.getByTestId('i').props.hitSlop).toEqual({ top: 2, bottom: 2, left: 2, right: 2 })
   })
 
   it('uses clear glass over a photo (the media tier)', async () => {
@@ -205,9 +225,31 @@ describe('on a surface card (C20: the request card’s "…" showed no disc on i
     }
   })
 
-  it('on the page it is glass, as before; selected on a card it is lit, as before', async () => {
+  it.each(['ios', 'android'] as const)('%s: on the solid sheet (D-075) the disc is a raised control, not the sunken tone that vanishes there', async (os) => {
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
+    try {
+      await render(
+        <GroundProvider value="sheet">
+          <IconButton icon="ellipsis" accessibilityLabel="More" onPress={jest.fn()} testID="i" />
+        </GroundProvider>
+      )
+      const disc = StyleSheet.flatten(screen.getByTestId('i-disc', hidden).props.style).backgroundColor
+      // A control on the sheet is raised (mocks 34, 36, 37), so it still shows inside a #242121 block.
+      expect(disc).toBe(COLOR.surfaceRaised)
+      expect(disc).not.toBe(COLOR.surfaceSunken)
+      expect(disc).not.toBe(COLOR.surface)
+      expect(screen.queryByTestId('glass', hidden)).toBeNull()
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
+    }
+  })
+
+  it('on the page it is the hairline ring; selected on a card it is lit, as before', async () => {
+    // Increase Contrast off: an earlier test turned it on, and the answer is cached until this query settles.
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
     await render(<IconButton icon="ellipsis" accessibilityLabel="More" onPress={jest.fn()} testID="i" />)
     expect(screen.queryByTestId('i-disc', hidden)).toBeNull()
+    expect(await screen.findByTestId('i-ring', hidden)).toBeTruthy()
     await render(
       <GroundProvider value="surface">
         <IconButton icon="bookmark" accessibilityLabel="Saved" selected onPress={jest.fn()} testID="i" />
