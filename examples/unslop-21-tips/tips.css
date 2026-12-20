@@ -1,0 +1,13 @@
+.bl.bl-tips {
+  & .bl-tips-page { position: absolute; inset: 128px 24px 0; }
+  & .bl-tips-intro { margin-bottom: 32px; font-size: 15px; line-height: 20px; color: var(--text-2); }
+  /* A rail down the night: one stop per moment. */
+  & section { position: relative; padding: 0 0 32px 28px; }
+  & section::before { content: ''; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
+  & section::after { content: ''; position: absolute; left: 3.5px; top: 20px; bottom: 2px; width: 1px; background: var(--line-strong); }
+  & section:last-child { padding-bottom: 0; }
+  & section h2 { margin: 0 0 8px; font-size: 20px; line-height: 20px; font-weight: 500; }
+  & section p { font-size: 16px; line-height: 22px; }
+  & section small { display: block; margin-top: 4px; font-size: 13px; line-height: 16px; color: var(--text-3); }
+  & section div + div { margin-top: 16px; }
+}
