@@ -2,10 +2,11 @@
  * "+N more · Zoom in" (pulse-map sheet 16, PICKED A by the advisor 2026-11-20): a glass capsule under the top bar when the
  * server has more in the map's box than it drew. A button at any zoom it can still go in from; plain text at the deepest.
  */
-import { Dimensions } from 'react-native'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 import { MoreLine } from '../components/home/MoreLine'
+import { FONT_FAMILY } from '../lib/design/tokens'
 
 // The jest window reads fontScale 2 by default (`axTextSize.test.tsx`): set it as the phone would, and put it back.
 const window = { width: 402, height: 874, scale: 3, fontScale: 2 }
@@ -49,5 +50,13 @@ describe('MoreLine', () => {
   it('draws nothing with no line', async () => {
     await render(<MoreLine line={null} top={100} onZoomIn={jest.fn()} />)
     expect(screen.queryByTestId('map-more-row')).toBeNull()
+  })
+
+  it('under Bold Text, Zoom in steps up with the line beside it, never lighter than it', async () => {
+    jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(true)
+    await atScale(1)
+    await render(<MoreLine line={{ text: '+12k more', zoomIn: true, label: '12,480 more events in this view. Zoom in' }} top={100} onZoomIn={jest.fn()} />)
+    await waitFor(() => expect(StyleSheet.flatten(screen.getByText('Zoom in').props.style).fontFamily).toBe(FONT_FAMILY.brand[700]))
+    jest.restoreAllMocks()
   })
 })

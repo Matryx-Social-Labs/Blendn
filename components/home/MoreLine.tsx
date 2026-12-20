@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated'
 import { COLOR, FONT_FAMILY, RADIUS, SPACE } from '../../lib/design/tokens'
 import { useReducedMotion } from '../../lib/motion'
 import { MapGlass } from '../ds/Banner'
-import { CONTROL_FONT_CAP, font } from '../ds/shared'
+import { CONTROL_FONT_CAP, font, useBoldText } from '../ds/shared'
 import { bannerFadeIn, bannerOut } from '../motion/presence'
 import ScalePress from '../motion/ScalePress'
 import { Text } from '../ui/Text'
@@ -21,6 +21,7 @@ type Line = { text: string; zoomIn: boolean; label: string }
 export function MoreLine({ line, top, onZoomIn }: { line: Line | null; top: number; onZoomIn: () => void }) {
   const { fontScale } = useWindowDimensions()
   const reduceMotion = useReducedMotion()
+  const bold = useBoldText()
   if (!line) return null
   const suffix = line.zoomIn && fontScale <= CONTROL_FONT_CAP
   const words = (
@@ -31,7 +32,7 @@ export function MoreLine({ line, top, onZoomIn }: { line: Line | null; top: numb
         {suffix ? (
           <>
             {' · '}
-            <Text variant="caption" color={COLOR.textPrimary} style={font('caption', false, FONT_FAMILY.brand[500])}>
+            <Text variant="caption" color={COLOR.textPrimary} style={font('caption', bold, FONT_FAMILY.brand[500])}>
               Zoom in
             </Text>
           </>

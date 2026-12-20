@@ -6,7 +6,7 @@ import { COLOR, FONT_FAMILY, RADIUS, SPACE, TYPE } from '../../lib/design/tokens
 import { locateRide } from '../../lib/homeMap'
 import { MAP_THEME } from '../../lib/mapTheme'
 import { MapGlass } from '../ds/Banner'
-import { font } from '../ds/shared'
+import { font, useBoldText } from '../ds/shared'
 import ScalePress from '../motion/ScalePress'
 import { Text } from '../ui/Text'
 import { annotationTitle } from './MapLitLayers'
@@ -34,6 +34,7 @@ export function ApproximateLine({
   lift?: SharedValue<number>
   onPress: () => void
 }) {
+  const bold = useBoldText()
   const ride = useAnimatedStyle(() => {
     const { translateY, opacity } = locateRide(drawerTop.get(), drawer, lift ? lift.get() : 0)
     return { transform: [{ translateY }], opacity }
@@ -56,7 +57,7 @@ export function ApproximateLine({
         <MapGlass radius={RADIUS.capsule} />
         <Text variant="caption" color={COLOR.textPrimary} numberOfLines={1}>
           Approximate ·{' '}
-          <Text variant="caption" color={COLOR.textPrimary} style={font('caption', false, FONT_FAMILY.brand[500])}>
+          <Text variant="caption" color={COLOR.textPrimary} style={font('caption', bold, FONT_FAMILY.brand[500])}>
             Use precise
           </Text>
         </Text>

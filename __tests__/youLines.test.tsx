@@ -2,8 +2,9 @@
  * The two lines about you on the map (pulse-map 06): approximate ("Approximate · Use precise", the way to precise) and
  * stale ("Last seen here 25 min ago · updating", over the grey dot).
  */
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import React from 'react'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 
 type Props = Record<string, unknown> & { id?: string; children?: React.ReactNode }
@@ -20,11 +21,19 @@ jest.mock('@maplibre/maplibre-react-native', () => {
 
 /* eslint-disable import/first */
 import { ApproximateLine, StaleCallout } from '../components/home/YouLines'
+import { FONT_FAMILY } from '../lib/design/tokens'
 /* eslint-enable import/first */
 
 const drawer = { half: 420, full: 120 }
 
 describe('ApproximateLine', () => {
+  it('under Bold Text, Use precise steps up with the line beside it, never lighter than it', async () => {
+    jest.spyOn(AccessibilityInfo, 'isBoldTextEnabled').mockResolvedValue(true)
+    await render(<ApproximateLine visible drawerTop={makeMutable(drawer.half)} drawer={drawer} onPress={jest.fn()} />)
+    await waitFor(() => expect(StyleSheet.flatten(screen.getByText('Use precise').props.style).fontFamily).toBe(FONT_FAMILY.brand[700]))
+    jest.restoreAllMocks()
+  })
+
   it('says the location is approximate and its tap is the way to precise', async () => {
     const onPress = jest.fn()
     await render(<ApproximateLine visible drawerTop={makeMutable(drawer.half)} drawer={drawer} onPress={onPress} />)
