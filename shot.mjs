@@ -19,8 +19,12 @@ for (const id of process.argv.slice(2)) {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(600)
   await page.locator('.ss-phone__screen').screenshot({ path: `shots/${id}.png` })
-  execFileSync('sips', ['-z', '2622', '1206', `shots/${id}.png`], { stdio: 'ignore' })
+  // The screen starts on a half pixel, so the capture has a sliver of the frame on two sides: cut to the screen.
+  const box = await page.locator('.ss-phone__screen').boundingBox()
+  const k = 1206 / width
+  execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\np,x,y=sys.argv[1],int(sys.argv[2]),int(sys.argv[3])\nImage.open(p).crop((x,y,x+1206,y+2622)).save(p)', `shots/${id}.png`, String(Math.round((box.x % 1) * k)), String(Math.round((box.y % 1) * k))])
   console.log(id, errors.length ? errors.join('; ') : 'ok')
   await page.close()
 }
 await browser.close()
+process.exit(0)

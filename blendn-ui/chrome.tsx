@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CalendarDays, ChevronLeft, MessageCircle, RadioTower } from 'lucide-react'
+import { Calendar, ChevronLeft, MessageCircle, Radio } from 'lucide-react'
 import monogram from './monogram.png'
 import './chrome.css'
 
@@ -21,8 +21,8 @@ export function TabBar({ active, avatar }: { active: 'pulse' | 'going' | 'banter
   )
   return (
     <nav className="bl-tabbar">
-      {tab('pulse', 'Pulse', <RadioTower size={24} strokeWidth={1.75} />)}
-      {tab('going', 'Going', <CalendarDays size={24} strokeWidth={1.75} />)}
+      {tab('pulse', 'Pulse', <Radio size={24} strokeWidth={1.75} />)}
+      {tab('going', 'Going', <Calendar size={24} strokeWidth={1.75} />)}
       <span className="bl-tab bl-tab--centre"><img src={monogram} alt="" /></span>
       {tab('banter', 'Banter', <MessageCircle size={24} strokeWidth={1.75} />)}
       {tab('me', 'Me', <img className="bl-tab__avatar" src={avatar} alt="" />)}
