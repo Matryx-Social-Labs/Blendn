@@ -1,0 +1,14 @@
+.bl.bl-s05 {
+  & .bl-round { border: 1px solid var(--line); background: rgba(255,255,255,.02); }
+  & .bl-face { border-radius: 50%; }
+  & .bl-photos { background: #2e2a2a; border: 2px solid #0d0c0c; }
+  & .bl-edit, & .bl-see { gap: 9px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  & .bl-edit { border: 1.5px solid transparent; background: linear-gradient(100deg, #772f19, #693943 55%, #573d60) padding-box, linear-gradient(100deg, #d83f0f, #bb556b 55%, #925da9) border-box; }
+  & .bl-see { border: 1px solid rgba(255,255,255,.38); background: #242121; }
+  & .bl-count { border: 1px solid #925da9; background: #433247; font: 700 12px 'Geist Mono', monospace; }
+  & .bl-night { border-radius: 26px; }
+  & .bl-night--cut { border-radius: 26px 26px 0 0; }
+  & .bl-screen .bl-tabbar { background: rgba(13,12,12,.93); }
+  & .bl-screen .bl-tab__avatar { width: 28px; height: 28px; }
+  & .bl-screen .bl-tab[data-on] .bl-tab__avatar { border: 2px solid #fff; }
+}
