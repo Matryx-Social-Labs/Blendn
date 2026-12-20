@@ -45,6 +45,7 @@ export function tabBarHeight(bottomInset: number) {
 
 /** A slot's centre in screen x: the five 56 pt tabs spread edge to edge inside 16 pt of padding (mock 03's space-between). */
 export function slotCentre(slot: number, screenWidth: number) {
+  'worklet'
   return SPACE.lg + SIZE.tab / 2 + (slot * (screenWidth - 2 * SPACE.lg - SIZE.tab)) / 4
 }
 

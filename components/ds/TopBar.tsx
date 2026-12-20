@@ -8,6 +8,7 @@ import { BAR_BOTTOM, barTop } from '../../lib/barGeometry'
 import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, SIZE, SPACE, TYPE } from '../../lib/design/tokens'
 import { Button } from './Button'
 import { IconButton } from './IconButton'
+import { Title } from './Title'
 import { CONTROL_FONT_CAP, font, useBoldText, useIncreaseContrast, useLargeText } from './shared'
 
 /** rest: no bar, straight on the body · scrolled: the bar glass behind · condensed: a 17 pt centred title. */
@@ -81,14 +82,16 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
   const titles =
     condensed || !title ? null : (
       <>
-        <Text
-          accessibilityRole="header"
-          style={[font(largeTitle ? 'title' : 'heading', bold), styles.ink]}
-          maxFontSizeMultiplier={CONTROL_FONT_CAP}
-          numberOfLines={largeTitle ? 2 : 1}
-        >
-          {title}
-        </Text>
+        {largeTitle ? (
+          // The title role is <Title>'s alone (SCRUM-1041): it shrinks a word that will not fit rather than split it.
+          <Title accessibilityRole="header" style={styles.ink} maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={2}>
+            {title}
+          </Title>
+        ) : (
+          <Text accessibilityRole="header" style={[font('heading', bold), styles.ink]} maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1}>
+            {title}
+          </Text>
+        )}
         {sub ? <SubLine text={sub} bold={bold} lines={subLines} /> : null}
       </>
     )
