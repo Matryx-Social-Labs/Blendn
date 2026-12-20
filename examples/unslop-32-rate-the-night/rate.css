@@ -1,0 +1,12 @@
+.bl.unslop {
+  & .br-event { position: absolute; left: 24px; right: 24px; top: 132px; display: flex; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  & .br-thumb { flex: none; width: 72px; height: 72px; border-radius: 16px; }
+  & .br-ask { position: absolute; left: 24px; right: 24px; top: 344px; display: flex; flex-direction: column; }
+  & .br-title { font-size: 32px; line-height: 40px; font-weight: 500; }
+  & .br-ask > .un-meta { margin-top: 8px; }
+  & .br-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 32px 0 12px; }
+  & .br-num { height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; border: 1px solid var(--line-strong); font-size: 20px; font-weight: 500; }
+  & .br-num.br-num--on { background: var(--text); border-color: var(--text); color: var(--ink); }
+  & .br-ends { display: flex; justify-content: space-between; }
+  & .br-skip { position: absolute; left: 24px; right: 24px; bottom: 40px; }
+}
