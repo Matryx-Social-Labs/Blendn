@@ -8,8 +8,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React, { Profiler } from 'react'
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { Button } from '../components/ds/Button'
+import { Dock } from '../components/ds/Dock'
 import { GroundProvider, HueProvider, SELECTION, type Ground, type Hue } from '../components/ds/shared'
 import { COLOR, FONT_FAMILY, GRADIENT, MATERIAL, RADIUS, SIZE, SPACE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
@@ -374,10 +376,12 @@ describe('the disabled primary takes its fill from the ground, not a dimmed grad
     expect(labelColor()).toBe(COLOR.textTertiary)
   })
 
+  // (d): always the raised tier, so the step shows on every ground, a dock's bar included; glass keeps its own fill.
   it.each([
-    ['ink', COLOR.surface],
+    ['ink', COLOR.surfaceRaised],
     ['surface', COLOR.surfaceRaised],
     ['sheet', COLOR.surfaceRaised],
+    ['glass', MATERIAL.fillOnGlass],
   ] as const)('on %s its fill is %s', async (ground, fill) => {
     await onGround(ground)
     expect(flat('b').backgroundColor).toBe(fill)
@@ -386,15 +390,27 @@ describe('the disabled primary takes its fill from the ground, not a dimmed grad
   it.each([
     ['sm on ink', { size: 'sm' }, 'ink', COLOR.surfaceRaised],
     ['on glass', { onGlass: true }, 'ink', MATERIAL.fillOnGlass],
-  ] as const)('%s it takes the neutral’s fill too', async (_, props, ground, fill) => {
+  ] as const)('%s it keeps that fill', async (_, props, ground, fill) => {
     await onGround(ground, props)
     expect(flat('b').backgroundColor).toBe(fill)
+  })
+
+  it('in a Dock (the Android bar, ~#1D1B1B) it is the raised tier, never the surface that vanishes there', async () => {
+    on('android')
+    await render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } }}>
+        <Dock testID="dock">
+          <Button label="Next" disabled onPress={jest.fn()} testID="b" />
+        </Dock>
+      </SafeAreaProvider>
+    )
+    expect(flat('b').backgroundColor).toBe(COLOR.surfaceRaised)
   })
 
   it('refused keeps its own rim over the quiet fill', async () => {
     await onGround('ink', { refused: true })
     expect(screen.getByTestId('b-refused')).toBeTruthy()
-    expect(flat('b').backgroundColor).toBe(COLOR.surface)
+    expect(flat('b').backgroundColor).toBe(COLOR.surfaceRaised)
   })
 
   it('busy (disabled while loading) keeps its gradient and the spinner: a save never reads as refused', async () => {
