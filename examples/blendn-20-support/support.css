@@ -1,0 +1,26 @@
+@font-face { font-family: 'BlGeistMono'; font-weight: 500; src: url('./geist-mono.ttf'); }
+.bl.bl-sup {
+  & .bl-screen p { position: absolute; white-space: nowrap; }
+  & .bl-sup-q { left: 24px; top: 138.5px; font-size: 17px; line-height: 24px; }
+  & .bl-sup-chip { position: absolute; height: 32px; display: grid; place-items: center; white-space: nowrap; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; font-weight: 500; transition: background 150ms, color 150ms; }
+  & .bl-sup-chip[data-on] { background: #fff; color: var(--ink); }
+  & .bl-screen p.bl-sup-help { left: 28px; top: 258.5px; font-size: 15px; line-height: 20px; color: var(--text-3); }
+  & .bl-screen p.bl-sup-label { left: 40px; top: 314.5px; font-weight: 500; font-size: 14px; line-height: 18px; color: var(--text-2); }
+  & .bl-sup-card { position: absolute; left: 24px; width: 354px; background: var(--surface); border-radius: 24px; }
+  & .bl-sup-info { top: 340px; height: 144.5px; }
+  & .bl-sup-info div { position: relative; height: 48px; display: flex; align-items: center; padding: 0 16px; }
+  & .bl-sup-info div + div::before { content: ''; position: absolute; top: 0; left: 52px; right: 0; height: .5px; background: var(--line); }
+  & .bl-sup-info span { position: absolute; font-weight: 500; left: 52px; font-size: 17px; }
+  & .bl-sup-info b { margin-left: auto; font: 500 15px 'BlGeistMono', monospace; color: var(--text-2); }
+  & .bl-sup-btn { position: absolute; left: 24px; width: 354px; top: 500.5px; font-size: 17px; box-shadow: 0 6px 22px rgba(190,92,113,.32); }
+  & .bl-screen p.bl-sup-mail { left: 0; right: 0; top: 585px; height: 20px; display: flex; justify-content: center; align-items: center; gap: 8px; font: 500 15px/20px 'BlGeistMono', monospace; }
+  & .bl-sup-mail svg { color: var(--text-2); }
+  & .bl-sup-center { top: 632.5px; height: 78px; }
+  & .bl-sup-center > svg { position: absolute; top: 29px; }
+  & .bl-sup-center > svg:first-child { left: 16px; }
+  & .bl-sup-center > svg:last-child { right: 17px; top: 31.5px; color: var(--text-2); }
+  & .bl-screen .bl-sup-center p { left: 52px; top: 16px; }
+  & .bl-sup-center span { display: block; font-weight: 500; font-size: 17px; line-height: 24px; }
+  & .bl-sup-center small { display: block; font-size: 15px; line-height: 20px; margin-top: 2px; color: var(--text-2); }
+  & .bl-screen p.bl-sup-foot { left: 0; right: 0; top: 788.5px; text-align: center; font-size: 15px; line-height: 20px; color: var(--text-3); }
+}

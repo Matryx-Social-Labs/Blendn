@@ -1,0 +1,49 @@
+import { CircleHelp, Copy, ExternalLink, Mail, Smartphone, User } from 'lucide-react'
+import { Screen } from '../../blendn-ui/Screen'
+import { Header } from '../../blendn-ui/chrome'
+import { tap, type Tap } from './tap'
+import './support.css'
+
+const chips = [
+  ['My account', 24, 174, 98],
+  ['A person or a room', 130, 174, 146.5],
+  ['Something broke', 24, 218, 132],
+  ['Something else', 164.5, 218, 120.5],
+] as const
+
+const Apple = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 6.5c-1-.6-2.2-1-3.4-.8C5.800 6 4 8.3 4 11.400c0 4.3 2.900 9.100 5.200 9.100 1.100 0 1.700-.7 2.800-.7s1.700.7 2.800.7c2.300 0 5.200-4.8 5.200-9.100 0-3.100-1.800-5.4-4.6-5.700-1.200-.2-2.400.2-3.4.8zM12 6.500c0-2 1.2-3.5 3-4" />
+  </svg>
+)
+
+export default function Support() {
+  return (
+    <Screen<Tap> initial={{ on: false }} script={tap('broke')} className="bl-sup">
+      {(s) => (
+        <>
+          <Header title="Contact support" />
+          <p className="bl-sup-q">What is it about?</p>
+          {chips.map(([label, left, top, width]) => (
+            <span key={label} className="bl-sup-chip" style={{ left, top, width }} data-target={label === 'Something broke' ? 'broke' : undefined} data-on={(s.on && label === 'Something broke') || undefined}>{label}</span>
+          ))}
+          <p className="bl-sup-help">It becomes the subject line, so the right person reads it<br />first. Safety comes first in the queue.</p>
+          <p className="bl-sup-label">Your email includes these</p>
+          <div className="bl-sup-card bl-sup-info">
+            <div><Smartphone size={20} strokeWidth={1.6} /><span>App</span><b>1.0.0 (1)</b></div>
+            <div><Apple /><span>iOS</span><b>26.5</b></div>
+            <div><User size={20} strokeWidth={1.6} /><span>Account ID</span><b>cmlt…z6dj</b></div>
+          </div>
+          <div className="bl-primary bl-sup-btn"><Mail size={20} strokeWidth={1.9} />Email support</div>
+          <p className="bl-sup-mail">support@blendn.app <Copy size={15} strokeWidth={1.7} /></p>
+          <div className="bl-sup-card bl-sup-center">
+            <CircleHelp size={20} strokeWidth={1.6} />
+            <p><span>Help center</span><small>Answers to the common questions</small></p>
+            <ExternalLink size={15} strokeWidth={1.7} />
+          </div>
+          <p className="bl-sup-foot">Nothing is sent until you press Send in your mail app.</p>
+        </>
+      )}
+    </Screen>
+  )
+}
