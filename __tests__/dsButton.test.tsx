@@ -383,6 +383,20 @@ describe('the disabled primary takes its fill from the ground, not a dimmed grad
     expect(flat('b').backgroundColor).toBe(fill)
   })
 
+  it.each([
+    ['sm on ink', { size: 'sm' }, 'ink', COLOR.surfaceRaised],
+    ['on glass', { onGlass: true }, 'ink', MATERIAL.fillOnGlass],
+  ] as const)('%s it takes the neutral’s fill too', async (_, props, ground, fill) => {
+    await onGround(ground, props)
+    expect(flat('b').backgroundColor).toBe(fill)
+  })
+
+  it('refused keeps its own rim over the quiet fill', async () => {
+    await onGround('ink', { refused: true })
+    expect(screen.getByTestId('b-refused')).toBeTruthy()
+    expect(flat('b').backgroundColor).toBe(COLOR.surface)
+  })
+
   it('is announced disabled and not pressable', async () => {
     const onPress = jest.fn()
     await onGround('ink', { onPress })

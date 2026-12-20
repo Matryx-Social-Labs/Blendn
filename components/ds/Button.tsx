@@ -194,9 +194,10 @@ export type ButtonProps = {
  *
  * Corners are 16 at 44 pt and up, 12 below (D-070). Press: iOS scales to 0.97 on `M.press`; Android ripples and squares off to a
  * 12 dp corner on the same spring, without scaling (the page). Disabled dims to
- * 45%. Text caps at 1.3× inside the fixed height; past that the label wraps to
- * a second line on Android only. Increase Contrast adds the 50% hairline to
- * secondary, line and tertiary; Bold Text steps the label to 700.
+ * 45%, except the primary: it drops its gradient for the neutral's fill and a
+ * tertiary label (C1). Text caps at 1.3× inside the fixed height; past that the
+ * label wraps to a second line on Android only. Increase Contrast adds the 50%
+ * hairline to secondary, line, tertiary and the disabled primary; Bold Text steps the label to 700.
  */
 export function Button({
   label,
@@ -308,7 +309,7 @@ export function Button({
           styles.body,
           textOnly ? styles.bodyText : sm ? styles.bodySm : size === 'dock' ? styles.bodyDock : styles.bodyLg,
           { height, backgroundColor: resting ? neutralFill(size, ground) : fill(kind, size, ground) },
-          // Enabled ↔ disabled crosses over `quick` (a count arriving, a field becoming valid), never snaps.
+          // Enabled ↔ disabled crosses over `quick` (a count arriving, a field becoming valid); the primary swaps its fill instead (C1).
           { opacity: disabled && !resting ? OPACITY.disabled : 1 },
           DISABLE_FADE,
           pressShape,
