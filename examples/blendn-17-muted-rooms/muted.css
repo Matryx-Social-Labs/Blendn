@@ -1,0 +1,4 @@
+.bl-muted {
+  & .bl-go { margin-top: 24px; width: 155.5px; height: 56px; border-radius: 28px; display: grid; place-items: center; background: var(--surface); border: 1px solid rgba(255,255,255,.38); font-size: 16.4px; font-weight: 700; transition: scale 120ms ease; }
+  & .bl-go[data-pressed] { scale: .97; }
+}
