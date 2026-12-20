@@ -1,0 +1,17 @@
+.bl.unslop.bl-newcrew {
+  & .bl-screen.bl-screen { background: #050505; }
+  & .bl-sheet { position: absolute; left: 0; right: 0; top: 64px; bottom: 0; background: var(--ink); border-top: 1px solid var(--line); border-radius: 24px 24px 0 0; }
+  & .bl-grab { position: absolute; left: 183px; top: 7px; width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+  & .bl-screen .bl-sheet__title { position: absolute; left: 24px; top: 40px; margin: 0; font-size: 32px; font-weight: 500; line-height: 38px; letter-spacing: -.01em; white-space: nowrap; }
+  & .bl-screen .bl-step { position: absolute; left: 24px; top: 82px; font-size: 15px; line-height: 20px; color: var(--text-2); }
+  & .bl-screen .bl-step b { font-weight: 500; color: var(--text); }
+  & .bl-emblem { position: absolute; left: 24px; top: 196px; width: 56px; height: 56px; border-radius: 16px; }
+  & .bl-field { position: absolute; left: 96px; right: 24px; top: 196px; height: 56px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+  & .bl-field__value { font-size: 17px; }
+  & .bl-field__value[data-empty] { color: var(--text-3); }
+  & .bl-field__count { font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--text-3); }
+  & .bl-screen .bl-shuffle { position: absolute; left: 24px; top: 260px; height: 36px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+  & .bl-screen .bl-ask { position: absolute; left: 24px; right: 24px; top: 328px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 17px; font-weight: 500; line-height: 24px; }
+  & .bl-screen .bl-note { position: absolute; left: 24px; width: 300px; top: 385px; font-size: 16px; line-height: 24px; color: var(--text-2); text-wrap: pretty; }
+  & .bl-next { position: absolute; left: 24px; right: 24px; bottom: 48px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 17px; font-weight: 500; color: var(--text-3); background: var(--surface); }
+}
