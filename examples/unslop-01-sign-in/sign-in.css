@@ -1,0 +1,18 @@
+.bl {
+  & .bl-scene { position: absolute; left: 0; right: 0; top: 0; height: 440px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  & .bl-scene img { width: 100%; height: 100%; object-fit: cover; }
+  & .bl-pin { position: absolute; left: 50%; top: 224px; translate: -50% -50%; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--gradient); color: #fff; border: 4px solid var(--ink); }
+  & .bl-brand { position: absolute; left: 24px; right: 24px; bottom: 288px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+  & .bl-lockup { height: 40px; width: auto; }
+  & .bl-tagline { font-size: 32px; line-height: 40px; font-weight: 500; color: var(--text); }
+  & .bl-dock { position: absolute; left: 24px; right: 24px; bottom: 40px; display: flex; flex-direction: column; gap: 12px; }
+  & .bl-btn { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 16px; font-size: 17px; font-weight: 500; transition: scale 120ms ease; }
+  & .bl-btn[data-pressed] { scale: .97; }
+  & .bl-btn--light { background: #f4f1f0; color: #1f1f1f; }
+  & .bl-btn--apple { color: #000; font-family: -apple-system, system-ui, sans-serif; }
+  & .bl-btn--line { border: 1px solid var(--line-strong); }
+  & .bl-or { display: none; }
+  & .bl-legal { margin-top: 8px; text-align: center; font-size: 12px; line-height: 16px; color: var(--text-3); }
+  & .bl-legal u { color: var(--text-2); }
+  & .bl-label { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+}
