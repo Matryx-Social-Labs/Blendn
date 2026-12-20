@@ -1,0 +1,14 @@
+.bl {
+  & .bl-circle { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+  & .bl-header { position: absolute; top: 64px; left: 16px; right: 16px; height: 44px; display: flex; align-items: center; gap: 12px; z-index: 2; }
+  & .bl-header__title { font-size: 20px; font-weight: 700; }
+  & .bl-header__right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  & .bl-tabbar { position: absolute; left: 16px; right: 16px; bottom: 34px; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; border-radius: 32px; background: rgba(13,12,12,.92); border: 1px solid var(--line); z-index: 3; }
+  & .bl-tab { width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 500; line-height: 15px; color: var(--text-2); border-radius: 50%; }
+  & .bl-tab[data-on] { color: #fff; background: rgba(255,255,255,.18); }
+  & .bl-tab--centre { border: 1px solid var(--line-strong); }
+  & .bl-tab--centre img { width: 30px; height: 30px; object-fit: contain; }
+  & .bl-tab__avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+  & .bl-primary { display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; border-radius: 28px; background: var(--gradient); font-size: 16px; font-weight: 700; }
+  & .bl-card { background: var(--surface); border-radius: 24px; }
+}
