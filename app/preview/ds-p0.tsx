@@ -94,14 +94,16 @@ function Cell({ label, testID, children, style }: { label: string; testID: strin
   )
 }
 
-const KINDS: ButtonKind[] = ['primary', 'lit', 'secondary', 'tertiary', 'destructive', 'danger']
+const KINDS: ButtonKind[] = ['primary', 'lit', 'secondary', 'line', 'light', 'tertiary', 'destructive', 'danger']
 const SIZES: ButtonSize[] = ['lg', 'md', 'sm']
-/** A lit action is never 56 pt: that is the primary's. */
+/** A lit action is never 52 pt: that is the primary's. */
 const sizesOf = (kind: ButtonKind) => (kind === 'lit' ? SIZES.filter((size) => size !== 'lg') : SIZES)
 const LABEL: Record<ButtonKind, string> = {
   primary: 'I’m going',
   lit: 'Accept',
   secondary: 'Not now',
+  line: 'Continue with email',
+  light: 'Continue with Apple',
   tertiary: 'Skip',
   destructive: 'Delete my account',
   danger: 'Delete account',

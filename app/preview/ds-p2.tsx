@@ -238,6 +238,8 @@ function SectionHeaders() {
   const states = [
     ['title', { title: 'Tonight' }],
     ['count', { title: 'Everyone here', count: 14 }],
+    ['label', { title: 'Privacy & safety', variant: 'label' }],
+    ['label-count', { title: 'Past', count: 12, variant: 'label' }],
     ['action', { title: 'Tonight', action: { label: 'See all', onPress: noop } }],
     ['count-action', { title: 'Interests', count: 6, action: { label: 'Edit', onPress: noop } }],
     ['caption', { title: 'Interests', caption: 'Select all that apply to you — up to ten.' }],
@@ -246,7 +248,7 @@ function SectionHeaders() {
     ['long', { title: 'People you might have missed tonight', count: 14, action: { label: 'See all', onPress: noop } }],
   ] as const
   return (
-    <Section title="SectionHeader" note="heading 20 · “· N” in Geist Mono · the action 700 14 white (R3) · silent">
+    <Section title="SectionHeader" note="heading 20 · “· N” in Geist Mono · the action 500 14 white (R3) · label: the quiet 14 list label · silent">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-section-${state}`}>
           <SectionHeader {...props} />
