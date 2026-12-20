@@ -73,7 +73,9 @@ Hemanth's `examples/unslop-NN-*` are mock-ups only. This file maps each one to t
 
 `room/friends-here`, `waves/[eventId]`, `shared-events/[id]`, `f/[token]`, `c/[token]`. These work, but they have neither a shipped redesign nor a mock-up.
 
-## 4. To decide before any unslop screen is built
+## 4. Decided: the mock-up wins (owner, 2026-12-20; D-070)
 
-- **Replacing shipped screens:** 36 of the 37 mock-ups redesign screens that already shipped a redesign. Building one replaces an approved, audited screen, so pick screen by screen which design wins, with today's app shot beside the mock-up.
-- **Not built yet:** nothing in `design/` is in the app yet (#658 changed no app code). Each screen needs its own app PR, CI, a drive on iOS and Android, and an audit.
+- **Replacing shipped screens:** the owner ruled that the mock-ups are built, and that on every screen a mock-up covers, the mock-up wins over the November design it replaces. There is no screen-by-screen pick. Each screen is built within ±1 pt of its mock-up, from the app's tokens and shared parts, and keeps every state, `testID` and accessibility label the screen had, drawn in the mock-up's language.
+- **Screens with no mock-up (section 2):** they take the shared rules and shared parts and nothing bespoke; the Room keeps its November design (D-072).
+- **Order:** the shared rules land first, in one PR (tokens and shared components); then one app PR per screen, each with CI, a drive on iOS and Android, and an audit.
+- **Still open:** the four assumed mappings (33–36). Hemanth, please confirm or correct them.
