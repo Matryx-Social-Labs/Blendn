@@ -11,13 +11,14 @@ import { Material } from '../ui/Material'
 
 /**
  * The Flow 5 builder's header capsule (flow5.js, room and DM alike): 56 tall on
- * iOS and 60 on Android, 28 round, padding 0 8 0 4, 10 between its pieces;
+ * iOS and 60 on Android, fully round, padding 0 8 0 4, 10 between its pieces;
  * 44 pt back and ⋮ wells (back 24, ⋮ 22); the name in Satoshi Medium 16/20,
  * the line under it 13/16, each row's pieces 6 apart, the bell-slash 14.
  */
 export const CHAT_CAPSULE = {
   heightAndroid: 60,
-  radius: RADIUS.button,
+  // Fully round, as the builder draws it (RADIUS.button is 16 since D-070; mock 33 replaces the capsule, task 10).
+  radius: RADIUS.capsule,
   // design-exception: the Flow 5 builder's header gap, off the SPACE scale
   gap: 10,
   // design-exception: the Flow 5 builder's row gap, off the SPACE scale
@@ -27,9 +28,9 @@ export const CHAT_CAPSULE = {
 } as const
 
 /** The two-line name over the one-line subtitle, at the builder's line heights: what the capsule's text needs at the default size. */
-/** The Flow 5 name: the button role's 16/20 in Satoshi Medium (SCRUM-865: it was a raw 16/20 beside the roles). The line under it is caption. */
-const TITLE_TYPE = (bold: boolean) => font('button', bold, TYPE.bodyStrong.fontFamily)
-const TEXT_BLOCK = 2 * TYPE.button.lineHeight + TYPE.caption.lineHeight
+/** The name: bodyStrong 16/24 at 500, as mock 33 draws it (`un-strong`); the `button` role is 17/23 since D-070. The line under it is caption. */
+const TITLE_TYPE = (bold: boolean) => font('bodyStrong', bold)
+const TEXT_BLOCK = 2 * TYPE.bodyStrong.lineHeight + TYPE.caption.lineHeight
 
 /**
  * The capsule's height on this platform: the builder's 56 (iOS) or 60 (Android) at the default text size, and taller by

@@ -87,14 +87,17 @@ describe('details', () => {
     expect(screen.getByTestId('onboarding-bio-input').props.value).toBe('x'.repeat(495))
   })
 
-  it('asks one question, the interests first and the bio after them, the chips at the 44 pt size', async () => {
+  it('asks one question, the interests first and the bio after them, the chips at the lg size (40, D-070) with a 44 pt target', async () => {
     mockCategories.mockResolvedValue(tree(2))
     await render(<DetailsScreen />)
     await screen.findByText('Interest 0')
     expect(screen.getByRole('header', { name: 'What are you into?' })).toBeTruthy()
     const tree_ = JSON.stringify(screen.toJSON())
     expect(tree_.indexOf('Interest 0')).toBeLessThan(tree_.indexOf('onboarding-bio-input'))
-    expect(StyleSheet.flatten(screen.getByLabelText(/^Interest 0\b/).props.style).minHeight).toBe(SIZE.targetIos)
+    const chip = screen.getByLabelText(/^Interest 0\b/)
+    expect(StyleSheet.flatten(chip.props.style).minHeight).toBe(40)
+    // The slop takes the 40 pt chip to the 44 pt target.
+    expect(StyleSheet.flatten(chip.props.style).minHeight + chip.props.hitSlop.top + chip.props.hitSlop.bottom).toBe(SIZE.targetIos)
   })
 
   it('a group past a dozen folds behind "+n more" (large data; control: a dozen shows whole)', async () => {
