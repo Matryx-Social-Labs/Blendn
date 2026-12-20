@@ -1,0 +1,35 @@
+@font-face { font-family: 'GeistMono'; font-weight: 500; src: url('./GeistMono_500Medium.ttf'); }
+@font-face { font-family: 'GeistMono'; font-weight: 700; src: url('./GeistMono_700Bold.ttf'); }
+/* Placement helpers from the faithful rebuild. */
+.bl {
+  & .bx-t { position: absolute; white-space: nowrap; line-height: 1.25; font-kerning: normal; }
+  & .bx-mono { font-family: 'GeistMono', ui-monospace, monospace; }
+  & .bx { position: absolute; display: block; }
+  & .bx-i { position: absolute; translate: -50% -50%; display: flex; }
+}
+/* Shared pieces of screens 29–37: 24 gutter, 4px steps, three text colours. */
+.bl.unslop {
+  & .bl-screen h1, & .bl-screen h2 { margin: 0; }
+  & .bl-screen p { text-wrap: pretty; }
+  & .un-header { position: absolute; top: 64px; left: 24px; right: 24px; height: 44px; display: flex; align-items: center; gap: 8px; }
+  & .un-icon { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); }
+  & .un-spacer { flex: 1; }
+  & .un-btn { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 16px; border: 1px solid transparent; font-size: 17px; font-weight: 500; white-space: nowrap; }
+  & .un-btn--main { border: 0; background: var(--gradient); color: #fff; }
+  & .un-btn--line { border-color: var(--line-strong); }
+  & .un-btn--small { height: 40px; padding: 0 16px; border-radius: 12px; font-size: 15px; }
+  & .un-h1 { font-size: 28px; line-height: 36px; font-weight: 500; }
+  & .un-h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  & .un-body { font-size: 16px; line-height: 24px; color: var(--text-2); }
+  & .un-strong { font-size: 16px; line-height: 24px; font-weight: 500; }
+  & .un-meta { font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .un-caption { font-size: 12px; line-height: 16px; color: var(--text-3); }
+  & .un-note { display: flex; gap: 12px; }
+  & .un-note svg { flex: none; margin-top: 2px; color: var(--text-3); }
+  & .un-dock { position: absolute; left: 0; right: 0; bottom: 0; height: 104px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px 24px; background: var(--ink); border-top: 1px solid var(--line); }
+  & [data-target] { transition: scale 120ms ease, background-color 160ms ease; }
+  & [data-target][data-pressed] { scale: .97; }
+  & .un-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.64); }
+  & .un-sheet { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 0 24px 40px; background: #171515; border-top: 1px solid var(--line); border-radius: 24px 24px 0 0; }
+  & .un-grab { flex: none; align-self: center; width: 36px; height: 4px; margin: 8px 0 16px; border-radius: 2px; background: var(--line-strong); }
+}
