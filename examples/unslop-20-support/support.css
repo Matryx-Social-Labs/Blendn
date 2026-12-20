@@ -1,0 +1,23 @@
+@font-face { font-family: 'BlGeistMono'; font-weight: 500; src: url('./geist-mono.ttf'); }
+.bl.bl-sup {
+  & .bl-sup-page { position: absolute; inset: 132px 24px 40px; display: flex; flex-direction: column; }
+  & .bl-sup-q { margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; }
+  & .bl-sup-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  & .bl-sup-chip { height: 48px; display: grid; place-items: center; white-space: nowrap; border-radius: 12px; border: 1px solid var(--line-strong); font-size: 15px; font-weight: 500; transition: background 150ms, color 150ms; }
+  & .bl-sup-chip[data-on] { background: var(--text); border-color: var(--text); color: var(--ink); }
+  & .bl-sup-help { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--text-3); }
+  & .bl-sup-label { margin: 32px 0 8px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-sup-card { border: 1px solid var(--line); border-radius: 16px; }
+  & .bl-sup-card div { height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 16px; }
+  & .bl-sup-card div + div { border-top: 1px solid var(--line); }
+  & .bl-sup-card svg { color: var(--text-3); flex: none; }
+  & .bl-sup-card b { margin-left: auto; font: 500 14px 'BlGeistMono', monospace; color: var(--text-2); }
+  & .bl-sup-foot { margin-top: auto; display: flex; flex-direction: column; }
+  & .bl-sup-mail { height: 44px; margin-top: 4px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 15px; color: var(--text-2); }
+  & .bl-sup-center { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 16px 0; border-block: 1px solid var(--line); }
+  & .bl-sup-center > svg { flex: none; color: var(--text-3); }
+  & .bl-sup-center p { flex: 1; }
+  & .bl-sup-center span { display: block; font-size: 16px; line-height: 24px; font-weight: 500; }
+  & .bl-sup-center small { display: block; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-sup-note { margin-top: 16px; text-align: center; font-size: 13px; line-height: 20px; color: var(--text-3); }
+}
