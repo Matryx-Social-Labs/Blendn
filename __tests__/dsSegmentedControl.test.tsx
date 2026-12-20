@@ -312,6 +312,18 @@ describe('semantics and ground', () => {
     expect(flat('s').backgroundColor).not.toBe(COLOR.surfaceSunken)
   })
 
+  it('on the solid sheet (mock 35): the ink track at radius 16 under a radius-12 thumb, the page’s corners', async () => {
+    await render(
+      <GroundProvider value="sheet">
+        <SegmentedControl items={ITEMS} selected={0} onChange={jest.fn()} testID="s" />
+      </GroundProvider>
+    )
+    expect(flat('s')).toMatchObject({ backgroundColor: COLOR.ink, borderRadius: RADIUS.button })
+    expect(flat('s-thumb')).toMatchObject({ backgroundColor: COLOR.surfaceRaised, borderRadius: RADIUS.control })
+    // Negative control: not the surface card's tighter corners.
+    expect(flat('s').borderRadius).not.toBe(RADIUS.control)
+  })
+
   it('on glass (mock 36, a sheet) the track is still solid ink', async () => {
     await render(
       <GroundProvider value="glass">

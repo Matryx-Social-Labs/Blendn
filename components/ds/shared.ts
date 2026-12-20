@@ -208,8 +208,6 @@ export const GroundProvider = GroundContext.Provider
 export const useGround = () => useContext(GroundContext)
 /** The resting fill of a chip on this ground. */
 export const chipRest = (ground: Ground) => (ground === 'glass' ? COLOR.chipFillOnGlass : ground === 'surface' ? COLOR.surfaceSunken : COLOR.surface)
-/** A SegmentedControl's track: solid even on glass (§12). */
-export const trackFill = (ground: Ground) => (ground === 'surface' ? COLOR.surfaceSunken : COLOR.surface)
 
 /**
  * A CSS transition over `quick` on the gentle curve for the given properties (Reanimated 4: off the JS thread, interruptible,

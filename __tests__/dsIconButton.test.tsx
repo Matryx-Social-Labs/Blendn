@@ -225,7 +225,7 @@ describe('on a surface card (C20: the request card’s "…" showed no disc on i
     }
   })
 
-  it.each(['ios', 'android'] as const)('%s: on the solid sheet (D-075) the disc is the surface, not the sunken tone that vanishes there', async (os) => {
+  it.each(['ios', 'android'] as const)('%s: on the solid sheet (D-075) the disc is a raised control, not the sunken tone that vanishes there', async (os) => {
     Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
     try {
       await render(
@@ -234,8 +234,10 @@ describe('on a surface card (C20: the request card’s "…" showed no disc on i
         </GroundProvider>
       )
       const disc = StyleSheet.flatten(screen.getByTestId('i-disc', hidden).props.style).backgroundColor
-      expect(disc).toBe(COLOR.surface)
+      // A control on the sheet is raised (mocks 34, 36, 37), so it still shows inside a #242121 block.
+      expect(disc).toBe(COLOR.surfaceRaised)
       expect(disc).not.toBe(COLOR.surfaceSunken)
+      expect(disc).not.toBe(COLOR.surface)
       expect(screen.queryByTestId('glass', hidden)).toBeNull()
     } finally {
       Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })

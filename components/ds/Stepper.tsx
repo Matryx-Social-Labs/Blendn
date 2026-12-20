@@ -39,6 +39,9 @@ export type StepperProps = {
   testID?: string
 }
 
+/** The discs on their ground: 8% white on glass, a control's raised tier on the solid sheet (D-075), sunken on the page or a card. */
+const discFill = (ground: Ground) => (ground === 'glass' ? MATERIAL.fillOnGlass : ground === 'sheet' ? COLOR.surfaceRaised : COLOR.surfaceSunken)
+
 /**
  * A small integer with a floor and a ceiling
  * (guidelines/components/Stepper.html): minus, the number in Geist Mono 20
@@ -53,9 +56,6 @@ export type StepperProps = {
  * buttons. The number caps at 1.3×; the discs are fixed. Increase Contrast:
  * the 50% hairline on the discs.
  */
-/** The discs on their ground: 8% white on glass, a control's raised tier on the solid sheet (D-075), sunken on the page or a card. */
-const discFill = (ground: Ground) => (ground === 'glass' ? MATERIAL.fillOnGlass : ground === 'sheet' ? COLOR.surfaceRaised : COLOR.surfaceSunken)
-
 export function Stepper({ label, value, onChange, min = 1, max = 20, disabled = false, compact = false, previewState, testID }: StepperProps) {
   const android = Platform.OS === 'android'
   const contrast = useIncreaseContrast()

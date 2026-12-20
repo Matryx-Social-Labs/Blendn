@@ -188,11 +188,20 @@ describe('retired looks stay deleted', () => {
 
     // A file that draws the sheet (a Sheet, or the sheet material) asks for no glass fill: its ground says what to draw.
     const DRAWS_SHEET = /<Sheet\b|<Material\b[^>]*\brole="sheet"/
-    const GLASS_FILL = /\bonGlass\b|fillOnGlass/
+    const GLASS_FILL = /\bonGlass\b|fillOnGlass/i
+    expect(GLASS_FILL.test('backgroundColor: chipFillOnGlass,')).toBe(true)
     expect(GLASS_FILL.test('<Button kind="secondary" onGlass label="Cancel" />')).toBe(true)
     expect(GLASS_FILL.test('backgroundColor: MATERIAL.fillOnGlass,')).toBe(true)
-    // The parts drawn inside a sheet without drawing one themselves.
-    const INSIDE = ['components/board/ComposePhoto.tsx', 'components/crews/MakeSteps.tsx', 'components/ds/PersonCard.tsx']
+    // The parts drawn inside a sheet without drawing one themselves. Not here: Stepper and IconButton read the ground
+    // (glass keeps its 8% wash), LensBlocks' opener rows only on the profile page, and the 8% badge pill sits on the card.
+    const INSIDE = [
+      'components/board/ComposePhoto.tsx',
+      'components/crews/MakeSteps.tsx',
+      'components/crews/RowsCard.tsx',
+      'components/ds/CrewCard.tsx',
+      'components/ds/PersonCard.tsx',
+      'components/ds/SearchField.tsx',
+    ]
     const onSheet = FILES.filter(({ file, text }) => (DRAWS_SHEET.test(text) || INSIDE.includes(file)) && !file.startsWith('app/preview/'))
     expect(onSheet.length).toBeGreaterThan(10)
     expect(onSheet.filter(({ text }) => GLASS_FILL.test(text)).map(({ file }) => file)).toEqual([])

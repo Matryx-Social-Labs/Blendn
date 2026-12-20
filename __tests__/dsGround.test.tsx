@@ -7,7 +7,7 @@ import React from 'react'
 import { Text } from 'react-native'
 
 import { Sheet } from '../components/ds/Sheet'
-import { chipRest, trackFill, useGround } from '../components/ds/shared'
+import { chipRest, useGround } from '../components/ds/shared'
 import { Material } from '../components/ui/Material'
 import { COLOR } from '../lib/design/tokens'
 
@@ -24,15 +24,6 @@ describe('chipRest', () => {
     expect(chipRest('sheet')).toBe(COLOR.surface)
     // Negative control: what a "surface" ground gave the sheet before it had a ground of its own.
     expect(chipRest('sheet')).not.toBe(COLOR.surfaceSunken)
-  })
-})
-
-describe('trackFill', () => {
-  it('is solid on every ground: never glass', () => {
-    expect(trackFill('ink')).toBe(COLOR.surface)
-    expect(trackFill('glass')).toBe(COLOR.surface)
-    expect(trackFill('surface')).toBe(COLOR.surfaceSunken)
-    expect(trackFill('sheet')).toBe(COLOR.surface)
   })
 })
 
