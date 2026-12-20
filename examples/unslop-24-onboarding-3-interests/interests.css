@@ -1,0 +1,8 @@
+.bl.bl-ob {
+  & .bl-ob3-group { margin-top: 24px; }
+  & .bl-ob3-group > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  & .bl-ob3-chip { height: 40px; border-radius: 12px; border: 1px solid var(--line-strong); display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+  & .bl-ob3-chip svg { flex: none; color: var(--text-3); }
+  & .bl-ob3-chip[data-on] { background: var(--text); border-color: var(--text); color: var(--ink); }
+  & .bl-ob3-chip[data-on] svg { color: var(--ink); }
+}
