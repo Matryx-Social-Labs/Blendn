@@ -1,0 +1,18 @@
+.bl {
+  & .bl-screen { position: absolute; inset: 0;  }
+  & .bl-brand, & .bl-dock { position: absolute; left: 0; right: 0; }
+  & .bl-brand { top: 236px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  & .bl-lockup { height: 60px; width: auto; }
+  & .bl-tagline { margin: 0; font-size: 17px; line-height: 24px; color: #b3aead; }
+  & .bl-dock { bottom: 0; height: 314px; box-sizing: border-box; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 13px; background: #0e0d0d; border-top: 1px solid rgba(255,255,255,.1); border-radius: 32px 32px 0 0; }
+  & .bl-btn { display: flex; flex: none; align-items: center; justify-content: center; gap: 12px; height: 56px; border-radius: 28px; font-size: 21px; font-weight: 500; box-sizing: border-box; transition: scale 120ms ease; }
+  & .bl-btn[data-pressed] { scale: .97; }
+  & .bl-btn--light { background: #fff; color: #1f1f1f; }
+  & .bl-btn--apple { color: #000; font-family: -apple-system, system-ui, sans-serif; }
+  & .bl-btn--line { border: 1px solid rgba(255,255,255,.16); font-size: 21px; }
+  & .bl-or { display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 16px; color: #b3aead; }
+  & .bl-or::before, & .bl-or::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.16); }
+  & .bl-legal { margin: 3px 0 0; text-align: center; font-size: 12.5px; line-height: 17px; color: #9a9594; }
+  & .bl-legal u { color: #b3aead; }
+  & .bl-label { display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; }
+}
