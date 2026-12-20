@@ -1,0 +1,14 @@
+.bl.bl-s09 {
+  & .ul-top .ul-btn { min-width: 72px; margin-right: 8px; font-size: 16px; }
+  & .bl-photos-grid { position: relative; height: 240px; margin-top: 16px; }
+  & .bl-photos-grid img { border-radius: 16px; }
+  & .bl-main { background: #f4f1f0; color: var(--ink); font-size: 12px; font-weight: 500; }
+  & .bl-x { background: rgba(20,20,20,.62); }
+  & .bl-blurred { gap: 8px; background: #24221e; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  & .bl-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+  & .bl-slots span { height: 96px; display: grid; place-items: center; border-radius: 16px; background: var(--surface); color: var(--text-3); }
+  & .ul-label { padding-top: 16px; font-size: 20px; line-height: 28px; color: var(--text); }
+  & .bl-field { margin-bottom: 8px; }
+  & .bl-field > span { display: block; margin-bottom: 4px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .bl-field > div { display: flex; align-items: center; height: 52px; padding: 0 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 16px; }
+}
