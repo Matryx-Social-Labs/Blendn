@@ -1,3 +1,4 @@
+import '../../blendn-ui/unslop.css'
 import { Mail } from 'lucide-react'
 import { Spinner, States, type Act } from '../../kit'
 import lockup from './lockup-hero.png'
