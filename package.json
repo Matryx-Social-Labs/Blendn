@@ -1,18 +1,17 @@
 {
-  "name": "stageshow",
+  "name": "blendn-stageshow",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The self-contained Stageshow skill, React kit, examples, and playground.",
+  "description": "Web mock-ups of the app's screens: faithful rebuilds and a redesign.",
   "license": "MIT",
   "engines": {
     "node": ">=20.19"
   },
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "vite playground --config playground/vite.config.ts --port 5199 --strictPort",
     "typecheck": "tsc --noEmit -p playground",
-    "build": "vite build playground --config playground/vite.config.ts",
-    "check:css": "node scripts/class-clash.mjs --bundle teaching --bundle examples/looks examples teaching"
+    "shot": "node shot.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

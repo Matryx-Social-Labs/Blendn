@@ -1,7 +1,7 @@
-@font-face { font-family: 'Satoshi'; font-weight: 400; src: url('./Satoshi-Regular.otf'); }
-@font-face { font-family: 'Satoshi'; font-weight: 500; src: url('./Satoshi-Medium.otf'); }
-@font-face { font-family: 'Satoshi'; font-weight: 700; src: url('./Satoshi-Bold.otf'); }
-@font-face { font-family: 'Satoshi'; font-weight: 900; src: url('./Satoshi-Black.otf'); }
+@font-face { font-family: 'Satoshi'; font-weight: 400; src: url('../../../assets/fonts/satoshi/Regular.otf'); }
+@font-face { font-family: 'Satoshi'; font-weight: 500; src: url('../../../assets/fonts/satoshi/Medium.otf'); }
+@font-face { font-family: 'Satoshi'; font-weight: 700; src: url('../../../assets/fonts/satoshi/Bold.otf'); }
+@font-face { font-family: 'Satoshi'; font-weight: 900; src: url('../../../assets/fonts/satoshi/Black.otf'); }
 .bl {
   --ink: #0d0c0c; --surface: #242121; --raised: #2e2a2a; --text: #fff; --text-2: #b3aead; --text-3: #9a9594;
   --line: rgba(255,255,255,.10); --line-strong: rgba(255,255,255,.16);

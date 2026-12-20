@@ -1,5 +1,4 @@
-blendn-ui/*.otf
+node_modules/
 shots/
 refs/
 done/
-node_modules/
