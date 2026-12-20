@@ -8,7 +8,7 @@
  * `#F05423` is 3.50:1. `EMBER` itself was deleted (`retiredDesign.test.ts`).
  */
 import { NEUTRAL_RIM, neutralFill } from '../components/ds/Button'
-import { PRESSED_WASH, SELECTION } from '../components/ds/shared'
+import { PRESSED_WASH, SELECTION, type Ground } from '../components/ds/shared'
 import { BLUR, GLASS, SOLID, type GlassRole, type MaterialRole } from '../components/ui/Material'
 import { COLOR, GRADIENT, MAX_FONT_SCALE as DESIGN_MAX_FONT_SCALE, TYPE as DESIGN_TYPE } from '../lib/design/tokens'
 
@@ -206,10 +206,10 @@ describe('the neutral reads as a button on every ground', () => {
   const white: Rgb = [255, 255, 255]
   const grey: Rgb = [128, 128, 128]
   /** Each ground as painted, and the Button's ground for it. iOS glass is measured over the worst (brightest) backdrop. */
-  const GROUNDS: [string, Rgb, 'ink' | 'surface' | 'glass'][] = [
+  const GROUNDS: [string, Rgb, Ground][] = [
     ['the page (ink)', rgb(COLOR.ink), 'ink'],
     ['a surface card', rgb(COLOR.surface), 'surface'],
-    ['the sheet (solid on both platforms, D-075)', rgb(SOLID.sheet), 'surface'],
+    ['the sheet (solid on both platforms, D-075)', rgb(SOLID.sheet), 'sheet'],
     // The sheet left glass; a bar (the home drawer, a dock) is the glass a secondary still sits on.
     ['an iOS bar (glass over white)', over(GLASS.bar, white), 'glass'],
     ['an iOS bar (glass over grey)', over(GLASS.bar, grey), 'glass'],
@@ -227,8 +227,8 @@ describe('the neutral reads as a button on every ground', () => {
   }
 
   it('the fill is never the ground: it steps up on a surface card and on the sheet', () => {
-    expect(neutralFill('lg', 'surface')).not.toBe(SOLID.sheet)
-    expect(luminance(rgb(neutralFill('lg', 'surface')))).toBeGreaterThan(luminance(rgb(SOLID.sheet)))
+    expect(neutralFill('lg', 'sheet')).toBe(COLOR.surfaceRaised)
+    expect(luminance(rgb(neutralFill('lg', 'sheet')))).toBeGreaterThan(luminance(rgb(SOLID.sheet)))
   })
 
   it('advisory, measured so nobody drops the rim: the fill alone is under 3:1 on every ground', () => {

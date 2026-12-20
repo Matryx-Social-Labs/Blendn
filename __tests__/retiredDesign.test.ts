@@ -178,6 +178,31 @@ describe('retired looks stay deleted', () => {
     expect(hits).toEqual([])
   })
 
+  it('nothing on the solid sheet reaches for glass or branches its fill on the platform (D-075: one sheet, its ground given once)', () => {
+    // The fills tuned to the two old sheets: sunken on Android's #242121, 8% white on iOS glass. On #171515 both are wrong.
+    const SPLIT = /surfaceSunken\s*:\s*MATERIAL\.fillOnGlass|fillOnGlass\s*:\s*COLOR\.surfaceSunken|\binSheet\b|\bSHEET_FILL\b/
+    expect(SPLIT.test("Platform.OS === 'android' ? COLOR.surfaceSunken : MATERIAL.fillOnGlass")).toBe(true)
+    expect(SPLIT.test('backgroundColor: ios ? MATERIAL.fillOnGlass : COLOR.surfaceSunken')).toBe(true)
+    expect(SPLIT.test('<SearchField value="" inSheet />')).toBe(true)
+    expect(FILES.filter(({ text }) => SPLIT.test(text)).map(({ file }) => file)).toEqual([])
+
+    // A file that draws the sheet (a Sheet, or the sheet material) asks for no glass fill: its ground says what to draw.
+    const DRAWS_SHEET = /<Sheet\b|<Material\b[^>]*\brole="sheet"/
+    const GLASS_FILL = /\bonGlass\b|fillOnGlass/
+    expect(GLASS_FILL.test('<Button kind="secondary" onGlass label="Cancel" />')).toBe(true)
+    expect(GLASS_FILL.test('backgroundColor: MATERIAL.fillOnGlass,')).toBe(true)
+    // The parts drawn inside a sheet without drawing one themselves.
+    const INSIDE = ['components/board/ComposePhoto.tsx', 'components/crews/MakeSteps.tsx', 'components/ds/PersonCard.tsx']
+    const onSheet = FILES.filter(({ file, text }) => (DRAWS_SHEET.test(text) || INSIDE.includes(file)) && !file.startsWith('app/preview/'))
+    expect(onSheet.length).toBeGreaterThan(10)
+    expect(onSheet.filter(({ text }) => GLASS_FILL.test(text)).map(({ file }) => file)).toEqual([])
+
+    // The ground is given once, by the Sheet itself.
+    const sheet = fs.readFileSync(path.join(ROOT, 'components/ds/Sheet.tsx'), 'utf8')
+    expect(sheet).toMatch(/<GroundProvider value="sheet">/)
+    expect(sheet).not.toMatch(/<GroundProvider value="surface">/)
+  })
+
   it('the email sheet and the reaction bar are drawn on the sheet material (D-075, decided per advisor)', () => {
     const ON_SHEET = /<Material\b[^>]*\brole="sheet"/
     expect(ON_SHEET.test('<Material role="sheet" pointerEvents="none" />')).toBe(true)

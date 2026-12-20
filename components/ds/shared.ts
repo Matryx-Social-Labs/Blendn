@@ -198,10 +198,11 @@ export function useAnnounced(
 }
 
 /**
- * What a control sits on (prompt 13 §0): the ink page, a surface card, or glass (a Sheet on iOS, the home drawer). Chip and
- * SegmentedControl read it, so a call site never passes a fill.
+ * What a control sits on (prompt 13 §0): the ink page, a surface card, the solid #171515 sheet (D-075: the Sheet and the
+ * sheet and toast materials give it once), or glass (the home drawer, a dock). Chip and SegmentedControl read it, so a call
+ * site never passes a fill. The sheet is darker than a surface card: what sinks on a card (sunken) vanishes there.
  */
-export type Ground = 'ink' | 'surface' | 'glass'
+export type Ground = 'ink' | 'surface' | 'sheet' | 'glass'
 const GroundContext = createContext<Ground>('ink')
 export const GroundProvider = GroundContext.Provider
 export const useGround = () => useContext(GroundContext)

@@ -85,7 +85,7 @@ export function CityPicker({ visible, onClose, cities, countries = [], homeCount
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title} detents={['medium', 'tall']} testID="city-picker">
-      <SearchField value={query} onChangeText={setQuery} placeholder="Search cities" inSheet testID="city-search" />
+      <SearchField value={query} onChangeText={setQuery} placeholder="Search cities" testID="city-search" />
 
       {sharing && showLocate ? (
         <Pressable

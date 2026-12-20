@@ -6,11 +6,11 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native'
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native'
 
 import { GoLiveSheet } from '../components/ds/GoLiveSheet'
 import { HueProvider } from '../components/ds/shared'
-import { COLOR } from '../lib/design/tokens'
+import { COLOR, MATERIAL } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { AX_XXXL, uncapped } from './helpers/ax'
 import { isLitControl } from './helpers/lit'
@@ -40,6 +40,20 @@ const sheet = (props: Partial<React.ComponentProps<typeof GoLiveSheet>> = {}) =>
 )
 
 describe('<GoLiveSheet>', () => {
+  it.each(['ios', 'android'] as const)('%s: the dial is a surface block on the solid sheet (D-075), not glass’s 8% or the sunken tone', async (os) => {
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
+    try {
+      await render(sheet())
+      const [dial] = screen.root!.queryAll((n) => n.props.accessibilityRole === 'radiogroup' && n.props.style != null)
+      const fill = StyleSheet.flatten(dial.props.style).backgroundColor
+      expect(fill).toBe(COLOR.surface)
+      expect(fill).not.toBe(COLOR.surfaceSunken)
+      expect(fill).not.toBe(MATERIAL.fillOnGlass)
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
+    }
+  })
+
   it('names the room and what others see; four choices as radios', async () => {
     await render(sheet())
     expect(screen.getByRole('header', { name: 'Go live at Toit' })).toBeTruthy()

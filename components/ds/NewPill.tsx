@@ -44,7 +44,7 @@ export type NewPillProps = {
 }
 
 /**
- * "↑ New" (buttons board C, owner 2026-11-17: one look for the four "new" pills): a glass capsule saying rows arrived out of
+ * "↑ New" (buttons board C, owner 2026-11-17: one look for the four "new" pills): a solid capsule (D-075) saying rows arrived out of
  * view. Pressing it goes to them; the list never moves under the finger on its own. 36 pt on the toast tier, centred,
  * silent. It is navigation, not a yes: never lit, never a hue. Reduce Motion: it fades in.
  */

@@ -13,6 +13,7 @@ import { RadioCard } from '../../components/ds/RadioCard'
 import { SearchField } from '../../components/ds/SearchField'
 import { SegmentedControl } from '../../components/ds/SegmentedControl'
 import { SettingsGroup, SettingsRow } from '../../components/ds/SettingsRow'
+import { type Ground, GroundProvider } from '../../components/ds/shared'
 import { Stepper } from '../../components/ds/Stepper'
 import { TabBar, type Tab } from '../../components/ds/TabBar'
 import { TextArea, TextField } from '../../components/ds/TextField'
@@ -192,7 +193,7 @@ function SearchFields() {
         </Cell>
       ))}
       <Cell label="in a sheet" testID="ds-searchfield-sheet" style={styles.surface}>
-        <SearchField placeholder="Search cities" value="" onChangeText={noop} inSheet />
+        <SearchField placeholder="Search cities" value="" onChangeText={noop} />
       </Cell>
       <Cell label="live · with the filter button" testID="ds-searchfield-live" style={[styles.plate, styles.row]}>
         <View style={styles.grow}>
@@ -400,31 +401,33 @@ function LookingFor() {
 
 function Steppers() {
   const [n, setN] = useState(2)
-  const row = (props: Partial<ComponentProps<typeof Stepper>>) => (
-    <View style={styles.spread}>
-      <Text style={styles.body}>Spots</Text>
-      <Stepper label="Spots" value={2} onChange={noop} {...props} />
-    </View>
+  const row = (props: Partial<ComponentProps<typeof Stepper>>, ground: Ground = 'sheet') => (
+    <GroundProvider value={ground}>
+      <View style={styles.spread}>
+        <Text style={styles.body}>Spots</Text>
+        <Stepper label="Spots" value={2} onChange={noop} {...props} />
+      </View>
+    </GroundProvider>
   )
   return (
-    <Section title="Stepper" note="H.select per step, none at a bound · one adjustable element · iOS glass sheet: 8% discs, Android: surfaceSunken">
-      <Cell label="live · on glass" testID="ds-stepper-live" style={styles.plate}>
-        {row({ value: n, onChange: setN, onGlass: true, testID: 'ds-stepper-live-control' })}
+    <Section title="Stepper" note="H.select per step, none at a bound · one adjustable element · on the solid sheet (D-075): raised discs, on a card: sunken">
+      <Cell label="live · on the sheet" testID="ds-stepper-live" style={styles.sheet}>
+        {row({ value: n, onChange: setN, testID: 'ds-stepper-live-control' })}
       </Cell>
-      <Cell label="at the floor" testID="ds-stepper-floor" style={styles.plate}>
-        {row({ value: 1, onGlass: true })}
+      <Cell label="at the floor" testID="ds-stepper-floor" style={styles.sheet}>
+        {row({ value: 1 })}
       </Cell>
-      <Cell label="at the ceiling" testID="ds-stepper-ceiling" style={styles.plate}>
-        {row({ value: 20, onGlass: true })}
+      <Cell label="at the ceiling" testID="ds-stepper-ceiling" style={styles.sheet}>
+        {row({ value: 20 })}
       </Cell>
-      <Cell label="pressed · plus" testID="ds-stepper-pressed" style={styles.plate}>
-        {row({ onGlass: true, previewState: 'pressed-plus' })}
+      <Cell label="pressed · plus" testID="ds-stepper-pressed" style={styles.sheet}>
+        {row({ previewState: 'pressed-plus' })}
       </Cell>
-      <Cell label="disabled · while posting" testID="ds-stepper-disabled" style={styles.plate}>
-        {row({ onGlass: true, disabled: true })}
+      <Cell label="disabled · while posting" testID="ds-stepper-disabled" style={styles.sheet}>
+        {row({ disabled: true })}
       </Cell>
-      <Cell label="on a solid sheet" testID="ds-stepper-solid" style={styles.surface}>
-        {row({})}
+      <Cell label="on a surface card" testID="ds-stepper-solid" style={styles.surface}>
+        {row({}, 'surface')}
       </Cell>
     </Section>
   )
@@ -597,6 +600,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   plate: { backgroundColor: VENUE_PLATES.club[0] },
   surface: { backgroundColor: COLOR.surface },
+  sheet: { backgroundColor: COLOR.surfaceSheet },
   filter: {
     width: SIZE.control,
     height: SIZE.control,

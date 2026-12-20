@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { IconButton } from '../ds/IconButton'
+import { GroundProvider } from '../ds/shared'
 import { Material } from '../ui/Material'
 import { Backdrop, ORB_LEVEL } from './Backdrop'
 import { barTop } from '../../lib/barGeometry'
@@ -169,48 +170,50 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
       </Animated.View>
       <Animated.View testID={testID && `${testID}-sheet`} style={[styles.sheet, sheetStyle]}>
         <Material role="sheet" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />
-        <Animated.View style={[styles.flex, formStyle]}>
-          <ScrollView
-            ref={scroll}
-            testID={testID && `${testID}-scroll`}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.stack}
-            onLayout={(e) => (view.current.visible = e.nativeEvent.layout.height)}
-            onContentSizeChange={(_w, h) => (view.current.content = h)}
-          >
-            <Items.Provider value={(name, box) => boxes.current.set(name, box)}>
-              {title ? (
-                <Animated.View style={[styles.clip, titleStyle]}>
-                  {/*
-                    Its own height, never the wrapper's: collapsed under the keys, a shrinking title measured 0, the
-                    wrapper's height was then left at 0, and the title never came back (a drive, 2026-11-05).
-                  */}
-                  <View testID={testID && `${testID}-title`} style={styles.title} onLayout={(e) => e.nativeEvent.layout.height > 0 && titleH.set(e.nativeEvent.layout.height)}>
-                    {title}
-                  </View>
-                </Animated.View>
-              ) : null}
-              <View
-                onLayout={(e) => {
-                  const h = e.nativeEvent.layout.height
-                  // The first size is taken as it is; a change after (sign-up's fields) eases, and the sheet with it.
-                  stackH.set(measuredStack.current && !reduceMotion ? withTiming(h, { duration: STACK_MS }) : h)
-                  measuredStack.current = true
-                }}
-                style={styles.rest}
-              >
-                {children}
-              </View>
-            </Items.Provider>
-          </ScrollView>
-        </Animated.View>
-        <Animated.View style={[styles.dock, actionsStyle]}>
-          <View onLayout={(e) => dockH.set(e.nativeEvent.layout.height)} style={styles.dockInner}>
-            {dock}
-          </View>
-        </Animated.View>
+        <GroundProvider value="sheet">
+          <Animated.View style={[styles.flex, formStyle]}>
+            <ScrollView
+              ref={scroll}
+              testID={testID && `${testID}-scroll`}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.stack}
+              onLayout={(e) => (view.current.visible = e.nativeEvent.layout.height)}
+              onContentSizeChange={(_w, h) => (view.current.content = h)}
+            >
+              <Items.Provider value={(name, box) => boxes.current.set(name, box)}>
+                {title ? (
+                  <Animated.View style={[styles.clip, titleStyle]}>
+                    {/*
+                      Its own height, never the wrapper's: collapsed under the keys, a shrinking title measured 0, the
+                      wrapper's height was then left at 0, and the title never came back (a drive, 2026-11-05).
+                    */}
+                    <View testID={testID && `${testID}-title`} style={styles.title} onLayout={(e) => e.nativeEvent.layout.height > 0 && titleH.set(e.nativeEvent.layout.height)}>
+                      {title}
+                    </View>
+                  </Animated.View>
+                ) : null}
+                <View
+                  onLayout={(e) => {
+                    const h = e.nativeEvent.layout.height
+                    // The first size is taken as it is; a change after (sign-up's fields) eases, and the sheet with it.
+                    stackH.set(measuredStack.current && !reduceMotion ? withTiming(h, { duration: STACK_MS }) : h)
+                    measuredStack.current = true
+                  }}
+                  style={styles.rest}
+                >
+                  {children}
+                </View>
+              </Items.Provider>
+            </ScrollView>
+          </Animated.View>
+          <Animated.View style={[styles.dock, actionsStyle]}>
+            <View onLayout={(e) => dockH.set(e.nativeEvent.layout.height)} style={styles.dockInner}>
+              {dock}
+            </View>
+          </Animated.View>
+        </GroundProvider>
       </Animated.View>
     </View>
   )

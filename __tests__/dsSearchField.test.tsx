@@ -8,6 +8,7 @@ import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet, TextInput } from 'react-native'
 
 import { SearchField } from '../components/ds/SearchField'
+import { GroundProvider } from '../components/ds/shared'
 import { COLOR, MATERIAL, RADIUS, SIZE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
@@ -90,12 +91,14 @@ describe('<SearchField>', () => {
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
   })
 
-  it('in a sheet: the surface on iOS glass, surfaceSunken on Android’s solid (surface) sheet', async () => {
-    await draw({ inSheet: true })
-    expect(flat('s').backgroundColor).toBe(COLOR.surface)
-    on('android')
-    await draw({ inSheet: true })
-    expect(flat('s').backgroundColor).toBe(COLOR.surfaceSunken)
+  it('in a sheet: the surface on both platforms, on the one solid #171515 sheet (D-075)', async () => {
+    for (const os of ['ios', 'android'] as const) {
+      on(os)
+      await render(<GroundProvider value="sheet"><SearchField value="" onChangeText={jest.fn()} placeholder="Search cities" testID="s" /></GroundProvider>)
+      expect(flat('s').backgroundColor).toBe(COLOR.surface)
+      // Negative control: the sunken tone Android's #242121 sheet once took is 1.02:1 on #171515.
+      expect(flat('s').backgroundColor).not.toBe(COLOR.surfaceSunken)
+    }
   })
 
   it('announces the result count once results settle, not while busy', async () => {

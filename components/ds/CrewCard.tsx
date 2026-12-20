@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { withSpring, withTiming } from 'react-native-reanimated'
 
 import { Icon } from '../ui/Icon'
-import { COLOR, DURATION, ICON, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, SPRING } from '../../lib/design/tokens'
+import { COLOR, DURATION, ICON, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, SPRING } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { useReducedMotion } from '../../lib/motion'
 import { ACHIEVEMENT, AchievementBadge, type AchievementKind } from './AchievementBadge'
@@ -59,7 +59,6 @@ export function CrewCard({
   overlap,
   wave,
   compact = false,
-  onSheet = false,
   onPress,
   emblemScene,
   testID,
@@ -69,11 +68,6 @@ export function CrewCard({
   overlap?: string | null
   wave?: CrewWave
   compact?: boolean
-  /**
-   * A preview on a sheet (Make a crew, Flow 10 · 10.2): 8% white on iOS glass,
-   * sunken on Android's solid sheet, the frame's `field_bg`. Not for lists.
-   */
-  onSheet?: boolean
   /** Opens the crew's sheet (Hide tonight, Block, Report live there). */
   onPress?: () => void
   /** Make a crew's preview only (Shuffle dances): never on a card in a list. */
@@ -94,7 +88,6 @@ export function CrewCard({
       style={[
         styles.card,
         { borderRadius: compact ? RADIUS.sheet : RADIUS.card },
-        onSheet && { backgroundColor: Platform.OS === 'android' ? COLOR.surfaceSunken : MATERIAL.fillOnGlass },
         contrast && IC_HAIRLINE,
         lit && styles.lit,
       ]}

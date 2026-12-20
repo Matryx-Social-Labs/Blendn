@@ -5,10 +5,10 @@ import Svg, { Circle } from 'react-native-svg'
 
 import { Icon } from '../ui/Icon'
 import { Material } from '../ui/Material'
-import { COLOR, FONT_FAMILY, ICON, MATERIAL, RADIUS, SIZE, SPACE, MAX_FONT_SCALE, TYPE } from '../../lib/design/tokens'
+import { COLOR, FONT_FAMILY, ICON, RADIUS, SIZE, SPACE, MAX_FONT_SCALE, TYPE } from '../../lib/design/tokens'
 import { tint } from '../../lib/theme'
 import { HoldToConfirm } from './HoldToConfirm'
-import { CONTROL_FONT_CAP, font, IC_HAIRLINE, useBoldText, useIncreaseContrast } from './shared'
+import { CONTROL_FONT_CAP, font, GroundProvider, IC_HAIRLINE, useBoldText, useIncreaseContrast } from './shared'
 import { Title } from './Title'
 import { ContainedCover } from './LinkPreviewCard'
 
@@ -92,63 +92,65 @@ export function VenuePass({
   const tease = tasteCount && tasteCount >= TASTE_FLOOR ? `${tasteCount}+ here share your taste` : null
 
   return (
-    <View testID={testID} style={styles.pass}>
-      <Material role="sheet" style={[StyleSheet.absoluteFill, styles.radius]} />
-      <View accessible accessibilityLabel={`${where}. ${title}. ${inside}.`} style={styles.head}>
-        <View testID={testID && `${testID}-thumb`} style={styles.thumb}>
-          {cover ? <ContainedCover uri={cover} auto /> : null}
-        </View>
-        <View style={styles.headText}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.label} style={[font('label', bold), styles.secondary]}>{where.toUpperCase()}</Text>
-          <Title numberOfLines={1} style={styles.primary}>
-            {title}
-          </Title>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.secondary]}>
-            {hereCount > 0 ? (
-              <>
-                <Text style={[font('meta', bold, FONT_FAMILY.mono[500]), styles.primary, styles.tabular]}>{hereCount}</Text> inside now
-              </>
-            ) : (
-              inside
-            )}
-          </Text>
-        </View>
-      </View>
-      {tease ? (
-        <View accessible accessibilityLabel={`${tasteCount} or more people here share your taste`} style={styles.tease}>
-          <View style={styles.discs}>
-            {Array.from({ length: TEASE_SHOWN }, (_, i) => (
-              <View key={i} style={[styles.disc, i > 0 && styles.overlap]}>
-                <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.mono[500]), styles.secondary]}>
-                  ?
-                </Text>
-              </View>
-            ))}
+    <GroundProvider value="sheet">
+      <View testID={testID} style={styles.pass}>
+        <Material role="sheet" style={[StyleSheet.absoluteFill, styles.radius]} />
+        <View accessible accessibilityLabel={`${where}. ${title}. ${inside}.`} style={styles.head}>
+          <View testID={testID && `${testID}-thumb`} style={styles.thumb}>
+            {cover ? <ContainedCover uri={cover} auto /> : null}
           </View>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.secondary, styles.shrink]}>{tease}</Text>
+          <View style={styles.headText}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.label} style={[font('label', bold), styles.secondary]}>{where.toUpperCase()}</Text>
+            <Title numberOfLines={1} style={styles.primary}>
+              {title}
+            </Title>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.secondary]}>
+              {hereCount > 0 ? (
+                <>
+                  <Text style={[font('meta', bold, FONT_FAMILY.mono[500]), styles.primary, styles.tabular]}>{hereCount}</Text> inside now
+                </>
+              ) : (
+                inside
+              )}
+            </Text>
+          </View>
         </View>
-      ) : null}
-      <HoldToConfirm
-        label={holdLabel}
-        consequence={note}
-        srLabel="Check in"
-        onConfirm={onConfirm}
-        busy={busy}
-        busyLabel={busyLabel}
-        refused={refused}
-        confirmedLabel={confirmed ? 'You’re in' : undefined}
-        disabled={disabled}
-        previewProgress={previewProgress}
-        testID={testID && `${testID}-hold`}
-      />
-      {children}
-      {/* The hold's hint already says it: the line is for the eye. */}
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.caption} accessibilityElementsHidden importantForAccessibility="no" style={[font('caption', bold), styles.secondary, styles.note]}>
-        {note}
-      </Text>
-      {pour ? <View style={StyleSheet.absoluteFill}>{pour}</View> : null}
-      {contrast ? <View testID={testID && `${testID}-contrast`} pointerEvents="none" style={[StyleSheet.absoluteFill, styles.radius, IC_HAIRLINE]} /> : null}
-    </View>
+        {tease ? (
+          <View accessible accessibilityLabel={`${tasteCount} or more people here share your taste`} style={styles.tease}>
+            <View style={styles.discs}>
+              {Array.from({ length: TEASE_SHOWN }, (_, i) => (
+                <View key={i} style={[styles.disc, i > 0 && styles.overlap]}>
+                  <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.mono[500]), styles.secondary]}>
+                    ?
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.secondary, styles.shrink]}>{tease}</Text>
+          </View>
+        ) : null}
+        <HoldToConfirm
+          label={holdLabel}
+          consequence={note}
+          srLabel="Check in"
+          onConfirm={onConfirm}
+          busy={busy}
+          busyLabel={busyLabel}
+          refused={refused}
+          confirmedLabel={confirmed ? 'You’re in' : undefined}
+          disabled={disabled}
+          previewProgress={previewProgress}
+          testID={testID && `${testID}-hold`}
+        />
+        {children}
+        {/* The hold's hint already says it: the line is for the eye. */}
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.caption} accessibilityElementsHidden importantForAccessibility="no" style={[font('caption', bold), styles.secondary, styles.note]}>
+          {note}
+        </Text>
+        {pour ? <View style={StyleSheet.absoluteFill}>{pour}</View> : null}
+        {contrast ? <View testID={testID && `${testID}-contrast`} pointerEvents="none" style={[StyleSheet.absoluteFill, styles.radius, IC_HAIRLINE]} /> : null}
+      </View>
+    </GroundProvider>
   )
 }
 
@@ -315,7 +317,7 @@ const styles = StyleSheet.create({
     width: TEASE_DISC,
     height: TEASE_DISC,
     borderRadius: RADIUS.capsule,
-    backgroundColor: MATERIAL.fillOnGlass,
+    backgroundColor: COLOR.surfaceRaised,
     borderWidth: SPACE.xxs,
     borderColor: TEASE_RING,
     alignItems: 'center',

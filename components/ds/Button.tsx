@@ -68,12 +68,12 @@ let warnedLitLg = false
 
 /**
  * The neutral's fill, one tier up from the ground it sits on (the boards' `.b.neutral` / `.n9neu`): `surface` on the page
- * (`surfaceRaised` at 36 and 44), `surfaceRaised` on a surface card or Android's solid sheet, 8% white on glass. On the
+ * (`surfaceRaised` at 36 and 44), `surfaceRaised` on a surface card or the solid sheet (D-075), 8% white on glass. On the
  * solid sheet it was `surface`, the sheet's own colour, and Sign out read as plain text (Me + settings A drive, 2026-11-18).
  */
 export function neutralFill(size: ButtonSize, ground: Ground) {
   if (ground === 'glass') return MATERIAL.fillOnGlass
-  if (ground === 'surface' || size === 'sm' || size === 'raised') return COLOR.surfaceRaised
+  if (ground === 'surface' || ground === 'sheet' || size === 'sm' || size === 'raised') return COLOR.surfaceRaised
   return COLOR.surface
 }
 

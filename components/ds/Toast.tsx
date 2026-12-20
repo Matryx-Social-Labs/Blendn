@@ -177,7 +177,7 @@ function useToastMotion(onDismiss: () => void) {
 
 /**
  * A toast reports an outcome, never asks a question (guidelines/components/Toast.html).
- * iOS: a toast-tier glass capsule at the top. Android: a raised snackbar at the
+ * iOS: a solid toast capsule at the top (D-075). Android: a raised snackbar at the
  * bottom, above the tab bar when one shows. Mount it to show it; it calls
  * `onDismiss` once it has gone (dwell, swipe or its action).
  *

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text as RNText, View } from 'react-native'
+import { Pressable, StyleSheet, Text as RNText, View } from 'react-native'
 
 import { Button } from '../ds/Button'
 import { UploadRing } from '../ds/ChatBubble'
@@ -99,7 +99,7 @@ export function ComposePhoto({ onChange, disabled = false }: { onChange: (next: 
             A face, a number plate or your street in a photo can show who you are.
           </RNText>
           <View style={styles.warnActions}>
-            <Button label="Choose another" kind="secondary" onGlass={Platform.OS === 'ios'} size="pill" disabled={disabled} onPress={() => void choose()} />
+            <Button label="Choose another" kind="secondary" size="pill" disabled={disabled} onPress={() => void choose()} />
             <Button label="Use it" kind="lit" size="pill" disabled={disabled} onPress={() => void send(stage.shot)} testID="compose-use-it" />
           </View>
         </View>

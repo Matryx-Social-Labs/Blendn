@@ -83,9 +83,10 @@ export function IconButton({
   const radius = android && pressed ? RADIUS.pressedAndroid : round
   const shape = label ? { height: size, borderRadius: radius } : { width: size, height: size, borderRadius: radius }
   const white = tier === 'media' && !label
-  // On a surface card (`GroundProvider value="surface"`) glass has nothing to refract and drew no disc (C20, the request
-  // card's "…" on iOS): the circle is solid there, in the card's chip tone, on both platforms.
-  const onCard = useGround() === 'surface' && tier === 'control'
+  // On a surface card or the solid sheet glass has nothing to refract and drew no disc (C20, the request card's "…" on
+  // iOS): the circle is solid there, in that ground's chip tone, on both platforms.
+  const ground = useGround()
+  const onCard = (ground === 'surface' || ground === 'sheet') && tier === 'control'
   const glyphColor = selected && white ? COLOR.selectionInk : COLOR.textPrimary
 
   const glyph = label ? (
@@ -132,7 +133,7 @@ export function IconButton({
             <LitFill radius={radius} testID={testID && `${testID}-selected`} />
           )
         ) : onCard ? (
-          <View testID={testID && `${testID}-disc`} style={[StyleSheet.absoluteFill, { backgroundColor: chipRest('surface'), borderRadius: radius }]} />
+          <View testID={testID && `${testID}-disc`} style={[StyleSheet.absoluteFill, { backgroundColor: chipRest(ground), borderRadius: radius }]} />
         ) : tier === 'media' ? (
           <Material role="media" style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
         ) : tier === 'control' && !contrast ? (

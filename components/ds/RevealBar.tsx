@@ -8,7 +8,7 @@ import { H } from '../../lib/haptics'
 import { Avatar } from './Avatar'
 import { Button } from './Button'
 import type { Face } from './Facepile'
-import { CONTROL_FONT_CAP, font, IC_HAIRLINE, ROOMY_WIDTH, useAnnounced, useBoldText, useIncreaseContrast } from './shared'
+import { CONTROL_FONT_CAP, font, GroundProvider, IC_HAIRLINE, ROOMY_WIDTH, useAnnounced, useBoldText, useIncreaseContrast } from './shared'
 
 /** Swap names (`lib/conversationReveal.ts` `RevealBarState`): neither, you tapped, they tapped; at both the bar is gone, unless there is a friend to add. */
 export type RevealState = RevealBarState
@@ -152,58 +152,60 @@ export function RevealBar({
   )
 
   return (
-    <View testID={testID} style={styles.bar}>
-      <Material role="sheet" style={[StyleSheet.absoluteFill, styles.radius]} />
-      <View
-        accessible
-        accessibilityLabel={`${yourName ? `You, ${yourName}` : YOU}, ${spoken(word(true))}. ${them.name}, ${spoken(word(false))}.`}
-        style={styles.sides}
-      >
-        {side(you, true)}
-        <Icon name="arrow-left-right" size={ICON.inline} color={COLOR.textSecondary} />
-        {side(them, false)}
-      </View>
-      {state === 'both' ? (
-        <View testID={testID && `${testID}-both`} style={styles.both}>
-          <View style={styles.bothLine}>
-            <Icon name="eye" size={ICON.inline} color={quiet} />
-            <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold), styles.secondary, styles.shrink]}>
-              You can both see each other
-            </Text>
+    <GroundProvider value="sheet">
+      <View testID={testID} style={styles.bar}>
+        <Material role="sheet" style={[StyleSheet.absoluteFill, styles.radius]} />
+        <View
+          accessible
+          accessibilityLabel={`${yourName ? `You, ${yourName}` : YOU}, ${spoken(word(true))}. ${them.name}, ${spoken(word(false))}.`}
+          style={styles.sides}
+        >
+          {side(you, true)}
+          <Icon name="arrow-left-right" size={ICON.inline} color={COLOR.textSecondary} />
+          {side(them, false)}
+        </View>
+        {state === 'both' ? (
+          <View testID={testID && `${testID}-both`} style={styles.both}>
+            <View style={styles.bothLine}>
+              <Icon name="eye" size={ICON.inline} color={quiet} />
+              <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold), styles.secondary, styles.shrink]}>
+                You can both see each other
+              </Text>
+            </View>
+            {friend ? (
+              <Button
+                kind="lit"
+                size="sm"
+                icon={friend.accept ? 'user-check' : 'user-plus'}
+                label={friend.label}
+                loading={friend.busy}
+                // Accepting answers a person who asked you: the press is felt, as a screen's primary is.
+                pressHaptic={friend.accept ? () => H.primary() : false}
+                onPress={friend.onPress}
+                testID={testID && `${testID}-friend`}
+              />
+            ) : null}
           </View>
-          {friend ? (
-            <Button
-              kind="lit"
-              size="sm"
-              icon={friend.accept ? 'user-check' : 'user-plus'}
-              label={friend.label}
-              loading={friend.busy}
-              // Accepting answers a person who asked you: the press is felt, as a screen's primary is.
-              pressHaptic={friend.accept ? () => H.primary() : false}
-              onPress={friend.onPress}
-              testID={testID && `${testID}-friend`}
-            />
-          ) : null}
-        </View>
-      ) : (
-        <View testID={testID && `${testID}-actions`} style={styles.actions}>
-          {state === 'mine' ? line('Waiting for them to swap too', 'waiting') : null}
-          {state === 'theirs' ? line(`${them.name} wants to swap names`, 'theirs') : null}
-          {state === 'mine' ? (
-            <Button kind="secondary" size="md" onGlass label="Cancel" accessibilityLabel="Cancel your swap" loading={busy} onPress={onCancel} testID={testID && `${testID}-cancel`} />
-          ) : (
-            swap
-          )}
-          {state === 'mine' ? null : note}
-          {error ? (
-            <Text testID={testID && `${testID}-error`} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.ink, styles.centre]}>
-              {error}
-            </Text>
-          ) : null}
-        </View>
-      )}
-      {contrast ? <View testID={testID && `${testID}-contrast`} pointerEvents="none" style={[StyleSheet.absoluteFill, styles.radius, IC_HAIRLINE]} /> : null}
-    </View>
+        ) : (
+          <View testID={testID && `${testID}-actions`} style={styles.actions}>
+            {state === 'mine' ? line('Waiting for them to swap too', 'waiting') : null}
+            {state === 'theirs' ? line(`${them.name} wants to swap names`, 'theirs') : null}
+            {state === 'mine' ? (
+              <Button kind="secondary" size="md" label="Cancel" accessibilityLabel="Cancel your swap" loading={busy} onPress={onCancel} testID={testID && `${testID}-cancel`} />
+            ) : (
+              swap
+            )}
+            {state === 'mine' ? null : note}
+            {error ? (
+              <Text testID={testID && `${testID}-error`} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.ink, styles.centre]}>
+                {error}
+              </Text>
+            ) : null}
+          </View>
+        )}
+        {contrast ? <View testID={testID && `${testID}-contrast`} pointerEvents="none" style={[StyleSheet.absoluteFill, styles.radius, IC_HAIRLINE]} /> : null}
+      </View>
+    </GroundProvider>
   )
 }
 

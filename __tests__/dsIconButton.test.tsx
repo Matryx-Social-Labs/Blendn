@@ -225,6 +225,23 @@ describe('on a surface card (C20: the request card’s "…" showed no disc on i
     }
   })
 
+  it.each(['ios', 'android'] as const)('%s: on the solid sheet (D-075) the disc is the surface, not the sunken tone that vanishes there', async (os) => {
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
+    try {
+      await render(
+        <GroundProvider value="sheet">
+          <IconButton icon="ellipsis" accessibilityLabel="More" onPress={jest.fn()} testID="i" />
+        </GroundProvider>
+      )
+      const disc = StyleSheet.flatten(screen.getByTestId('i-disc', hidden).props.style).backgroundColor
+      expect(disc).toBe(COLOR.surface)
+      expect(disc).not.toBe(COLOR.surfaceSunken)
+      expect(screen.queryByTestId('glass', hidden)).toBeNull()
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
+    }
+  })
+
   it('on the page it is the hairline ring; selected on a card it is lit, as before', async () => {
     // Increase Contrast off: an earlier test turned it on, and the answer is cached until this query settles.
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)

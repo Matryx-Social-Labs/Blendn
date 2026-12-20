@@ -720,7 +720,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
         testID={testID && `${testID}-well`}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.well, { backgroundColor: COLOR.surfaceSunken }]}
+        style={[styles.well, { backgroundColor: COLOR.surface }]}
       >
         <Icon name={icon} />
       </View>
@@ -978,14 +978,14 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
                         <View style={styles.head}>{scrollHead}</View>
                       </GestureDetector>
                     ) : null}
-                    <GroundProvider value="surface">{children}</GroundProvider>
+                    <GroundProvider value="sheet">{children}</GroundProvider>
                   </Animated.ScrollView>
                 </GestureDetector>
               ) : null}
               {sorted.length ? (
                 <View style={[styles.actions, fixedHeight && styles.pinned]}>
                   {/* The actions sit on the sheet too: a secondary steps up off it on both platforms (`neutralFill`). */}
-                  <GroundProvider value="surface">
+                  <GroundProvider value="sheet">
                   {sorted.map(({ kind = 'secondary', disabled, loading, ...action }) => (
                     <Button
                       // Keyed by testID when there is one, so a label that changes in place ("Show 1 place" → "Show 2 places") keeps its Button.

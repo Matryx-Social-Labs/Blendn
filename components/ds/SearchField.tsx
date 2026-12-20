@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, TextInput, type TextInputProps } from 'react-native'
+import { AccessibilityInfo, Pressable, StyleSheet, TextInput, type TextInputProps } from 'react-native'
 
 import { Icon } from '../ui/Icon'
 import { COLOR, ICON, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
@@ -18,8 +18,6 @@ export type SearchFieldProps = Omit<TextInputProps, 'style' | 'editable' | 'plac
   busy?: boolean
   /** "12 events": announced once when results settle (`busy` off), never while typing. */
   resultsLabel?: string
-  /** Inside a sheet: Android's solid sheet is the surface itself, so the field sinks to surfaceSunken there. */
-  inSheet?: boolean
   disabled?: boolean
   /** The design gallery only: draws focus with no keyboard. */
   previewState?: 'focused'
@@ -43,7 +41,6 @@ export function SearchField({
   placeholder,
   busy = false,
   resultsLabel,
-  inSheet = false,
   disabled = false,
   previewState,
   inputRef,
@@ -65,7 +62,6 @@ export function SearchField({
   }, [busy, resultsLabel])
 
   const clearSlop = (minTarget() - ICON.control) / 2
-  const fill = inSheet && Platform.OS === 'android' ? COLOR.surfaceSunken : COLOR.surface
 
   return (
     // The whole capsule is the target: a tap beside the text focuses it.
@@ -74,7 +70,7 @@ export function SearchField({
       accessible={false} importantForAccessibility="no"
       onPress={() => input.current?.focus()}
       disabled={disabled}
-      style={[styles.field, { backgroundColor: fill }, disabled && { opacity: OPACITY.disabled }]}
+      style={[styles.field, { backgroundColor: COLOR.surface }, disabled && { opacity: OPACITY.disabled }]}
     >
       {busy ? (
         <Spinner testID={testID && `${testID}-spinner`} size={20} />

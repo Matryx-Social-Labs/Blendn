@@ -7,6 +7,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 
 import { COLOR, MATERIAL } from '../../lib/design/tokens'
 import { tint } from '../../lib/theme'
+import { GroundProvider } from '../ds/shared'
 
 /**
  * What a surface is for (DESIGN-BRIEF §5.4): `bar` (tab bar, top bar, docks,
@@ -212,7 +213,7 @@ export function Material({ role, style, animatedStyle, children, ...rest }: Mate
   return (
     <Box {...rest} style={[styles.clip, surface, style, animatedStyle]}>
       {layers}
-      {children}
+      {glassRole ? children : <GroundProvider value="sheet">{children}</GroundProvider>}
     </Box>
   )
 }

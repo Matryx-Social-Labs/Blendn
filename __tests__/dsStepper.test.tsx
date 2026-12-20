@@ -10,7 +10,7 @@ import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 
-import { HueProvider } from '../components/ds/shared'
+import { GroundProvider, HueProvider } from '../components/ds/shared'
 import { ProgressBar } from '../components/ds/ProgressBar'
 import { Stepper } from '../components/ds/Stepper'
 import { COLOR, FONT_FAMILY, MATERIAL, RADIUS, SIZE, SPACE, SPRING } from '../lib/design/tokens'
@@ -60,9 +60,14 @@ describe('<Stepper>', () => {
     expect(flat('s')).toMatchObject({ gap: SPACE.xs })
   })
 
-  it('on a glass sheet the discs are 8% white', async () => {
-    await draw({ onGlass: true })
+  it('follows its ground: 8% white on glass, raised on the solid sheet (D-075), sunken on the page', async () => {
+    await render(<GroundProvider value="glass"><Stepper label="Spots" value={2} onChange={jest.fn()} testID="s" /></GroundProvider>)
     expect(flat('s-plus').backgroundColor).toBe(MATERIAL.fillOnGlass)
+    await render(<GroundProvider value="sheet"><Stepper label="Spots" value={2} onChange={jest.fn()} testID="s" /></GroundProvider>)
+    expect(flat('s-plus').backgroundColor).toBe(COLOR.surfaceRaised)
+    // Negative controls: on the #171515 sheet neither the glass wash nor the sunken tone (1.02:1) stands for a disc.
+    expect(flat('s-plus').backgroundColor).not.toBe(MATERIAL.fillOnGlass)
+    expect(flat('s-plus').backgroundColor).not.toBe(COLOR.surfaceSunken)
   })
 
   it('steps by one with H.select', async () => {

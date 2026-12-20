@@ -13,6 +13,7 @@ import { GridFace } from '../../components/ds/GridFace'
 import { HoldToConfirm } from '../../components/ds/HoldToConfirm'
 import { MeetNextCard } from '../../components/ds/MeetNextCard'
 import { PersonCard, PersonCardContent, type PersonCardContentProps, type PersonCardPerson, type PersonState } from '../../components/ds/PersonCard'
+import { GroundProvider } from '../../components/ds/shared'
 import { RevealBar } from '../../components/ds/RevealBar'
 import { RollingNumber } from '../../components/ds/RollingNumber'
 import { SectionHeader } from '../../components/ds/SectionHeader'
@@ -499,11 +500,13 @@ const HANDLERS = { onWave: noop, onMessage: noop, onSayHi: noop, onMore: noop, o
 /** The L3 sheet, drawn in place (the live cell opens the real one). */
 function SheetFrame({ children }: { children: ReactNode }) {
   return (
-    <View style={styles.sheetFrame}>
-      <Material role="sheet" style={[StyleSheet.absoluteFill, styles.sheetRadius]} />
-      <View style={styles.handle} />
-      {children}
-    </View>
+    <GroundProvider value="sheet">
+      <View style={styles.sheetFrame}>
+        <Material role="sheet" style={[StyleSheet.absoluteFill, styles.sheetRadius]} />
+        <View style={styles.handle} />
+        {children}
+      </View>
+    </GroundProvider>
   )
 }
 

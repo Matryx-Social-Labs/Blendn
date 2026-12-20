@@ -27,7 +27,7 @@ const FOLD_FACES = 3
 
 /**
  * A wave while you are in the room (board 03 L-A / L-B, Flow 4 Room #07): a capsule at the top of the Room, between the
- * close chevron and the settings circle, on the toast glass.
+ * close chevron and the settings circle, on the solid toast tier (D-075).
  * - **L-A, one wave:** their face, "{name} waved at you" and Wave back inline. The body opens their card.
  * - **L-B, a fold:** three faces, "{n} people waved at you" and See, which opens the list.
  * A crew's wave is the same capsule with its emblem (advisor X-A 2026-11-25): its body opens the list, where the crew's row is.
