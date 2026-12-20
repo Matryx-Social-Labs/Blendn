@@ -93,9 +93,9 @@ describe('toastDwell', () => {
 })
 
 describe('<Toast>', () => {
-  it('iOS: a glass capsule at the top, its kind’s tint', async () => {
+  it('iOS: a solid capsule at the top (D-075), its kind’s tint kept', async () => {
     await render(<Toast kind="success" text="Saved to Going" onDismiss={jest.fn()} testID="t" />)
-    expect(screen.getByTestId('glass')).toBeTruthy()
+    expect(screen.queryByTestId('glass')).toBeNull()
     expect(flat('t')).toMatchObject({ top: SPACE.sm, left: SPACE.lg, right: SPACE.lg })
     expect(flat('t-tint').backgroundColor).toBe(COLOR.liveTint)
   })

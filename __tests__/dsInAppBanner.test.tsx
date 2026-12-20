@@ -13,7 +13,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import * as Reanimated from 'react-native-reanimated'
 
 import { InAppBanner } from '../components/ds/InAppBanner'
-import { RADIUS, SIZE, SPACE } from '../lib/design/tokens'
+import { COLOR, MATERIAL, RADIUS, SIZE, SPACE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
@@ -61,11 +61,11 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers())
 
 describe('<InAppBanner>', () => {
-  it('a 56 pt capsule on the toast glass at the top, the title and context on one line each', async () => {
+  it('a 56 pt capsule on the solid toast at the top (D-075), the title and context on one line each', async () => {
     await render(wave())
-    expect(screen.getByTestId('glass')).toBeTruthy()
+    expect(screen.queryByTestId('glass')).toBeNull()
     expect(flat('b')).toMatchObject({ top: SPACE.sm, left: SPACE.sm, right: SPACE.sm })
-    expect(flat('glass')).toMatchObject({ minHeight: SIZE.row, borderRadius: RADIUS.capsule })
+    expect(flat('b-body')).toMatchObject({ minHeight: SIZE.row, borderRadius: RADIUS.capsule, backgroundColor: MATERIAL.solidBar, borderWidth: 1, borderColor: COLOR.hairline })
     expect(screen.getByText('Cosmic Panda waved at you').props.numberOfLines).toBe(1)
     expect(screen.getByText('Vinyl Night · now').props.numberOfLines).toBe(1)
   })

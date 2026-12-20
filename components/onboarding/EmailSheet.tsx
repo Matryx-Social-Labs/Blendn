@@ -15,7 +15,7 @@ import { emailSheet, handover, inContent, landingUnder, NO_SHEET, revealOffset, 
 import { useReducedMotion } from '../../lib/motion'
 
 /*
- * Flow 1c, option C (owner's pick, 2026-11-04): "the landing goes on". The email screens are this one glass sheet over
+ * Flow 1c, option C (owner's pick, 2026-11-04): "the landing goes on". The email screens are this one sheet (the solid sheet material, D-075) over
  * the landing, which keeps turning behind it (the routes are transparent modals, app/_layout.tsx). It grows out of the
  * landing's Dock, or out of the sheet before it, and shrinks back into it on Back. It sits on the keyboard, its title
  * steps aside while the keys are up, and past the room under the back button its stack scrolls.
@@ -168,7 +168,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
         <IconButton icon={android ? 'arrow-left' : 'chevron-left'} accessibilityLabel="Back" onPress={close} testID={testID && `${testID}-back`} />
       </Animated.View>
       <Animated.View testID={testID && `${testID}-sheet`} style={[styles.sheet, sheetStyle]}>
-        <Material role="bar" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />
+        <Material role="sheet" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />
         <Animated.View style={[styles.flex, formStyle]}>
           <ScrollView
             ref={scroll}

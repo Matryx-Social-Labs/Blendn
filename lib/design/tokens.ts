@@ -107,7 +107,6 @@ export const GRADIENT = {
 export const MATERIAL = {
   glassBlur: 20,
   glassTintText: 'rgba(13,12,12,0.80)',
-  glassTintToast: 'rgba(13,12,12,0.80)',
   glassTintMedia: 'rgba(13,12,12,0.25)',
   glassTintBar: 'rgba(13,12,12,0.80)',
   glassTintIcon: 'rgba(13,12,12,0.45)',

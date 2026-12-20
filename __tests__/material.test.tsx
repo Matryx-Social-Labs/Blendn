@@ -96,14 +96,6 @@ describe('<Material>', () => {
     expect(contrast(COLOR.textPrimary, `#${v}${v}${v}`)).toBeGreaterThanOrEqual(3)
   })
 
-  it('toast glass has the toast’s ink floor: liquid glass showed the Going title straight through an Undo toast (SCRUM-1074 drive)', async () => {
-    on('ios', { glass: true })
-    await draw('toast')
-    const floor = StyleSheet.flatten(screen.getByTestId('material-toast-floor', { includeHiddenElements: true }).props.style)
-    expect(floor.backgroundColor).toBe(MATERIAL.glassTintToast)
-    expect(screen.queryByTestId('material-media-floor', { includeHiddenElements: true })).toBeNull()
-  })
-
   it('no other role, and no other tier, draws the floor', async () => {
     on('ios', { glass: true })
     await draw('bar')
@@ -184,20 +176,28 @@ describe('<Material>', () => {
     expect(flat('material')).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.solidTopHairline })
   })
 
-  /* D-075, decided per advisor: no glass surface is drawn with the sheet material (the menu, the venue pass, the reveal bar). */
-  it.each([
+  /*
+   * D-075, decided per advisor: no floating panel over content is glass. The sheet role (the menu, the reaction bar, the
+   * venue pass, the reveal bar, the email sheet) is the solid sheet; the toast role (Toast, InAppBanner, NewPill, WaveToast,
+   * the disc's label) its own solid fill. Both with a 10% line all round, on every tier.
+   */
+  const TIERS = [
     ['iOS 26+ glass', 'ios', { glass: true }],
     ['older iOS blur', 'ios', {}],
     ['Android', 'android', {}],
-  ] as const)('the sheet role is the solid sheet on %s: #171515, a 10%% line all round, no glass, blur or highlight', async (_name, os, opts) => {
-    on(os, opts)
-    await draw('sheet')
-    expect(screen.queryByTestId('glass')).toBeNull()
-    expect(screen.queryByTestId('blur')).toBeNull()
-    expect(screen.queryByTestId('highlight')).toBeNull()
-    expect(flat('material')).toMatchObject({ backgroundColor: COLOR.surfaceSheet, borderWidth: 1, borderColor: COLOR.hairline })
-    expect(screen.getByText('Pulse')).toBeTruthy()
-  })
+  ] as const
+  it.each(TIERS.flatMap(([name, os, opts]) => [['sheet', COLOR.surfaceSheet, name, os, opts] as const, ['toast', MATERIAL.solidBar, name, os, opts] as const]))(
+    'the %s role is solid (%s) on %s: a 10%% line all round, no glass, blur or highlight',
+    async (role, fill, _name, os, opts) => {
+      on(os, opts)
+      await draw(role)
+      expect(screen.queryByTestId('glass')).toBeNull()
+      expect(screen.queryByTestId('blur')).toBeNull()
+      expect(screen.queryByTestId('highlight')).toBeNull()
+      expect(flat('material')).toMatchObject({ backgroundColor: fill, borderWidth: 1, borderColor: COLOR.hairline })
+      expect(screen.getByText('Pulse')).toBeTruthy()
+    }
+  )
 
   it('a solid bar keeps its top hairline only', async () => {
     on('android')

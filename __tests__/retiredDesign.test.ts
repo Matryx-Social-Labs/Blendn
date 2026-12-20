@@ -166,14 +166,27 @@ describe('retired looks stay deleted', () => {
     expect(sheet.match(GLASS)).toBeNull()
   })
 
-  it('no surface draws the sheet material as glass (D-075, decided per advisor: the menu, the venue pass, the reveal bar)', () => {
-    const SHEET_GLASS = /glass-?tint-?sheet|blur-?tint-?sheet|solid-?sheet/i
+  it('no floating panel draws the sheet or toast material as glass (D-075, decided per advisor)', () => {
+    const PANEL_GLASS = /glass-?tint-?(sheet|toast)|blur-?tint-?sheet|solid-?sheet|material-toast-floor/i
     // The rule fires on what it retires.
-    expect(SHEET_GLASS.test('sheet: MATERIAL.glassTintSheet,')).toBe(true)
-    expect(SHEET_GLASS.test('"blur-tint-sheet": "rgba(13,12,12,0.94)",')).toBe(true)
-    expect(SHEET_GLASS.test('sheet: MATERIAL.solidSheet,')).toBe(true)
-    const hits = [...DIRS.flatMap(sources), 'design/tokens.json'].filter((f) => SHEET_GLASS.test(fs.readFileSync(path.join(ROOT, f), 'utf8')))
+    expect(PANEL_GLASS.test('sheet: MATERIAL.glassTintSheet,')).toBe(true)
+    expect(PANEL_GLASS.test('"blur-tint-sheet": "rgba(13,12,12,0.94)",')).toBe(true)
+    expect(PANEL_GLASS.test('sheet: MATERIAL.solidSheet,')).toBe(true)
+    expect(PANEL_GLASS.test('toast: MATERIAL.glassTintToast,')).toBe(true)
+    expect(PANEL_GLASS.test('<View testID="material-toast-floor" />')).toBe(true)
+    const hits = [...DIRS.flatMap(sources), 'design/tokens.json'].filter((f) => PANEL_GLASS.test(fs.readFileSync(path.join(ROOT, f), 'utf8')))
     expect(hits).toEqual([])
+  })
+
+  it('the email sheet and the reaction bar are drawn on the sheet material (D-075, decided per advisor)', () => {
+    const ON_SHEET = /<Material\b[^>]*\brole="sheet"/
+    expect(ON_SHEET.test('<Material role="sheet" pointerEvents="none" />')).toBe(true)
+    expect(ON_SHEET.test('<Material role="bar" pointerEvents="none" />')).toBe(false)
+    for (const f of ['components/onboarding/EmailSheet.tsx', 'components/ds/ReactionBar.tsx']) {
+      const src = fs.readFileSync(path.join(ROOT, f), 'utf8')
+      expect([f, ON_SHEET.test(src)]).toEqual([f, true])
+      expect([f, /<Material\b[^>]*\brole="(bar|control|toast|media)"/.test(src)]).toEqual([f, false])
+    }
   })
 
   it('lib/theme holds only tint and OPACITY', () => {
