@@ -1,0 +1,6 @@
+.bl.bl-ob {
+  & .bl-ob4-main { position: absolute; left: 24px; width: 354px; top: 322px; height: 262px; border-radius: 24px; background: #1b1919; border: 1px solid var(--line-strong); }
+  & .bl-ob4-main span { position: absolute; left: 152px; top: 90px; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+  & .bl-ob4-main small { position: absolute; left: 0; right: 0; top: 151px; text-align: center; font-size: 15px; line-height: 20px; color: var(--text-2); }
+  & .bl-ob4-slot { position: absolute; top: 600px; width: 64px; height: 64px; border-radius: 8px; background: #1b1919; border: 1px solid var(--line); }
+}
