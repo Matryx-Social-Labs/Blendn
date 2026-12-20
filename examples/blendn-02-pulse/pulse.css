@@ -1,0 +1,9 @@
+.bl.bl-s02 {
+  & .bl-glass { background: #121114; border: 1px solid rgba(255,255,255,.12); }
+  & .bl-locate { border-color: transparent; color: #b3aead; }
+  & .bl-badge { background: #fff; color: #0d0c0c; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px #0d0c0c; }
+  & .bl-sheet { border-radius: 28px 28px 0 0; border: 1px solid rgba(255,255,255,.1); border-bottom: 0; background: radial-gradient(120px 100px at 30px 30px, rgba(240,84,35,.12), transparent), #0e0d0d; }
+  & .bl-chip { background: rgba(255,255,255,.05); border: 1px solid var(--line); font-size: 15px; font-weight: 500; white-space: nowrap; }
+  & .bl-chip--on { background: #fff; color: #0d0c0c; }
+  & .bl-screen .bl-tabbar { background: rgba(13,12,12,.93); }
+}
