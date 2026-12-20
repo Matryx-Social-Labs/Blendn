@@ -1,6 +1,7 @@
 /* The cleaned-up look, shared by every unslop-* screen (skill: unslop by @heydamir, CC BY 4.0). */
 .bl.unslop {
   & .bl-screen b, & .bl-screen strong, & .bl-screen h1, & .bl-screen h2, & .bl-screen h3 { font-weight: 500; }
+  & .bl-header { left: 24px; right: 24px; }
   & .bl-header__title { font-weight: 500; }
   & .bl-circle { background: transparent; }
   & .bl-primary { height: 52px; border-radius: 16px; font-size: 17px; font-weight: 500; box-shadow: none; }
