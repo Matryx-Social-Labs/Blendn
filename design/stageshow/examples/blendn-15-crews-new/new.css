@@ -1,0 +1,19 @@
+@font-face { font-family: 'Bl Geist Mono'; font-weight: 500; src: url('./GeistMono-Medium.ttf'); }
+@font-face { font-family: 'Bl Geist Mono'; font-weight: 700; src: url('./GeistMono-Bold.ttf'); }
+.bl-newcrew {
+  & .bl-screen.bl-screen { background: #050505; }
+  & .bl-sheet { position: absolute; left: 0; right: 0; top: 70px; bottom: 0; background: var(--ink); border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 32px 32px 0 0; }
+  & .bl-grab { position: absolute; left: 182px; top: 7px; width: 36px; height: 5px; border-radius: 3px; background: #555252; }
+  & .bl-sheet__title { position: absolute; left: 23px; top: 24px; margin: 0; font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -.4px; white-space: nowrap; }
+  & .bl-screen .bl-step { position: absolute; right: 23px; top: 30px; font-size: 14.7px; line-height: 20px; color: var(--text-2); white-space: nowrap; }
+  & .bl-step b { color: #fff; }
+  & .bl-emblem { position: absolute; left: 30.67px; top: 136.33px; width: 56px; height: 56px; }
+  & .bl-field { position: absolute; left: 105.5px; right: 24px; top: 136.5px; height: 56px; border-radius: 28px; background: var(--surface); border: 1px solid rgba(255,255,255,.38); display: flex; align-items: center; justify-content: space-between; padding: 0 23px; }
+  & .bl-field__value { font-size: 17.4px; }
+  & .bl-field__value[data-empty] { color: var(--text-2); }
+  & .bl-field__count { font: 700 12px/16px 'Bl Geist Mono', monospace; color: var(--text-2); }
+  & .bl-screen .bl-shuffle { position: absolute; left: 23px; top: 205px; display: flex; align-items: center; gap: 7px; font-size: 14.3px; font-weight: 700; line-height: 20px; }
+  & .bl-screen .bl-ask { position: absolute; left: 28px; top: 245px; font: 500 12px/16px 'Bl Geist Mono', monospace; letter-spacing: .6px; color: var(--text-2); white-space: nowrap; }
+  & .bl-screen .bl-note { position: absolute; left: 24px; right: 24px; top: 272.5px; height: 20px; border-radius: 10px; background: var(--surface); text-align: center; white-space: nowrap; font-size: 14.6px; line-height: 22px; color: var(--text-2); }
+  & .bl-next { position: absolute; left: 24px; right: 24px; top: 776px; height: 56px; border-radius: 28px; display: grid; place-items: center; font-size: 16px; font-weight: 700; color: rgba(255,255,255,.4); background: linear-gradient(100deg, rgba(216,63,15,.45), rgba(187,85,107,.45) 55%, rgba(146,93,169,.45)); box-shadow: inset 0 0 0 4px rgba(255,255,255,.025), 0 8px 22px -6px rgba(187,85,107,.25); }
+}

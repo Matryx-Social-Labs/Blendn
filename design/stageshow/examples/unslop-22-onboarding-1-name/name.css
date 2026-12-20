@@ -1,0 +1,7 @@
+.bl.bl-ob {
+  & .bl-ob1-who { list-style: none; margin: 24px 0 40px; padding: 0; border-top: 1px solid var(--line); }
+  & .bl-ob1-who li { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 24px; color: var(--text-2); }
+  & .bl-ob1-who svg { flex: none; color: var(--text); }
+  & .bl-ob1-input { display: flex; align-items: center; gap: 2px; margin-top: 8px; height: 64px; padding: 0 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line-strong); font-size: 24px; font-weight: 500; }
+  & .bl-ob1-input i { width: 2px; height: 28px; background: var(--orange); }
+}

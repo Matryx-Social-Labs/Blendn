@@ -1,0 +1,6 @@
+.bl.bl-s06 {
+  & .bl-turn { gap: 9px; font-size: 14.5px; font-weight: 700; white-space: nowrap; border: 1.5px solid transparent; background: linear-gradient(100deg, #772f19, #693943 55%, #573d60) padding-box, linear-gradient(100deg, #d83f0f, #bb556b 55%, #925da9) border-box; }
+  & .bl-thumb { border-radius: 12px; }
+  & .bl-thumb--cut { border-radius: 12px 12px 0 0; }
+  & .bl-clock { background: #0d0c0c; }
+}

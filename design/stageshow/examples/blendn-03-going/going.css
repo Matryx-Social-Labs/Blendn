@@ -1,0 +1,6 @@
+.bl.bl-s03 {
+  & .bl-screen .bl-mono { word-spacing: -.3em; }
+  & .bl-date { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1b1919; border: 1px solid rgba(255,255,255,.1); color: #b3aead; font-family: 'Geist Mono', monospace; font-weight: 500; font-size: 11px; line-height: 14px; letter-spacing: .6px; padding-top: 1px; }
+  & .bl-date b { font-size: 22px; line-height: 24px; font-weight: 700; letter-spacing: -.5px; }
+  & .bl-screen .bl-tabbar { background: rgba(13,12,12,.93); }
+}

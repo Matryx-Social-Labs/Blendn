@@ -1,0 +1,19 @@
+.bl.unslop {
+  & .bv-mapbox { position: absolute; top: 0; left: 0; right: 0; height: 240px; overflow: hidden; }
+  /* Zoomed about the pin so the controls baked into the crop fall off screen, and quietened. */
+  & .bv-map { display: block; width: 402px; transform-origin: 201px 150px; scale: 1.52; filter: saturate(.3) brightness(.7); }
+  & .bv-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: linear-gradient(transparent, var(--ink)); }
+  & .bv-mapbtn { background: var(--ink); }
+  & .bv-pin { position: absolute; left: 167px; top: 116px; width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); border: 2px solid var(--text); }
+  & .bv-page { position: absolute; left: 24px; right: 24px; top: 224px; display: flex; flex-direction: column; gap: 24px; }
+  & .bv-intro { display: flex; flex-direction: column; gap: 4px; }
+  & .bv-open { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 14px; line-height: 20px; color: #6fcf8a; }
+  & .bv-open .un-btn { color: var(--text); }
+  & .bv-claimrow { padding: 16px 0; border-block: 1px solid var(--line); }
+  & .bv-claimrow u { color: var(--text); text-underline-offset: 3px; }
+  & .bv-section { display: flex; flex-direction: column; gap: 12px; }
+  & .bv-empty { padding: 16px; border-radius: 16px; background: #1a1818; }
+  & .bv-status { min-width: 0; }
+  & .bv-live { min-width: 136px; }
+  & .bv-label { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+}

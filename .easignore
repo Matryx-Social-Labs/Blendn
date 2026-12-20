@@ -109,3 +109,12 @@ ios/**/.xcode.env.local
 ios/**/*.jsbundle
 ios/Pods/
 ios/**/*.xcworkspace
+
+# Web mock-ups; no build needs them.
+design/
+
+# design/stageshow/.gitignore
+design/stageshow/**/node_modules/
+design/stageshow/**/shots/
+design/stageshow/**/refs/
+design/stageshow/**/done/

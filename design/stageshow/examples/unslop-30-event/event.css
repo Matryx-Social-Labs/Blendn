@@ -1,0 +1,13 @@
+.bl.unslop {
+  & .be-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; font-weight: 500; }
+  & .be-save { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 96px; height: 44px; border-radius: 22px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+  & .be-page { position: absolute; left: 24px; right: 24px; top: 124px; display: flex; flex-direction: column; gap: 16px; }
+  & .be-photo { position: relative; flex: none; height: 320px; border-radius: 16px; overflow: hidden; }
+  /* bled past the edges so the corners baked into the crop never show */
+  & .be-photo img { position: absolute; left: -12px; bottom: -8px; width: 378px; height: 378px; }
+  & .be-rows { display: flex; flex-direction: column; }
+  & .be-row { display: flex; align-items: center; gap: 16px; height: 64px; }
+  & .be-row + .be-row { border-top: 1px solid var(--line); }
+  & .be-row > svg { flex: none; color: var(--text-3); }
+  & .be-text { flex: 1; min-width: 0; white-space: nowrap; }
+}

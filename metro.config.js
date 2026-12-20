@@ -15,4 +15,7 @@ config.resolver.blockList = existing
   ? [].concat(existing, claudeDir)
   : claudeDir;
 
+// design/ holds web mock-ups with their own node_modules (a second React).
+config.resolver.blockList = [].concat(config.resolver.blockList, /[/\\]design[/\\]stageshow[/\\].*/);
+
 module.exports = config;

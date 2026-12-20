@@ -1,0 +1,7 @@
+.bl.bl-s04 {
+  & .bl-top { background: #101010; border: 1px solid #222; border-width: 0 0 1px; }
+  & .bl-btn { background: rgba(255,255,255,.02); }
+  & .bl-badge { background: #fff; color: #0d0c0c; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px #0d0c0c; }
+  & .bl-face { border-radius: 50%; }
+  & .bl-swap { display: flex; align-items: center; justify-content: center; gap: 7px; background: #242121; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+}

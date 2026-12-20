@@ -1,0 +1,12 @@
+@font-face { font-family: 'Bl Geist Mono'; font-weight: 500; src: url('./GeistMono-Medium.ttf'); }
+@font-face { font-family: 'Bl Geist Mono'; font-weight: 700; src: url('./GeistMono-Bold.ttf'); }
+.bl {
+  & .bl-linkcard { position: absolute; left: 24px; right: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 32px; }
+  & .bl-linkcard__face { position: absolute; left: 19.5px; top: 19.5px; width: 56px; height: 56px; border-radius: 50%; }
+  & .bl-screen .bl-linkcard__name { position: absolute; left: 87.5px; top: 26px; font-size: 20px; font-weight: 700; line-height: 26px; }
+  & .bl-screen .bl-linkcard__on { position: absolute; left: 87.5px; top: 51px; font-size: 15px; line-height: 22px; color: #dbd8d7; }
+  & .bl-linkcard__url { position: absolute; left: 19.5px; right: 19.5px; top: 91.5px; height: 48px; border-radius: 24px; display: flex; align-items: center; gap: 9.5px; padding-left: 16px; background: #1a1818; border: 1px solid rgba(255,255,255,.28); font: 500 17px/22px 'Bl Geist Mono', monospace; white-space: pre; }
+  & .bl-screen .bl-share { font-size: 16.5px; }
+  & .bl-share { position: absolute; left: 24px; right: 24px; box-shadow: 0 8px 22px -6px rgba(187,85,107,.55); transition: scale 120ms ease; }
+  & .bl-share[data-pressed] { scale: .97; }
+}

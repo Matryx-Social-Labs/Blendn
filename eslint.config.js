@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'design/**'],
   },
   {
     // Reanimated's hook is read once at launch; lib/motion's follows the setting live (a11y audit M1). Tests mock it.

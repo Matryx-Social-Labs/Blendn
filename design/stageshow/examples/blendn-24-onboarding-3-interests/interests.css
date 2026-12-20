@@ -1,0 +1,7 @@
+.bl.bl-ob {
+  & .bl-ob3-list { position: absolute; left: 0; right: 0; top: 100px; height: 568px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 537px, transparent); mask-image: linear-gradient(#000 537px, transparent); }
+  & .bl-ob3-chip { position: absolute; height: 44px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; padding-left: 14px; gap: 7px; font-size: 17px; font-weight: 500; white-space: nowrap; }
+  & .bl-ob3-chip svg { flex: none; color: var(--text-2); }
+  & .bl-ob3-chip[data-on] { background: #fff; color: var(--ink); }
+  & .bl-ob3-chip[data-on] svg { color: var(--ink); }
+}

@@ -1,0 +1,23 @@
+.bl.bl-pl {
+  & .bl-pl-map { position: absolute; left: 0; top: 0; width: 402px; }
+  & .bl-pl-sheet { position: absolute; left: 0; right: 0; top: 344px; bottom: 0; padding: 0 24px; border-radius: 24px 24px 0 0; border-top: 1px solid var(--line); background: var(--ink); }
+  & .bl-pl-handle { display: block; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--line-strong); }
+  & .bl-pl-top { display: flex; align-items: center; gap: 20px; margin-top: 12px; }
+  & .bl-pl-tab { height: 36px; display: flex; align-items: center; border-bottom: 2px solid transparent; font-size: 22px; font-weight: 500; color: var(--text-3); transition: color 220ms, border-color 220ms; }
+  & .bl-pl-tab[data-on] { color: var(--text); border-color: var(--text); }
+  & .bl-pl-city { margin-left: auto; height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+  & .bl-pl-city svg { color: var(--text-2); }
+  & .bl-pl-stats { margin-top: 8px; font-size: 13px; line-height: 16px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  & .bl-pl-find { display: flex; gap: 8px; margin-top: 12px; }
+  & .bl-pl-search { flex: 1; height: 48px; border-radius: 16px; background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 16px; color: var(--text-3); }
+  & .bl-pl-filter { width: 48px; height: 48px; border-radius: 16px; border: 1px solid var(--line); display: grid; place-items: center; }
+  & .bl-pl-h { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: 18px; line-height: 24px; font-weight: 500; }
+  & .bl-pl-h em { margin-left: 4px; font-style: normal; color: var(--text-3); }
+  & .bl-pl-h span { font-size: 14px; color: var(--text-2); }
+  & .bl-pl-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  & .bl-pl-cards div > span { height: 96px; margin-bottom: 8px; border-radius: 16px; background: var(--surface); display: grid; place-items: center; color: var(--text-2); }
+  & .bl-pl-cards b, & .bl-pl-cards small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .bl-pl-cards b { font-size: 15px; line-height: 20px; font-weight: 500; }
+  & .bl-pl-cards small { font-size: 13px; line-height: 16px; color: var(--text-3); }
+  & .bl-pl-next { display: block; height: 72px; margin-top: 12px; border-radius: 16px; background: var(--surface); }
+}

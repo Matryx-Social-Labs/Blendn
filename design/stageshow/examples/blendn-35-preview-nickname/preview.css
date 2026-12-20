@@ -1,0 +1,9 @@
+.bl {
+  & .bp-img { position: absolute; display: block; }
+  & .bp-ring { border: 1px solid #1d1b1b; color: #66625f; }
+  & .bp-edit { background: linear-gradient(105deg, #2f140c, #2a171b 55%, #231927) padding-box, linear-gradient(105deg, #56190a, #4b222b 55%, #3a2543) border-box; }
+  & .bp-count { border: 1px solid #3c2a45; background: #1a1220; color: #66625f; font: 700 12px 'GeistMono', monospace; }
+  & .bp-sheet { transition: top 320ms cubic-bezier(.32,.72,0,1); }
+  & .bp-thumb { background: #433247; border: 1px solid var(--violet); transition: left 240ms cubic-bezier(.32,.72,0,1), background-color 160ms ease; }
+  & .bp-tag { display: flex; align-items: center; justify-content: center; background: #1e1d1d; border: 1px solid rgba(255,255,255,.1); font-size: 14px; font-weight: 500; white-space: nowrap; }
+}

@@ -17,5 +17,7 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
-  ]
+  ],
+  // design/ holds web mock-ups with their own tsconfig.
+  "exclude": ["node_modules", "design"]
 }

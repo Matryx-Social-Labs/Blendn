@@ -1,0 +1,6 @@
+.bl.bl-s10 {
+  & .bl-intro { margin: 8px 0 16px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  & .ul-row { height: 72px; }
+  & .bl-intro + .ul-row { border-top: 1px solid rgba(255,255,255,.08); }
+  & .bl-savebar { position: absolute; left: 24px; right: 24px; bottom: 40px; }
+}

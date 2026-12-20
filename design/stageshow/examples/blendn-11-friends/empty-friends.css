@@ -1,0 +1,5 @@
+.bl-friends {
+  & .bl-none { position: absolute; top: 153px; left: 0; right: 0; margin: 0; text-align: center; font-size: 28px; font-weight: 700; line-height: 34px; letter-spacing: -.3px; }
+  & .bl-screen .bl-why { position: absolute; top: 200px; left: 0; right: 0; text-align: center; white-space: nowrap; font-size: 15.65px; line-height: 22px; color: var(--text-2); }
+  & .bl-screen .bl-qr { position: absolute; top: 534px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 9px; font-size: 16.5px; font-weight: 700; line-height: 20px; color: var(--text-2); }
+}
