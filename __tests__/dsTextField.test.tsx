@@ -371,6 +371,14 @@ describe('sentence-case labels inside FieldLabelCase "sentence"', () => {
     expect(StyleSheet.flatten(screen.getByText('Bio').props.style).fontFamily).toBe(FONT_FAMILY.brand[400])
   })
 
+  it('starts where the field starts (mock-ups 09, 22, 24), and the mono label keeps its 4 (control)', async () => {
+    await render(<FieldLabelCase.Provider value="sentence">{field({ label: 'Your name' })}</FieldLabelCase.Provider>)
+    await settle()
+    expect(StyleSheet.flatten(screen.getByText('Your name').props.style).paddingLeft).toBe(0)
+    await render(field({ label: 'Your name' }))
+    expect(StyleSheet.flatten(screen.getByText('Your name').props.style).paddingLeft).toBe(4)
+  })
+
   it('control: outside it, the DS label stays Geist Mono uppercase', async () => {
     await render(field({ label: 'Job title · shown once you reveal' }))
     expect(StyleSheet.flatten(label().props.style)).toMatchObject({ textTransform: 'uppercase' })

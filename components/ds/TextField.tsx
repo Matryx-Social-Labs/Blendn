@@ -35,14 +35,14 @@ function joinRefs(own: { current: TextInput | null }, theirs?: Ref<TextInput>) {
  */
 export const FieldLabelCase = createContext<'mono' | 'sentence'>('mono')
 
-/** The label above a field: Geist Mono, uppercase, textSecondary (white under Increase Contrast), 4 pt in like the field's text (`inputs.js textField`). Every label has this one inset. */
+/** The label above a field: Geist Mono, uppercase, textSecondary (white under Increase Contrast), 4 pt in like the field's text (`inputs.js textField`). In sentence case (`FieldLabelCase`) it is flush with the field. */
 export function FieldLabel({ text, bold, contrast }: { text: string; bold: boolean; contrast: boolean }) {
   const sentence = useContext(FieldLabelCase) === 'sentence'
   // A field's name grows to its role's cap (MAX_FONT_SCALE.label): uncapped, EMAIL drew at 3.1x over a 1.3x input (RC drive 2 D-8).
   return (
     <Text
       maxFontSizeMultiplier={MAX_FONT_SCALE.label}
-      style={[sentence ? font('meta', bold) : font('label', bold), styles.label, { color: contrast ? COLOR.textPrimary : COLOR.textSecondary }]}
+      style={[sentence ? font('meta', bold) : font('label', bold), styles.label, sentence && styles.flush, { color: contrast ? COLOR.textPrimary : COLOR.textSecondary }]}
     >
       {text}
     </Text>
@@ -417,6 +417,8 @@ export function TextArea({
 const styles = StyleSheet.create({
   field: { gap: SPACE.sm },
   label: { paddingLeft: SPACE.xs, flexShrink: 1 },
+  // Mocks 09, 22, 24: a sentence-case label starts where its field starts.
+  flush: { paddingLeft: 0 },
   /** The counter under the label, at its end, as the field's own counter sits. */
   stacked: { gap: SPACE.xxs },
   counterEnd: { alignSelf: 'flex-end' },
