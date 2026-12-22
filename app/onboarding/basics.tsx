@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router'
 
 import { ScreenProfiler } from '../../lib/perf'
 import { useCallback, useRef, useState } from 'react'
-import { BackHandler, StyleSheet, Text, View } from 'react-native'
+import { BackHandler, Keyboard, StyleSheet, Text, View } from 'react-native'
 
 import { Button } from '../../components/ds/Button'
 import { DateField, type DateParts } from '../../components/ds/DateField'
@@ -29,6 +29,7 @@ import { useFocusWhen } from '../../lib/focusReturn'
 import { useOnboarding } from '../../lib/useOnboarding'
 import { signOut, useAuth } from '../../lib/useAuth'
 import { counterLimit, overCapMessage, PROFILE_LIMITS, serverLength } from '../../lib/profileLimits'
+import { useUnderAgeLock } from '../../lib/underAgeLock'
 import { Swap } from '../../components/motion/Swap'
 
 /**
@@ -51,6 +52,7 @@ const NAME_SEEN: readonly { icon: IconName; line: string }[] = [
   { icon: 'message-circle', line: 'Your full name is for people you match or talk with.' },
 ]
 const NOT_A_DATE = 'That is not a date we recognise.'
+const NO_DATE = { day: '', month: '', year: '' }
 /** Word for word what sign-up says to a blank name. */
 const NAME_MISSING = 'Enter your name.'
 
@@ -77,7 +79,8 @@ function BasicsScreenInner() {
   // The length sentence waits for the person to leave the field: one letter typed is not yet a mistake.
   const [nameLeft, setNameLeft] = useState(false)
   const { refused, refuse } = useRefusedPulse()
-  const [dob, setDob] = useState({ day: '', month: '', year: '' })
+  const [dob, setDob] = useState(NO_DATE)
+  const { locked: ageLocked, lock: lockAge } = useUnderAgeLock()
   const [page, setPage] = useState<'name' | 'birthday'>('name')
   // The page changes in place under the same button: a screen reader is taken to the new question, but not to the first.
   const [turned, setTurned] = useState(false)
@@ -144,7 +147,9 @@ function BasicsScreenInner() {
     setConfirmSignOut(false)
   }
 
-  const dateOfBirth = joinDateOfBirth(dob.day, dob.month, dob.year)
+  // Held after a refusal: the boxes are empty and off until the day is over (D-027b).
+  const boxes = ageLocked ? NO_DATE : dob
+  const dateOfBirth = joinDateOfBirth(boxes.day, boxes.month, boxes.year)
   const patch = { name: name.trim(), dateOfBirth }
   // Never cut for the person: a paste past the server's cap stays on screen, says by how much, and Continue waits.
   const nameOverCap = serverLength(name) > PROFILE_LIMITS.name
@@ -152,9 +157,17 @@ function BasicsScreenInner() {
   const nameReady = !nameProblem && !nameOverCap
   const nameError = nameOverCap ? overCapMessage(PROFILE_LIMITS.name) : nameLeft ? nameProblem : undefined
   const ready = canContinue('basics', patch) && !nameOverCap
+  const underAge = isUnderAccountAge(dateOfBirth)
   // Continue commits only when it could, and `commit` refuses a second save while one is running.
   const submit = () => {
-    if (ready && !saving) void commit(patch)
+    if (underAge) {
+      refuse()
+      Keyboard.dismiss()
+      lockAge()
+      setDob(NO_DATE)
+      // The time of the refusal is all the phone keeps, so the date leaves the draft too.
+      update({ dateOfBirth: undefined })
+    } else if (ready && !saving) void commit(patch)
   }
   // The name screen saves nothing to the server: the name goes in the draft, so a sign-out or a kill keeps it.
   const toBirthday = () => {
@@ -170,16 +183,16 @@ function BasicsScreenInner() {
    * (`joinDateOfBirth` is undefined until then) — complaining while
    * someone is halfway through typing 1998 is nagging, not helping.
    *
-   * Under 18 first: Blend'n is 18+ (SCRUM-330), and every Google and
-   * Apple account passes this screen before it can finish onboarding.
+   * Under 18 is not one of the reasons: Blend'n is 18+ (SCRUM-330) and every
+   * Google and Apple account passes this screen, but it says so only once
+   * Continue is pressed, and then holds the boxes for a day (D-027b).
    * Anything else that is not a usable birth date — 30 February, the
    * future — is "not a date". That branch used to test `!dateOfBirth`,
    * which is never true once the boxes are full, so it never showed.
    */
-  const underAge = isUnderAccountAge(dateOfBirth)
   const tooOld = isOverAccountAge(dateOfBirth)
   const notADate = !underAge && !tooOld && !!dateOfBirth && !isCompleteDateOfBirth(dateOfBirth)
-  const dateError = underAge ? ADULTS_ONLY : tooOld ? DOB_TOO_OLD : notADate ? NOT_A_DATE : undefined
+  const dateError = ageLocked ? ADULTS_ONLY : tooOld ? DOB_TOO_OLD : notADate ? NOT_A_DATE : undefined
 
   return (
     <OnboardingScreen
@@ -189,7 +202,7 @@ function BasicsScreenInner() {
       titleRef={heading}
       subtitle={onName ? undefined : DOB_SUBTITLE}
       ctaLabel="Continue"
-      ctaDisabled={onName ? !nameReady : !ready}
+      ctaDisabled={onName ? !nameReady : !ready && !underAge}
       // Tapping the dead button says why, when why is the name: the sentence under it, and the primary's refusal.
       onCtaDisabledPress={() => {
         setNameLeft(true)
@@ -238,14 +251,15 @@ function BasicsScreenInner() {
           <View style={styles.date}>
             <DateField
               label="Date of birth"
-              value={[dob.day, dob.month, dob.year] as DateParts}
+              value={[boxes.day, boxes.month, boxes.year] as DateParts}
+              disabled={ageLocked}
               onChange={([day, month, year]) => setDob({ day, month, year })}
               error={dateError}
               testID="onboarding-dob"
             />
             {/* Under 18 is a dead end on this account, so the exit sits beside the sentence. */}
             <Swap>
-              {underAge ? (
+              {ageLocked ? (
                 <Button label="Sign out" kind="tertiary" size="sm" onPress={() => setConfirmSignOut(true)} testID="onboarding-under-age-sign-out" />
               ) : null}
             </Swap>

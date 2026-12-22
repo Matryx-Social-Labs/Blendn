@@ -170,6 +170,7 @@ describe('sign-up’s Age', () => {
     const back = () => act(async () => screen.getByTestId('sign-in-name-input').props.onSubmitEditing())
     await lockUnderAge(NOW)
     await signUpForm()
+    expect(screen.getByTestId('sign-in-name-input').props.returnKeyType).toBe('go')
     await back()
     expect(screen.getByText('Enter a valid email address.')).toBeTruthy()
   })
