@@ -120,7 +120,7 @@ describe('mock-up 21', () => {
     expect(styleOf('tips-inside-line').top).toBeCloseTo(middle + 10)
   })
 
-  it('on Android 14, whose own curve grows a 28 line to 37.3 at 2.0, it stays level too', async () => {
+  it('on Android 14, whose own curve draws the 20 pt name at 34 on a 47.6 line at 2.0, it stays level too', async () => {
     const was = { OS: Platform.OS, Version: Platform.Version }
     const os = (OS: string, Version: number | string) => {
       Object.defineProperty(Platform, 'OS', { value: OS, configurable: true })
@@ -129,7 +129,7 @@ describe('mock-up 21', () => {
     os('android', 34)
     try {
       await draw(2)
-      expect(styleOf('tips-inside-dot').top + 4).toBeCloseTo(-4 + androidSpToDp(28, 2) / 2)
+      expect(styleOf('tips-inside-dot').top + 4).toBeCloseTo(-4 + (androidSpToDp(20, 2) * 28) / 20 / 2)
     } finally {
       os(was.OS, was.Version)
     }
