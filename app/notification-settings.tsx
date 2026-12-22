@@ -69,7 +69,7 @@ function NotificationSettingsContent() {
       >
         {phoneBlocks ? (
           <BannerPresence>
-            <PushOffNotice text={OS_BLOCKING_TEXT} onTurnOn={() => void push.turnOn()} testID="notification-settings-os" />
+            <PushOffNotice text={OS_BLOCKING_TEXT} onTurnOn={() => void push.turnOn()} busy={push.saving} testID="notification-settings-os" />
           </BannerPresence>
         ) : null}
 
@@ -174,7 +174,8 @@ function NotificationSettingsContent() {
             />
           </SettingsGroup>
         </View>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.foot]}>{foot}</Text>
+        {/* It explains the arrows and the switches, so it grows as reading text does, past a note's own cap. */}
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('note', bold), styles.foot]}>{foot}</Text>
       </ScrollView>
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
         <TopBar large title="Notification settings" state={bar.state} onBack={() => router.back()} testID="notification-settings-top" />

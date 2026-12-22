@@ -7,7 +7,7 @@ import { Icon } from '../ui/Icon'
 
 /**
  * Pushes cannot reach this phone, and the way to fix it (mock-ups 06 and 08): a row of the page between two lines, not a card.
- * It arrives unasked, so it is announced. Past 1.3× Turn on goes under the sentence, and the bell hangs from its first line.
+ * It arrives unasked, so it is announced, after the screen's own title. Past 1.3× Turn on goes under the sentence, and the bell hangs from its first line.
  */
 export function PushOffNotice({ text, onTurnOn, busy = false, testID }: { text: string; onTurnOn: () => void; busy?: boolean; testID: string }) {
   const bold = useBoldText()
@@ -15,7 +15,7 @@ export function PushOffNotice({ text, onTurnOn, busy = false, testID }: { text: 
   const { fontScale } = useWindowDimensions()
   const measure = useMinMeasure('meta')
   const under = fontScale > CONTROL_FONT_CAP
-  useAnnounced(text)
+  useAnnounced(text, { queue: true })
   return (
     <View testID={testID} style={[styles.row, under && styles.top, contrast && styles.contrast]}>
       <View testID={`${testID}-glyph`} style={[styles.glyph, under && { height: TYPE.meta.lineHeight * Math.min(fontScale, MAX_FONT_SCALE.meta) }]}>

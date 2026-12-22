@@ -394,6 +394,11 @@ describe('mock-up 08', () => {
   const hidden = { includeHiddenElements: true }
   const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, hidden).props.style)
   const blocked = () => permissions.mockResolvedValue({ status: 'denied', canAskAgain: false })
+  let os: { restore: () => void } | undefined
+  afterEach(() => {
+    os?.restore()
+    os = undefined
+  })
 
   it('the large title, and the page 12 under it with nothing between its groups but their labels', async () => {
     await render(<Screen />)
@@ -410,6 +415,30 @@ describe('mock-up 08', () => {
     expect(await screen.findByTestId('notification-settings-os-action')).toBeTruthy()
     expect(flat('notification-settings-os')).toMatchObject({ minHeight: 64, borderTopWidth: 1 })
     expect(screen.getByRole('switch', { name: 'Push notifications' })).toBeTruthy()
+  })
+
+  // Negative control: the switch showed off and a tap saved `push_enabled: false`, so asking for push switched the account off.
+  it('the phone has not been asked yet: the switch shows off, and a tap turns push on', async () => {
+    permissions.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
+    await render(<Screen />)
+    await screen.findByTestId('notification-settings-os')
+    const master = screen.getByRole('switch', { name: 'Push notifications' })
+    expect(master.props.accessibilityState.checked).toBe(false)
+    await act(async () => fireEvent.press(master))
+    expect(api.updateProfile.mock.calls).toEqual([['u_me', { push_enabled: true }]])
+  })
+
+  it('Turn on is busy while it saves, and a second press sends nothing', async () => {
+    permissions.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
+    let finish: (value: never) => void = () => {}
+    api.updateProfile.mockReturnValue(new Promise<never>((resolve) => (finish = resolve)))
+    await render(<Screen />)
+    await act(async () => fireEvent.press(await screen.findByTestId('notification-settings-os-action')))
+    const button = screen.getByTestId('notification-settings-os-action')
+    expect(button.props.accessibilityState).toMatchObject({ busy: true })
+    await act(async () => fireEvent.press(button))
+    expect(api.updateProfile).toHaveBeenCalledTimes(1)
+    await act(async () => finish({ success: true } as never))
   })
 
   it('the kinds are 72 pt rows with one line under each, and none for an offers row that is not there', async () => {
@@ -431,13 +460,16 @@ describe('mock-up 08', () => {
 
   it('the foot is a note on the gutter, 12 under the last line', async () => {
     await render(<Screen />)
-    const foot = StyleSheet.flatten((await screen.findByText(/^These stop the push only/)).props.style)
+    const line = await screen.findByText(/^These stop the push only/)
+    const foot = StyleSheet.flatten(line.props.style)
     expect(foot).toMatchObject({ fontSize: 13, lineHeight: 20, marginTop: 12 })
     expect(foot.paddingHorizontal).toBeUndefined()
+    // It explains the arrows and the switches, so it doubles with the text size as it did (WCAG 1.4.4).
+    expect(line.props.maxFontSizeMultiplier).toBe(2)
   })
 
   it('on Android the foot says what an arrow does first', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android')
+    os = jest.replaceProperty(Platform, 'OS', 'android')
     await render(<Screen />)
     expect(await screen.findByText('Rows with an arrow open that channel in your phone’s settings. These stop the push only; the bell still fills')).toBeTruthy()
   })

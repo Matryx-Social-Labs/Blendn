@@ -124,15 +124,21 @@ export function usePushPreference() {
     [userId, enabled, showToast, refreshOs]
   )
 
-  /** The switch: refused with an explanation when the phone has said no for good. */
+  // Unknown (still loading) is not off.
+  const off = (known && os !== 'granted') || enabled === false
+
+  /**
+   * The switch: refused with an explanation when the phone has said no for good. It flips what it shows (`off`), not the
+   * account's word: with the phone not asked yet it reads off, and a tap turns push on.
+   */
   const toggle = useCallback(() => {
     if (enabled === null || saving) return
     if (os === 'blocked') {
       showSheet(PUSH_BLOCKED_SHEET)
       return
     }
-    void save(!enabled)
-  }, [enabled, saving, os, save])
+    void save(off)
+  }, [enabled, saving, os, off, save])
 
   /** "Turn on": asks if the phone still can, otherwise opens the phone's settings. */
   const turnOn = useCallback(async () => {
@@ -152,7 +158,7 @@ export function usePushPreference() {
     reloadIfStale,
     toggle,
     turnOn,
-    /** The phone refuses, or the account switched it off. Unknown (still loading) is not off. */
-    off: (known && os !== 'granted') || enabled === false,
+    /** The phone refuses, or the account switched it off. */
+    off,
   }
 }

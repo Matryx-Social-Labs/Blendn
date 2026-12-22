@@ -55,7 +55,8 @@ it('busy: the button says so and takes no second press', async () => {
 
 it('says itself as it arrives: announced on iOS, a polite live region on Android', async () => {
   await draw()
-  expect(announce).toHaveBeenCalledWith(TEXT, { queue: false })
+  // Queued: it comes with the screen, whose own title VoiceOver is still reading.
+  expect(announce).toHaveBeenCalledWith(TEXT, { queue: true })
   expect(screen.getByText(TEXT).props.accessibilityLiveRegion).toBe('polite')
   announce.mockClear()
   jest.replaceProperty(Platform, 'OS', 'android')
