@@ -1003,7 +1003,7 @@ Room ─ Crews ─▶ a crew card: up to two crew-held lines ("Both crews are in
 
 | Surface | File | Hemanth ticket |
 |---|---|---|
-| Languages, home, sign & this-or-that | `app/edit-about-you.tsx` | SCRUM-590 |
+| Languages, home, sign & this-or-that | `app/edit-about-you.tsx` | SCRUM-590. **No longer a placeholder:** built to mock-up 10 in SCRUM-1602. |
 | The person sheet's shared lines, sign chip and badges | `components/blendn/PersonCard.tsx`, `app/user/[id].tsx` | SCRUM-591 |
 | The crew card's crew-held lines and nights together | `components/crews/CrewParts.tsx` | SCRUM-592 |
 
