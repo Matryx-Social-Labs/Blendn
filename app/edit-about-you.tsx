@@ -310,6 +310,10 @@ function EditAboutYouScreenContent() {
   })
   return (
     <View style={styles.screen}>
+      {/* First in the tree and over the page by zIndex, so a screen reader starts at Back (U-M15). */}
+      <View testID="about-you-bar" style={[bar.barPin, styles.pin]} onLayout={bar.onBarLayout} pointerEvents="box-none">
+        <TopBar large title="Shown when you share one" state={bar.state} onBack={() => router.back()} testID="about-you-top" />
+      </View>
       {loadFailed ? (
         <View testID="about-you-state" style={[styles.state, { paddingTop: bar.contentTop }]}>
           <StateScreen
@@ -379,9 +383,6 @@ function EditAboutYouScreenContent() {
           <Button kind="primary" size="lg" label="Save" loading={saving} disabled={saving || !options} onPress={() => void save()} testID="about-you-save" />
         </Dock>
       )}
-      <View testID="about-you-bar" style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
-        <TopBar large title="Shown when you share one" state={bar.state} onBack={() => router.back()} testID="about-you-top" />
-      </View>
       {options ? (
         <>
           <Sheet {...sheetFor('languages')}>
@@ -506,6 +507,7 @@ function BirthdaySign({ text, onPress }: { text: string; onPress: () => void }) 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLOR.ink },
+  pin: { zIndex: 1 },
   // No gap: a group's own label carries the room above and below it (mock-up 10).
   content: { paddingHorizontal: SPACE.gutter },
   state: { flex: 1, paddingHorizontal: SPACE.gutter, justifyContent: 'center' },

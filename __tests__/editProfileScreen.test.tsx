@@ -427,6 +427,13 @@ describe('as mock-up 09 draws it (D-070)', () => {
     expect(page().paddingTop).toBe(102)
   })
 
+  it('the bar is read before the page it stands over (U-M15)', async () => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(within(screen.getByTestId('edit-profile-bar')).getByRole('header')).toBe(screen.getAllByRole('header')[0])
+    expect(StyleSheet.flatten(screen.getByTestId('edit-profile-bar').props.style).zIndex).toBe(1)
+  })
+
   it('a title that grew takes the page down with it', async () => {
     await render(<EditProfile />)
     await screen.findByDisplayValue('Sam')

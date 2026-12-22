@@ -235,6 +235,12 @@ describe('as mock-up 10 draws it (D-070)', () => {
     expect(page().gap ?? 0).toBe(0)
   })
 
+  it('the bar is read before the page it stands over (U-M15)', async () => {
+    await open()
+    expect(within(screen.getByTestId('about-you-bar')).getByRole('header')).toBe(screen.getAllByRole('header')[0])
+    expect(StyleSheet.flatten(screen.getByTestId('about-you-bar').props.style).zIndex).toBe(1)
+  })
+
   it('a title that grew takes the page down with it', async () => {
     await open()
     await act(async () => {

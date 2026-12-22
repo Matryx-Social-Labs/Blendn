@@ -515,6 +515,17 @@ function EditProfileContent() {
     <View style={styles.container}>
       {/* The reposition step a chosen photo goes through (6.3 #08); it draws nothing until one is asked. */}
       <RepositionHost />
+      {/* First in the tree and over the page by zIndex, so a screen reader starts at Back (U-M15). */}
+      <View testID="edit-profile-bar" style={[bar.barPin, styles.pin]} onLayout={bar.onBarLayout} pointerEvents="box-none">
+        <TopBar
+          large
+          title="Edit profile"
+          state={bar.state}
+          onBack={() => router.back()}
+          save={{ onPress: handleSave, saving, disabled: saving || offline || overCapped || loadFailed }}
+          testID="edit-profile-top"
+        />
+      </View>
       <KeyboardAwareScrollView
         ref={scrollRef}
         testID="edit-profile-scroll"
@@ -779,16 +790,6 @@ function EditProfileContent() {
           )}
         </FormSection>
       </KeyboardAwareScrollView>
-      <View testID="edit-profile-bar" style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
-        <TopBar
-          large
-          title="Edit profile"
-          state={bar.state}
-          onBack={() => router.back()}
-          save={{ onPress: handleSave, saving, disabled: saving || offline || overCapped || loadFailed }}
-          testID="edit-profile-top"
-        />
-      </View>
     </View>
   )
 }
@@ -812,6 +813,7 @@ export const PHONE_PRIVATE = 'Only for sign-in. Never shown.'
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLOR.ink },
+  pin: { zIndex: 1 },
   content: { flex: 1 },
   column: { paddingHorizontal: SPACE.gutter, gap: SPACE.lg },
   floor: { color: COLOR.textSecondary, paddingLeft: SPACE.xs },
