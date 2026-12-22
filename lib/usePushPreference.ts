@@ -115,9 +115,12 @@ export function usePushPreference() {
           removePushTokenFromProfile().catch(() => {})
         }
       } catch {
-        // Nothing read yet to go back to: read it, or the switch says "Checking your setting…" with no way out.
-        putPref({ userId, enabled: previous, at: previous === null ? 0 : pref.at })
-        if (previous === null) void load()
+        // Another account may have signed in while the save was out: its answer stays.
+        if (pref.userId === userId) {
+          // Nothing read yet to go back to: read it, or the switch says "Checking your setting…" with no way out.
+          putPref({ userId, enabled: previous, at: previous === null ? 0 : pref.at })
+          if (previous === null) void load()
+        }
         showToast('Couldn’t save “Push notifications”. Try again.', 'error', { haptic: 'error' })
       } finally {
         setSaving(false)

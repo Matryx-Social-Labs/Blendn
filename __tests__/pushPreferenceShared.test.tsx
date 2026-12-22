@@ -4,7 +4,8 @@
  */
 jest.mock('../components/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }))
 jest.mock('../lib/logger', () => ({ Logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } }))
-jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }))
+const mockAuth = { user: { id: 'u1' } }
+jest.mock('../lib/useAuth', () => ({ useAuth: () => mockAuth }))
 jest.mock('../lib/pushStatus', () => ({ useOsPush: () => ({ os: 'granted', known: true, pending: false, refresh: jest.fn() }) }))
 jest.mock('../lib/pushDecline', () => ({ clearPushDeclined: jest.fn(async () => {}) }))
 jest.mock('../lib/notifications', () => ({
@@ -77,4 +78,37 @@ it('a slow read that lands after a save does not undo it (M1)', async () => {
   } finally {
     jest.useRealTimers()
   }
+})
+
+it('a save that fails after another account has signed in leaves that account’s answer alone', async () => {
+  let fail: (v: unknown) => void = () => {}
+  const first = await renderHook(() => usePushPreference())
+  await act(async () => {})
+  ;(apiClient.updateProfile as jest.Mock).mockReturnValueOnce(new Promise((r) => (fail = r)))
+  await act(async () => first.result.current.toggle())
+  try {
+    mockAuth.user = { id: 'u2' }
+    const second = await renderHook(() => usePushPreference())
+    await act(async () => {})
+    expect(second.result.current.enabled).toBe(true)
+    await act(async () => fail({ success: false }))
+    expect(second.result.current.enabled).toBe(true)
+  } finally {
+    mockAuth.user = { id: 'u1' }
+  }
+})
+
+it('Turn on fails before the account was read, and so does the read after it: the next screen to open reads again', async () => {
+  const profile = { success: true, data: { profile: { push_enabled: false } } }
+  ;(apiClient.getProfile as jest.Mock).mockResolvedValueOnce({ success: false }).mockResolvedValueOnce({ success: false })
+  ;(apiClient.updateProfile as jest.Mock).mockResolvedValueOnce({ success: false })
+  const first = await renderHook(() => usePushPreference())
+  await act(async () => {})
+  await act(async () => first.result.current.turnOn())
+  expect(first.result.current.enabled).toBeNull()
+  expect(apiClient.getProfile).toHaveBeenCalledTimes(2)
+  ;(apiClient.getProfile as jest.Mock).mockResolvedValueOnce(profile)
+  await renderHook(() => usePushPreference())
+  await act(async () => {})
+  expect(first.result.current.enabled).toBe(false)
 })
