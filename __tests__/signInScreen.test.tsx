@@ -8,6 +8,7 @@ import { Keyboard, ScrollView, StyleSheet, View } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
 import { COLOR } from '../lib/design/tokens'
+import { SHEET } from '../lib/emailSheet'
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -440,21 +441,30 @@ describe('the focused field over the keyboard', () => {
       expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: FORM_ERROR_Y }))
     })
 
-    it('stays in view as the keyboard goes', async () => {
+    it('stays in view as the keyboard goes and the title steps back in over it', async () => {
       await serverRefuses('password')
+      const title = 40
+      await fireEvent(screen.getByTestId('sign-in-title'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: title } } })
+      await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, FORM_ERROR_Y + VISIBLE + title + SHEET.titleGap)
       scrollTo.mockClear()
-      keysUp?.mockReturnValue(false)
+      // React Native's own word on the keyboard may still be the old one: the event is what counts.
       await keyboard('keyboardDidHide')
-      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: FORM_ERROR_Y }))
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: FORM_ERROR_Y + title + SHEET.titleGap }))
     })
 
-    it('gives way to the next field with the focus, and to the same one when the keyboard comes back for it', async () => {
+    it('gives way to the next field with the focus', async () => {
       await serverRefuses('age')
       await fireEvent(screen.getByTestId('sign-in-name-input'), 'focus')
       expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 88 }))
-      scrollTo.mockClear()
+    })
+
+    it('gives way to the same field when the keyboard comes back for it, and does not return as it goes', async () => {
+      await serverRefuses('password')
       await keyboard('keyboardDidShow')
-      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 88 }))
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }))
+      scrollTo.mockClear()
+      await keyboard('keyboardDidHide')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }))
     })
 
     it('gives way to a field refused after it, which had the focus all along', async () => {

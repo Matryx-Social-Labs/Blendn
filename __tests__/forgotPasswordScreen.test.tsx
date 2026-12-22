@@ -105,6 +105,16 @@ describe('the entry', () => {
     expect(screen.queryByText('Check your inbox')).toBeNull()
   })
 
+  it('an address refused after a failure takes the card away: the one thing to fix is the one told', async () => {
+    mockForgot.mockResolvedValue({ success: false, error: 'No', errorCode: 'SERVER' })
+    await sent()
+    expect(screen.getByTestId('forgot-error')).toBeTruthy()
+    await fireEvent.changeText(screen.getByTestId('forgot-email-input'), 'sam')
+    await send()
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy()
+    expect(screen.queryByTestId('forgot-error')).toBeNull()
+  })
+
   it('a rate limit says the wait in the card', async () => {
     mockForgot.mockResolvedValue({ success: false, error: 'Too many requests', errorCode: 'RATE_LIMITED', retryAfter: 720 })
     await sent()
