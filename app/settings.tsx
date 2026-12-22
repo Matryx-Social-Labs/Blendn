@@ -8,13 +8,14 @@ import { Avatar } from '../components/ds/Avatar'
 import { Banner } from '../components/ds/Banner'
 import { TextField } from '../components/ds/TextField'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
-import { font, HueProvider, useBoldText } from '../components/ds/shared'
+import { font, HueProvider, useBoldText, useLargeText } from '../components/ds/shared'
 import { TopBar } from '../components/ds/TopBar'
 import { bannerFadeIn, bannerIn, bannerOut } from '../components/motion/presence'
-import { OfflineBanner } from '../components/OfflineBanner'
+import { OfflineBanner, useOffline } from '../components/OfflineBanner'
 import { useToast } from '../components/Toast'
 import { HomeCityRow } from '../components/settings/HomeCityRow'
-import { COLOR, FONT_FAMILY, SPACE as DS_SPACE, SPRING, MAX_FONT_SCALE } from '../lib/design/tokens'
+import { COLOR, SPACE as DS_SPACE, SPRING, MAX_FONT_SCALE } from '../lib/design/tokens'
+import { SolidBarFade } from '../components/ui/GradientFill'
 import type { IconName } from '../components/ui/Icon'
 import { H } from '../lib/haptics'
 import { showSheet, type Sheet } from '../lib/sheet'
@@ -38,13 +39,15 @@ import { useAuth, refreshAuthUser, signOut, signOutEverywhere, deleteAccount } f
 import { notificationsHint, useMutedRooms } from '../lib/mutedRooms'
 import { useReducedMotion } from '../lib/motion'
 
-/** The banner's sentence when the profile could not be read (Flow 7 frame 06). */
 /** How long "Sign out of every device" keeps its spinner: past one request deadline (15 s), so a slow answer still lands. */
 const SIGN_OUT_EVERYWHERE_CAP_MS = 20_000
 
-/** The account card's face: the DS 40 step, as the friends rows draw a person. */
-const ACCOUNT_FACE = 40
+/** The account row's face (mock-up 07). */
+const ACCOUNT_FACE = 48
+/** The list dissolves into the ink over the page's last 64 pt, the home indicator's strip included (mock-up 07). */
+const PAGE_FADE = 64
 
+/** The banner's sentence when the profile could not be read (Flow 7 frame 06). */
 const SETTINGS_NOT_LOADED = 'Your settings didn’t load. Pull down or try again.'
 
 type PreferenceKey = 'showOnlineStatus' | 'shareReadReceipts' | 'locationSharing' | 'friendsSeeMe'
@@ -106,9 +109,11 @@ function SettingsScreenContent() {
   /** The Notifications row's hint: how many rooms are muted, else whether pushes are on. */
   const muted = useMutedRooms()
   const push = usePushPreference()
-  const bar = useTopBarOverlay()
+  const bar = useTopBarOverlay({ large: true })
   const insets = useSafeAreaInsets()
+  const offline = useOffline()
   const bold = useBoldText()
+  const largeText = useLargeText()
   const reduceMotion = useReducedMotion()
   const authMethod = useAuthMethod(user?.signInMethod)
   // The retention line on the Delete sheet follows the account's country (Me + settings A 07): never India's law for Toronto.
@@ -406,7 +411,7 @@ function SettingsScreenContent() {
   )
 
   /*
-   * Five sections, each named after what is actually in it.
+   * Each section is named after what is actually in it.
    *
    * What this replaced: an "Account" section holding Blocked users, Sign out
    * and Delete account -- no account settings at all -- with the two
@@ -449,8 +454,9 @@ function SettingsScreenContent() {
   return (
     <View style={styles.container}>
       <ScrollView
-        // The foot is the content's own padding: a SafeAreaView around the scroll cut it on a line above the home indicator.
-        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: insets.bottom + DS_SPACE.xl }]}
+        testID="settings-scroll"
+        // The foot is the content's own padding, so the last line scrolls clear of the fade (and of a tall Android nav bar).
+        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: Math.max(PAGE_FADE, insets.bottom) + DS_SPACE.lg }]}
         scrollIndicatorInsets={{ top: bar.indicatorTop }}
         showsVerticalScrollIndicator={false}
         {...pull.listProps}
@@ -458,10 +464,10 @@ function SettingsScreenContent() {
         {/*
           There was a profile card here, and it was the third door to editing.
           The Me tab carries the identity card and both doors now. Settings is
-          settings. Six groups, each under its own label, so Privacy, Safety and
-          Account do not read as one block; Delete account is alone at the bottom.
+          settings. What can be told apart has its own label; the ways out and
+          Delete account stand apart under a line, Delete alone at the bottom.
         */}
-        <Animated.View layout={glide} style={styles.banners}>
+        <Animated.View testID="settings-banners" layout={glide} style={preferencesError || offline ? styles.banners : undefined}>
           {preferencesError ? (
             <Animated.View entering={enter} exiting={bannerOut}>
               {/* Frame 06: the destructive-tint banner and its Try again; the switches below hold still until it works. */}
@@ -486,10 +492,10 @@ function SettingsScreenContent() {
         <SettingsGroup>
           {email ? (
             <SettingsRow
-              leading={<Avatar size={ACCOUNT_FACE} {...personFace({ named: true, name: user?.name || email, photo: user?.image })} />}
+              leading={<Avatar testID="settings-account-face" size={ACCOUNT_FACE} {...personFace({ named: true, name: user?.name || email, photo: user?.image })} />}
               title={user?.name || email}
               hint={user?.name ? (viaProvider ? `${accountRow.title} · ${email}` : `Signed in as ${email}`) : viaProvider ? accountRow.title : 'Signed in with email'}
-              hintLines={1}
+              hintLines={largeText ? undefined : 1}
               testID="settings-account"
             />
           ) : null}
@@ -553,16 +559,18 @@ function SettingsScreenContent() {
           />
         </SettingsGroup>
 
-        <SettingsGroup>
-          <SettingsRow icon="log-out" title="Sign out" trail="chevron" onPress={askSignOut} testID="settings-sign-out" />
-          <SettingsRow icon="smartphone" title="Sign out of every device" trail="chevron" onPress={askSignOutEverywhere} testID="settings-sign-out-everywhere" />
-        </SettingsGroup>
+        <View testID="settings-apart" style={styles.apart}>
+          <SettingsGroup ruledAbove testID="settings-ways-out">
+            <SettingsRow icon="log-out" title="Sign out" trail="chevron" onPress={askSignOut} testID="settings-sign-out" />
+            <SettingsRow icon="smartphone" title="Sign out of every device" trail="chevron" onPress={askSignOutEverywhere} testID="settings-sign-out-everywhere" />
+          </SettingsGroup>
+        </View>
 
         {/*
-          Alone, at the bottom, outlined. Sign out is routine and reversible and Delete destroys the account: reserving the red
+          Alone, at the bottom. Sign out is routine and reversible and Delete destroys the account: reserving the red
           for the one irreversible row is what makes it mean anything. No "Danger zone" label (naming review): the red says it.
         */}
-        <SettingsGroup danger>
+        <SettingsGroup danger ruledAbove>
           <SettingsRow
             icon="trash-2"
             title={deleting ? 'Deleting account…' : 'Delete account'}
@@ -575,13 +583,14 @@ function SettingsScreenContent() {
         </SettingsGroup>
 
         {/* The first thing support asks for; About Blend’n has it as a tap-to-copy chip. */}
-        <Text testID="settings-version" maxFontSizeMultiplier={MAX_FONT_SCALE.caption} style={[font('caption', bold, FONT_FAMILY.mono[500]), styles.version]}>
+        <Text testID="settings-version" maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.version]}>
           {`Blend’n ${appVersionLabel()}`}
         </Text>
       </ScrollView>
+      <SolidBarFade testID="settings-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} />
       {pull.indicator}
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
-        <TopBar title="Settings" state={bar.state} onBack={() => router.back()} testID="settings-top" />
+        <TopBar large title="Settings" state={bar.state} onBack={() => router.back()} testID="settings-top" />
       </View>
     </View>
   )
@@ -633,18 +642,19 @@ function DeletePasswordField({ onChange }: { onChange: (value: string) => void }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
-  content: { paddingHorizontal: DS_SPACE.gutter, paddingBottom: DS_SPACE.xl, gap: DS_SPACE.xl },
-  // The banner and the groups share the column's gap; an empty slot takes none.
-  banners: { gap: DS_SPACE.sm },
-  version: { color: COLOR.textTertiary, textAlign: 'center' },
+  // No gap: a group's own label carries the room above and below it (mock-up 07).
+  content: { paddingHorizontal: DS_SPACE.gutter },
+  // Only while a banner is there: an empty slot takes no room.
+  banners: { paddingBottom: DS_SPACE.md },
+  apart: { marginTop: DS_SPACE.lg },
+  version: { color: COLOR.textTertiary, marginTop: DS_SPACE.md },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: PAGE_FADE },
 })
-
-/** Violet world: one hue on this screen (`HueProvider`). */
 
 /** What "Show online status" does in the state it is in (D-L24): the sub said only what Off meant while the switch was On. */
 export const ONLINE_STATUS_HINT = {
-  on: 'On: people at the same event see you listed there.',
-  off: 'Off: you’re counted at events but not listed to other people there.',
+  on: 'On: people at the same event see you listed there',
+  off: 'Off: you’re counted at events but not listed to other people there',
 } as const
 
 /** "Friends can see I’m here" in the state it is in, the D-L24 pattern: it was one 5-line hint for both. */
