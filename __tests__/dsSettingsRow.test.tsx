@@ -234,6 +234,39 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
     expect(2 + ICON.control + 2 + flat('r').gap).toBe(36)
   })
 
+  // 01b item 19: mock-ups 08 (the phone's row) and 10 rule above the first row; 07 does not.
+  describe('ruledAbove', () => {
+    const above = () => screen.queryByTestId('g-line-above', { includeHiddenElements: true })
+    const ruled = (props: Partial<React.ComponentProps<typeof SettingsGroup>>) => (
+      <SettingsGroup testID="g" {...props}>
+        <SettingsRow title="Sounds" trail="external" onPress={jest.fn()} testID="r" />
+      </SettingsGroup>
+    )
+
+    it('draws the row divider’s line above the first row, over its first point, so the row stays its own height', async () => {
+      await render(ruled({ ruledAbove: true }))
+      await act(async () => {})
+      expect(StyleSheet.flatten(above()!.props.style)).toMatchObject({ height: 1, marginTop: 0, marginBottom: -1, backgroundColor: COLOR.divider })
+      expect(screen.getAllByTestId('g-divider', { includeHiddenElements: true })).toHaveLength(1)
+    })
+
+    it('is off unless asked for, and only a flat group draws it: a list and a card have their own edge (control)', async () => {
+      await render(ruled({}))
+      expect(above()).toBeNull()
+      await render(ruled({ ruledAbove: true, look: 'list' }))
+      expect(above()).toBeNull()
+      await render(ruled({ ruledAbove: true, look: 'card' }))
+      expect(above()).toBeNull()
+    })
+
+    it('Increase Contrast: at 50%, as the dividers', async () => {
+      jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+      await render(ruled({ ruledAbove: true }))
+      await act(async () => {})
+      expect(StyleSheet.flatten(above()!.props.style).backgroundColor).toBe(MATERIAL.hairlineIncreaseContrast)
+    })
+  })
+
   it('tall: 72 pt rows (mock 08 "Tell me about", all of mock 10); the default stays 64 (control)', async () => {
     await render(
       <SettingsGroup title="Tell me about" tall testID="g">

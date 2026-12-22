@@ -252,6 +252,7 @@ export function SettingsGroup({
   switches = false,
   look = 'flat',
   tall = false,
+  ruledAbove = false,
   testID,
 }: {
   title?: string
@@ -264,6 +265,8 @@ export function SettingsGroup({
   look?: SettingsLook
   /** `flat` rows at 72 rather than 64 (mock-up 08's "Tell me about", mock-up 10). */
   tall?: boolean
+  /** `flat`: a line above the first row too (mock-ups 08's last row and 10; 07 draws none). */
+  ruledAbove?: boolean
   testID?: string
 }) {
   const bold = useBoldText()
@@ -287,6 +290,9 @@ export function SettingsGroup({
       <View testID={testID && `${testID}-card`} style={drawn === 'flat' ? undefined : [LOOK_GROUP[drawn], contrast && { borderColor: MATERIAL.hairlineIncreaseContrast }]}>
         <SwitchCardContext.Provider value={isSwitchCard(children, switches)}>
           <GroupedContext.Provider value={{ look: drawn, tall }}>
+            {ruledAbove && drawn === 'flat' ? (
+              <View testID={testID && `${testID}-line-above`} accessibilityElementsHidden style={[styles.divider, styles.lineAbove, { backgroundColor: line }]} />
+            ) : null}
             {rows.map((row, i) => (
               // `toArray` keys each row, so a row's focus and rollback state stay with it when rows come and go.
               <Fragment key={isValidElement(row) ? row.key : i}>
@@ -345,6 +351,8 @@ const styles = StyleSheet.create({
   dangerRoom: { marginTop: SPACE.xl },
   // Drawn over the row's last point, as the mock-ups' border is inside its row: a 64 pt row is 64 with its line.
   divider: { height: LINE, marginTop: -LINE },
+  // Over the first row's first point, for the same reason (mock-up 10's first row is 72 with both its lines).
+  lineAbove: { marginTop: 0, marginBottom: -LINE },
   // Inset to the text: the 20 pt glyph and its 16.
   dividerList: { marginLeft: ICON.control + SPACE.lg },
   groupList: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLOR.hairline },
