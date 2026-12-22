@@ -174,8 +174,11 @@ describe('the pass’s face (passView)', () => {
   it('an offer that ends today says so with its clock, in its own slot (Flow 4 polish: "Valid today, till 11 PM")', () => {
     const now = new Date(2026, 9, 18, 20, 0).getTime()
     expect(validityLine(new Date(2026, 9, 18, 23, 0).toISOString(), now)).toBe('Valid today, till 11 PM')
-    // Control: one that runs past today names its day.
-    expect(validityLine(new Date(2026, 9, 21, 23, 0).toISOString(), now)).toMatch(/^Valid until \w{3} 21 Oct$/)
+    // Control: one that runs past today names its day. Whether that day says its year is read from the clock, not from `now`.
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now)
+    const later = validityLine(new Date(2026, 9, 21, 23, 0).toISOString(), now)
+    clock.mockRestore()
+    expect(later).toMatch(/^Valid until \w{3} 21 Oct$/)
   })
   it('a live offer’s day and clock are the venue’s, not the phone’s', () => {
     const now = Date.parse('2026-10-18T06:00:00Z')
