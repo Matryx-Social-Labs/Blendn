@@ -30,7 +30,7 @@ import { GradientFill, SolidBarFade } from '../components/ui/GradientFill'
 import { Icon } from '../components/ui/Icon'
 import { LegalLine } from '../components/LegalLine'
 import { Logger } from '../lib/logger'
-import { COLOR, DURATION, ICON, MAX_FONT_SCALE, PRESS, RADIUS, RISE, SIZE, SPACE, STAGGER } from '../lib/design/tokens'
+import { COLOR, DURATION, ICON, MAX_FONT_SCALE, PRESS, RADIUS, RISE, SIZE, SPACE, STAGGER, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 import { setAccountState, useAccountState } from '../lib/accountState'
@@ -50,6 +50,8 @@ import { HeldLink } from '../components/system/HeldLink'
 const MONOGRAM_HEIGHT = 96
 /** The still is whole down to 60% of its box, then gone into the ink by its foot (mock-up 01). */
 const MAP_FADE = '40%'
+/** Its least height, where the words and the buttons take the phone: the pin stays clear of the clock. */
+const MAP_MIN = 232
 /** The provider labels stop here: the system's Apple button beside them does not grow at all. */
 const PROVIDER_LABEL_CAP = 1.3
 /** Laid out: a sheet that opens now goes over the landing. */
@@ -342,15 +344,28 @@ function IndexInner() {
     >
       {/* At rest it fills the screen; when the words and the buttons outgrow it (large text), the page scrolls. */}
       <ScrollView testID="landing-scroll" contentContainerStyle={styles.page} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
-      {/* The map takes what the words and the buttons leave. A picture: none of it is read. */}
-      <View testID="landing-map" style={styles.map} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Image source={MAP_STILL} contentFit="cover" transition={DURATION.medium} style={StyleSheet.absoluteFill} />
-        <SolidBarFade color={COLOR.ink} pointerEvents="none" style={styles.mapFade} />
-        <View testID="landing-pin" style={styles.pinRing}>
-          <GradientFill style={styles.pin}>
-            <Icon name="map-pin" size={ICON.control} color={COLOR.textPrimary} />
-          </GradientFill>
+      {/* The map takes what the words and the buttons leave. */}
+      <View testID="landing-map" style={styles.map}>
+        {/* A picture: none of it is read. */}
+        <View testID="landing-picture" style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Image source={MAP_STILL} contentFit="cover" transition={DURATION.medium} style={StyleSheet.absoluteFill} />
+          <SolidBarFade color={COLOR.ink} pointerEvents="none" style={styles.mapFade} />
+          <View testID="landing-pin" style={styles.pinRing}>
+            <GradientFill style={styles.pin}>
+              <Icon name="map-pin" size={ICON.control} color={COLOR.textPrimary} />
+            </GradientFill>
+          </View>
         </View>
+        {/* In the flow, so the map is never shorter than what sits on it. Gone under the sheet: its Back sits here, and it says the invite itself. */}
+        <Animated.View testID="landing-notes" style={[styles.notes, { paddingTop: insets.top + SPACE.md }, dockFade]} pointerEvents="none">
+          {/* A link tapped while signed out is held through sign-in; say so (Flow 15 15.12 02). */}
+          {pendingEventLink() ? <HeldLink eventId={pendingEventId()} /> : null}
+          {/* Whose invite is waiting, when an invite link brought them here. */}
+          <PendingInvite />
+          <View style={styles.credit} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <MapCredit text={mapCreditLine(false)} top={0} gestures={0} />
+          </View>
+        </Animated.View>
       </View>
 
       <Animated.View style={[styles.brand, settle]} testID="landing-brand">
@@ -468,16 +483,6 @@ function IndexInner() {
       </Dock>
       </Animated.View>
       </ScrollView>
-
-      <View style={[styles.top, { top: insets.top + SPACE.md }]} pointerEvents="none">
-        {/* A link tapped while signed out is held through sign-in; say so (Flow 15 15.12 02). */}
-        {pendingEventLink() ? <HeldLink eventId={pendingEventId()} /> : null}
-        {/* Whose invite is waiting, when an invite link brought them here. */}
-        <PendingInvite />
-        <View style={styles.credit} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <MapCredit text={mapCreditLine(false)} top={0} gestures={0} />
-        </View>
-      </View>
     </View>
   )
 }
@@ -487,12 +492,13 @@ const styles = StyleSheet.create({
   resolving: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 
   page: { flexGrow: 1 },
-  // Over the map: a held link, an invite, then the map's credit under them.
-  top: { position: 'absolute', left: SPACE.gutter, right: SPACE.gutter, gap: SPACE.sm },
-  // The credit insets itself by 12: taken back, so its words start on the gutter.
-  credit: { marginHorizontal: -SPACE.md },
+  map: { flexGrow: 1, minHeight: MAP_MIN },
   // The pin sits 4 under the middle, as mock-up 01 has it.
-  map: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingTop: SPACE.sm, overflow: 'hidden' },
+  picture: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: SPACE.sm, overflow: 'hidden' },
+  // A held link, an invite, then the map's credit under them.
+  notes: { gap: SPACE.sm, paddingHorizontal: SPACE.gutter },
+  // The credit places itself, 12 in: taken back, so its words start on the gutter; and it holds its line's room here.
+  credit: { marginHorizontal: -SPACE.md, height: TYPE.caption.lineHeight },
   mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: MAP_FADE },
   // An ink ring round the disc, so it reads on any street. Not a border on the gradient: Android paints the gradient over it.
   pinRing: { width: SIZE.control, height: SIZE.control, padding: SPACE.xs, borderRadius: RADIUS.capsule, backgroundColor: COLOR.ink },

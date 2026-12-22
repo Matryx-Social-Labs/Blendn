@@ -4,7 +4,7 @@
  * chooser has none), and the session-ended notice. Laid out as mock-up 01: the map on top, the lockup and its line on the
  * left over the buttons, on the page itself.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import React from 'react'
 import { AppState, Platform, StyleSheet } from 'react-native'
 
@@ -49,6 +49,16 @@ jest.mock('expo-apple-authentication', () => {
 jest.mock('../components/friends/PendingInvite', () => {
   const { Text } = jest.requireActual('react-native')
   return { PendingInvite: () => <Text>Priya invited you</Text> }
+})
+
+// Any glass or blur says so: a bare dock draws neither (control: the same dock with its bar).
+jest.mock('expo-glass-effect', () => {
+  const { View: V } = jest.requireActual('react-native')
+  return { GlassView: ({ children, ...props }: { children?: React.ReactNode }) => <V {...props}><V testID="glass" />{children}</V>, isGlassEffectAPIAvailable: () => true, isLiquidGlassAvailable: () => true }
+})
+jest.mock('expo-blur', () => {
+  const { View: V } = jest.requireActual('react-native')
+  return { BlurView: ({ children, ...props }: { children?: React.ReactNode }) => <V {...props}><V testID="glass" />{children}</V> }
 })
 
 import { router } from 'expo-router'
@@ -402,6 +412,26 @@ describe('the entry at large text and its parallel verbs (GO-12, A7/A27/A28)', (
     await draw()
     expect(screen.getByText(TAGLINE).props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.display)
     expect(StyleSheet.flatten(screen.getByTestId('landing-scroll').props.contentContainerStyle)).toMatchObject({ flexGrow: 1 })
+    expect(screen.getByTestId('landing-scroll').props.scrollEnabled).not.toBe(false)
+  })
+
+  it('a held link and an invite sit on the map and give it its least height, so they never land on the lockup', async () => {
+    openWhenReady('/event/e1' as never)
+    await draw()
+    const map = screen.getByTestId('landing-map')
+    expect(within(map).getByTestId('held-link')).toBeTruthy()
+    expect(within(map).getByText('Priya invited you')).toBeTruthy()
+    // In the flow: the map grows for them. And never so short that the pin goes under the clock.
+    expect(StyleSheet.flatten(screen.getByTestId('landing-notes').props.style).position).not.toBe('absolute')
+    expect(StyleSheet.flatten(map.props.style).minHeight).toBe(232)
+    resetPendingRoute()
+  })
+
+  it('a screen reader hears whose invite is waiting before the ways in', async () => {
+    await draw()
+    const order = JSON.stringify(screen.toJSON())
+    expect(order.indexOf('Priya invited you')).toBeGreaterThan(-1)
+    expect(order.indexOf('Priya invited you')).toBeLessThan(order.indexOf('Continue with Google'))
   })
 
   it('no "or" between the ways in (mock-up 01)', async () => {
@@ -426,7 +456,23 @@ describe('the map, the words and the buttons (mock-up 01)', () => {
     await draw()
     expect(screen.getByText(mapCreditLine(false), HIDDEN)).toBeTruthy()
     expect(screen.queryByText(mapCreditLine(false))).toBeNull()
-    expect(screen.queryByTestId('landing-map')).toBeNull()
+    expect(screen.queryByTestId('landing-picture')).toBeNull()
+    expect(screen.getByTestId('landing-picture', HIDDEN)).toBeTruthy()
+  })
+
+  it('the buttons sit on the page: no glass behind them', async () => {
+    await draw()
+    expect(screen.queryByTestId('glass', HIDDEN)).toBeNull()
+  })
+
+  it('with the sheet up what is over the map leaves with the buttons: its Back sits there, and it says the invite itself', async () => {
+    const { emailSheet } = require('../lib/emailSheet') as typeof import('../lib/emailSheet')
+    emailSheet().progress.set(1)
+    mockPath = '/sign-in'
+    await draw()
+    const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(id, HIDDEN).props.style).opacity
+    expect(opacity('landing-notes')).toBe(0)
+    emailSheet().progress.set(0)
   })
 
   it('says it is there for the sheet to go over once it is drawn, and takes that back when it goes', async () => {
