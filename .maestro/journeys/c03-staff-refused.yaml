@@ -14,5 +14,5 @@ tags:
 - extendedWaitUntil:
     visible: ".*app is for attendees.*"
     timeout: 30000
-- assertNotVisible: "The Pulse"
+- assertNotVisible: "Pulse"
 - takeScreenshot: c03-staff-refused

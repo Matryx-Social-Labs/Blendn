@@ -10,7 +10,7 @@ tags:
 - runFlow:
     file: ../subflows/sign-in.yaml
 - extendedWaitUntil:
-    visible: "The Pulse"
+    visible: "Pulse"
     timeout: 60000
 - runFlow: ../subflows/dismiss-tip.yaml
 - takeScreenshot: c03-pulse
