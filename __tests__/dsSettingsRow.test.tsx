@@ -4,7 +4,7 @@
  * busy, error (a rollback, #39) and destructive; one element per row for a
  * screen reader; the grouped card with hairlines from the text edge.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet, Text } from 'react-native'
 
@@ -208,6 +208,19 @@ describe('<SettingsRow>', () => {
       on('android')
       await render(row)
       expect(!!screen.getByTestId('r').props.nativeBackgroundAndroid).toBe(ripples)
+    })
+
+    // A real touch: `fireEvent.press` finds the handler on <SettingsRow> itself, and passed while the row dropped it.
+    it('a row with an action and no trailing glyph is a button, and a touch runs it', async () => {
+      const onPress = jest.fn()
+      await render(<SettingsRow icon="bell" title="Push notifications" hint="Tap to try again." onPress={onPress} testID="r" />)
+      await userEvent.press(screen.getByRole('button', { name: /^Push notifications/ }))
+      expect(onPress).toHaveBeenCalledTimes(1)
+    })
+
+    it('a plain row is no button (control)', async () => {
+      await render(plain)
+      expect(screen.queryByRole('button')).toBeNull()
     })
   })
 })

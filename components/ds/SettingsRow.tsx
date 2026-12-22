@@ -35,7 +35,7 @@ export type SettingsRowProps = {
   /** The switch's value (`trail="switch"`). */
   value?: boolean
   onValueChange?: (next: boolean) => void
-  /** A chevron or external row's action. */
+  /** The row's action (a switch row has `onValueChange`). */
   onPress?: () => void
   /** What an external row does, for a screen reader (", opens in browser" by default; "opens your mail app" for a mailto). */
   opens?: string
@@ -157,7 +157,8 @@ export function SettingsRow({
         onValueChange?.(!value)
       }
     : onPress
-  const plain = trail === 'none'
+  // No action: nothing to press, so no wash, no ripple and no role. With one it is a button, whatever stands at its end.
+  const plain = trail === 'none' && !onPress
   const external = trail === 'external' ? `, ${opens}` : ''
   const words = (
     <View testID={testID && `${testID}-text`} style={[stacked ? styles.textStacked : beside ? [styles.textBeside, measure] : styles.text, grouped && styles.textGrouped, hung && styles.textHung]}>
@@ -182,16 +183,15 @@ export function SettingsRow({
     <Animated.View testID={testID && `${testID}-fade`} style={[{ opacity: disabled ? OPACITY.disabled : 1 }, DISABLE_FADE]}>
     <Pressable
       testID={testID}
-      // A plain row has no action, but is not disabled: it must not read as dimmed.
-      onPress={plain ? undefined : press}
+      // A plain row is not disabled: it must not read as dimmed.
+      onPress={press}
       disabled={disabled || busy}
       onPressIn={() => setDown(true)}
       onPressOut={() => setDown(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      // Nor does it answer a touch: nothing would follow.
       android_ripple={plain ? undefined : { color: PRESSED_WASH.android }}
-      accessibilityRole={ROLE[trail]}
+      accessibilityRole={ROLE[trail] ?? (plain ? undefined : 'button')}
       accessibilityLabel={label ?? `${title}${hint ? `, ${hint}` : ''}${external}`}
       accessibilityState={{ disabled, busy, checked: isSwitch ? value : undefined }}
       style={({ pressed }) => [

@@ -2,7 +2,7 @@
  * Notification settings (Flow 9 · 9.6): the master switch, the phone blocking, the kinds dimming with the master,
  * and the degrade: no per-kind switch until the server sends them.
  */
-import { within, act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { within, act, fireEvent, render, screen, waitFor, userEvent } from '@testing-library/react-native'
 import { Linking, Platform, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -185,7 +185,7 @@ describe('the master switch', () => {
     expect(screen.getByText('Checking your setting…')).toBeTruthy()
     await act(async () => answer({ success: false, error: 'offline' }))
     expect(await screen.findByText('Couldn’t load this setting. Tap to try again.')).toBeTruthy()
-    fireEvent.press(screen.getByTestId('settings-pushEnabled-retry'))
+    await userEvent.press(screen.getByTestId('settings-pushEnabled-retry'))
     await waitFor(() => expect(screen.getByRole('switch', { name: /^Push notifications/ }).props.accessibilityState).toMatchObject({ checked: true, disabled: false }))
   })
 
@@ -485,7 +485,7 @@ describe('mock-up 08', () => {
     it('that read failing too leaves the row to tap', async () => {
       await failTurnOn(() => Promise.reject(new Error('offline')))
       api.getProfile.mockResolvedValue(profile as never)
-      await act(async () => fireEvent.press(screen.getByTestId('settings-pushEnabled-retry')))
+      await userEvent.press(screen.getByTestId('settings-pushEnabled-retry'))
       expect(screen.getByRole('switch', { name: 'Push notifications' }).props.accessibilityState.disabled).toBe(false)
     })
 
