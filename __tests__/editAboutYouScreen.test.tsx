@@ -345,7 +345,8 @@ describe('"Show my badges" (M3) and the Tier B refusal (H1)', () => {
     expect(api.updateProfile).toHaveBeenCalledWith('me', { show_badges: false })
   })
 
-  it("says the day’s limit is spent, and what was not saved", async () => {
+  it("says the day’s limit is spent, in the server’s own words", async () => {
+    // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
     const sentence = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
     api.updateProfile.mockResolvedValue({ success: false, error: sentence, errorCode: 'RATE_LIMITED' })
     await open()
@@ -354,7 +355,7 @@ describe('"Show my badges" (M3) and the Tier B refusal (H1)', () => {
       fireEvent.press(screen.getByText('Tulu'))
     })
     await save()
-    expect(mockToast).toHaveBeenCalledWith('Couldn’t save. Try again.', 'error', { haptic: 'error' })
+    expect(mockToast).toHaveBeenCalledWith(sentence, 'error', { haptic: 'error' })
   })
 })
 
@@ -614,6 +615,7 @@ describe('the states', () => {
 })
 
 describe('the Tier B limit (three a day) costs only what it covers', () => {
+  // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
   const SENTENCE = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
   const refuseTierB = () =>
     api.updateProfile.mockImplementation(async (_id: string, body: Record<string, unknown>) =>
@@ -670,13 +672,15 @@ describe('the Tier B limit (three a day) costs only what it covers', () => {
     expect(router.back).toHaveBeenCalled()
   })
 
-  it('a refusal with nothing else changed says only what was not saved', async () => {
+  it('the limit’s code with no wait (the day’s limit), nothing else saved: the toast says the sentence its row carries, not "Try again"', async () => {
     refuseTierB()
     await open()
     await openRow('home-state')
     await tap('Goa')
+    await done('home-state')
     await save()
-    expect(mockToast).toHaveBeenCalledWith('Couldn’t save. Try again.', 'error', { haptic: 'error' })
+    expect(rowsSaying(SENTENCE).map((r) => r.props.testID)).toEqual(['about-you-row-home-state'])
+    expect(mockToast.mock.calls).toEqual([[SENTENCE, 'error', { haptic: 'error' }]])
   })
 
   it('a failed badge write stops there: nothing after it is sent as if it landed', async () => {
@@ -747,6 +751,7 @@ describe('the sweep: ChipSet and the this-or-that pair', () => {
 })
 
 describe('a partly saved profile (the sweep §4): the sentence goes under the field, the toast says what landed', () => {
+  // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
   const LIMIT = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
   const refuse = (errorCode?: string, error: string | undefined = LIMIT) => api.updateProfile.mockResolvedValue({ success: false, error, errorCode })
 
@@ -777,6 +782,31 @@ describe('a partly saved profile (the sweep §4): the sentence goes under the fi
     await save()
     expect(rowHint('languages', 'Not saved. Try again.')).toBeTruthy()
     expect(mockToast).toHaveBeenCalledWith('Couldn’t save. Try again.', 'error', { haptic: 'error' })
+  })
+
+  it.each([
+    ['something that is not text', { message: LIMIT }],
+    ['no sentence', 'HTTP 429 (/profiles/me)'],
+  ])('the day’s limit with %s: the neutral line on the row, and the usual toast', async (_what, error) => {
+    refuse('RATE_LIMITED', error as never)
+    await open()
+    await openRow('languages')
+    await tap('Tulu')
+    await done('languages')
+    await save()
+    expect(rowHint('languages', 'Not saved. Try again tomorrow.')).toBeTruthy()
+    expect(mockToast.mock.calls).toEqual([['Couldn’t save. Try again.', 'error', { haptic: 'error' }]])
+  })
+
+  it('the same code with a wait (the per-minute limit): trying again is right, so the usual toast', async () => {
+    api.updateProfile.mockResolvedValue({ success: false, error: 'Too many requests', errorCode: 'RATE_LIMITED', retryAfter: 40 })
+    await open()
+    await openRow('languages')
+    await tap('Tulu')
+    await done('languages')
+    await save()
+    expect(rowHint('languages', 'Too many requests')).toBeTruthy()
+    expect(mockToast.mock.calls).toEqual([['Couldn’t save. Try again.', 'error', { haptic: 'error' }]])
   })
 
   it('changing the refused field clears its sentence; saving again clears the rest', async () => {

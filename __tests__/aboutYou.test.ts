@@ -83,6 +83,7 @@ describe('the about-you editor (MV-CU01)', () => {
 })
 
 describe('what a refused fact says (D-110)', () => {
+  // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
   const SENT = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
   const LIMITED = 'RATE_LIMITED'
 
@@ -94,6 +95,10 @@ describe('what a refused fact says (D-110)', () => {
 
   it.each([undefined, '', '  ', 'HTTP 429 (/profiles/me)', 'HTTP 429 Too Many Requests (/profiles/me)'])('the limit with no sentence from the server (%j): a neutral line, never the request’s own text', (error) => {
     expect(tierBRefusals({ languages: [] }, { errorCode: LIMITED, error })).toEqual({ languages: 'Not saved. Try again tomorrow.' })
+  })
+
+  it.each([[{ message: SENT }], [[SENT]], [429]])('the limit with something that is not text (%j): the same neutral line, never drawn', (error) => {
+    expect(tierBRefusals({ languages: [] }, { errorCode: LIMITED, error: error as never })).toEqual({ languages: 'Not saved. Try again tomorrow.' })
   })
 
   it.each([undefined, 'SERVER_ERROR'])('told by the code, never by the words: the same sentence with code %j is an ordinary failure', (errorCode) => {
