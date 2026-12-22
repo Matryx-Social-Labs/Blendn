@@ -453,10 +453,10 @@ describe('Next up, the rows and the lock (GO-14, audit C11/C13/C14)', () => {
   })
 
   it('a row past today carries its own day, since headings are by week now', async () => {
-    // Only Date is faked: nine days on from the real clock is next year from 23 December, and the app then writes the year.
+    // The date is fixed and the timers still run: nine days on from the real clock is next year from 23 December, and the app then writes the year.
     jest.useFakeTimers({ now: new Date('2026-10-20T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
     try {
-      const events = [upcoming('a'), upcoming('b', { startTime: '2026-10-29T14:30:00Z', endTime: '2026-10-29T16:30:00Z' })].map((e) => ({ ...e, rsvpStatus: 'going' }))
+      const events = [upcoming('a'), upcoming('b', { startTime: '2026-10-29T14:30:00Z', endTime: '2026-10-29T16:30:00Z', timezone: 'Asia/Kolkata' })].map((e) => ({ ...e, rsvpStatus: 'going' }))
       api.getMyRsvps.mockResolvedValue({ success: true, data: { events, pagination: page(1, 2, false) } } as never)
       await open()
       const row = (await screen.findAllByLabelText(/^Event b/))[0]
