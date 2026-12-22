@@ -78,6 +78,8 @@ let mockExpiredAccess: string | null = null
 const mockExpired = new Set<string>()
 /** The next token refresh waits for this before it answers (one-shot). */
 let mockHoldRefresh: Promise<void> | null = null
+/** The next token refresh is refused: the server has ended the session (one-shot). */
+let mockRefuseRefresh = false
 /** The bearer each session read carried, in order. */
 let sessionBearers: (string | null)[] = []
 /** A new process: memory is gone, and the native queue with it; the keychain and AsyncStorage are what is left. */
@@ -93,6 +95,7 @@ beforeEach(() => {
   mockExpiredAccess = null
   mockExpired.clear()
   mockHoldRefresh = null
+  mockRefuseRefresh = false
   mockLog.length = 0
   signedOutOnServer = 0
   jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
@@ -103,6 +106,10 @@ beforeEach(() => {
       const hold = mockHoldRefresh
       mockHoldRefresh = null
       if (hold) await hold
+      if (mockRefuseRefresh) {
+        mockRefuseRefresh = false
+        return json(401, { success: false, error: 'Invalid or expired refresh token' })
+      }
       const n = session++
       return json(200, { success: true, data: { accessToken: `access-${n}`, refreshToken: `refresh-${n}` } })
     }
@@ -157,6 +164,38 @@ it('a sign-out still waiting on the server does not clear the session signed in 
   await expect(leaving).resolves.toEqual({ success: true })
   expect(mockSecure.get(ACCESS)).toBe(stored)
   expect((await auth.getCurrentUser())?.id).toBe(USER.id)
+  await auth.signOut()
+})
+
+it('the end of a session behind a stuck native queue leaves the account signed in after it alone (SCRUM-1697)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  let free = () => {}
+  void mockQueue('stuck', () => new Promise<void>((resolve) => (free = resolve)))
+  // The server ends the session: memory is cleared at once, the keychain's deletes wait behind the stuck call.
+  mockExpired.add((await TokenStorage.getAccessToken())!)
+  mockRefuseRefresh = true
+  const ending = apiClient.getSession()
+  await jest.advanceTimersByTimeAsync(0)
+  expect(await TokenStorage.getAccessToken()).toBeNull()
+  // Signed out, and another account signed in, before the queue frees.
+  const leaving = auth.signOut()
+  const arriving = auth.signInWithEmail('b@b.c', 'pw')
+  await jest.advanceTimersByTimeAsync(5_000)
+  await Promise.all([leaving, arriving])
+  const refresh = await TokenStorage.getRefreshToken()
+  expect(refresh).not.toBeNull()
+
+  free()
+  await jest.advanceTimersByTimeAsync(1_000)
+  await ending
+
+  expect((await auth.getCurrentUser())?.id).toBe(USER.id)
+  expect(await TokenStorage.getRefreshToken()).toBe(refresh)
+  await expect(consumeSessionEnd()).resolves.toBeNull()
+  // The keychain holds it too: the next launch is signed in.
+  relaunch()
+  expect((await auth.reinitializeAuth()).user?.id).toBe(USER.id)
+  expect(mockSecure.get(REFRESH)).toBe(refresh)
   await auth.signOut()
 })
 
