@@ -2,19 +2,20 @@
  * Settings › Help › Tips (R4-2): every coach-mark sentence, grouped by screen, reading only. The sentences live with their
  * marks; this fails when one drifts from the list.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() }, useIsFocused: () => true }))
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 62, bottom: 34, left: 0, right: 0 }) }))
 jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u_me' } }), currentUserId: () => 'u_me' }))
 
 import { router } from 'expo-router'
 import TipsScreen from '../app/tips'
 import { COACH_TIPS } from '../lib/coachMarks'
+import { COLOR, FONT_FAMILY } from '../lib/design/tokens'
 
 const source = (path: string) => readFileSync(join(__dirname, '..', path), 'utf8')
 
@@ -28,7 +29,7 @@ describe('the Tips screen', () => {
     }
   })
 
-  // Board remaining-screens 04 A: grouped by the night, in its order, one card per group, the labels in sentence case.
+  // Board remaining-screens 04 A: grouped by the night, in its order, the labels in sentence case.
   it('groups the tips by the night, in the night’s order, with sentence-case labels', async () => {
     await render(<TipsScreen />)
     const groups = screen.getAllByRole('header').filter((h) => h.props.children !== 'Tips')
@@ -61,6 +62,61 @@ describe('the Tips screen', () => {
     await render(<TipsScreen />)
     await fireEvent.press(screen.getByLabelText('Back'))
     expect(router.back).toHaveBeenCalled()
+  })
+})
+
+/** Mock-up 21 at 402 pt wide, by its measured boxes: a rail down the night, one stop per moment. */
+describe('mock-up 21', () => {
+  const window = Dimensions.get('window')
+  const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)
+  const textStyle = (words: string | RegExp) => StyleSheet.flatten(screen.getByText(words).props.style)
+  const draw = async (fontScale = 1) => {
+    await act(async () => Dimensions.set({ window: { ...window, fontScale }, screen: { ...window, fontScale } }))
+    await render(<TipsScreen />)
+  }
+  afterEach(() => act(async () => Dimensions.set({ window, screen: window })))
+
+  it('starts at y 128 with the intro, 15/20 regular, and the first stop 32 under it', async () => {
+    await draw()
+    const content = StyleSheet.flatten(screen.getByTestId('tips-scroll').props.contentContainerStyle)
+    expect(content).toMatchObject({ paddingTop: 128, paddingHorizontal: 24 })
+    expect(content.gap).toBeUndefined()
+    expect(textStyle(/^Each tip shows once/)).toMatchObject({ marginBottom: 32, fontSize: 15, lineHeight: 20, color: COLOR.textSecondary, fontFamily: FONT_FAMILY.brand[400] })
+  })
+
+  it('each stop: 28 in, 32 to the next (none after the last), no card', async () => {
+    await draw()
+    expect(styleOf('tips-before-you-go')).toMatchObject({ paddingLeft: 28, paddingBottom: 32 })
+    expect(styleOf('tips-after')).toMatchObject({ paddingLeft: 28, paddingBottom: 0 })
+    expect(styleOf('tips-before-you-go-card')?.borderWidth).toBeUndefined()
+  })
+
+  it('a white 8 pt dot level with the moment’s name, and a 16% line from under it to the next', async () => {
+    await draw()
+    expect(styleOf('tips-at-the-door-dot')).toMatchObject({ position: 'absolute', left: 0, top: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: COLOR.textPrimary })
+    expect(styleOf('tips-at-the-door-line')).toMatchObject({ position: 'absolute', left: 3.5, top: 20, bottom: 2, width: 1, backgroundColor: COLOR.hairlineStrong })
+  })
+
+  it('the moment in 20/500, its first tip 28 under the stop’s top; a tip in 16/22, its place 4 under it, 16 to the next', async () => {
+    await draw()
+    const name = textStyle('Inside')
+    expect(name).toMatchObject({ fontSize: 20, lineHeight: 28, fontFamily: FONT_FAMILY.brand[500], color: COLOR.textPrimary })
+    // A 28 line drawn where the mock-up has 20: 4 up, and the gap under it 4 less.
+    expect(name.marginTop + name.lineHeight + name.marginBottom).toBe(28)
+    expect(textStyle('Swipe a chat left to mute it.')).toMatchObject({ fontSize: 16, lineHeight: 22, fontFamily: FONT_FAMILY.brand[400], color: COLOR.textPrimary })
+    const where = textStyle(/^The Banter · /)
+    expect(where).toMatchObject({ fontSize: 13, lineHeight: 20, color: COLOR.textTertiary })
+    expect(where.marginTop + where.lineHeight + where.marginBottom).toBe(4 + 16)
+    expect(styleOf('tips-inside-card').gap).toBe(16)
+  })
+
+  it('at the largest text the dot stays level with the name it marks', async () => {
+    await draw(3)
+    const cap = screen.getByText('Inside').props.maxFontSizeMultiplier
+    const name = textStyle('Inside')
+    const middle = name.marginTop + (name.lineHeight * Math.min(3, cap)) / 2
+    expect(styleOf('tips-inside-dot').top + 4).toBeCloseTo(middle)
+    expect(styleOf('tips-inside-line').top).toBeCloseTo(middle + 10)
   })
 })
 

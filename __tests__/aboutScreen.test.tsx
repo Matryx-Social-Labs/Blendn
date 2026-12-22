@@ -126,7 +126,9 @@ it('sets the wordmark on one line, shrunk to fit', async () => {
 /** Mock-up 19 at 402 pt wide, by its measured boxes (x, y, w x h). */
 describe('mock-up 19', () => {
   const window = Dimensions.get('window')
-  const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
+  // The mark and the glyphs are hidden from a screen reader: the name and the pill's label say them.
+  const hidden = { includeHiddenElements: true }
+  const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id, hidden).props.style)
   beforeEach(async () => {
     await act(async () => Dimensions.set({ window: { ...window, fontScale: 1 }, screen: { ...window, fontScale: 1 } }))
     await render(<AboutScreen />)
@@ -138,7 +140,7 @@ describe('mock-up 19', () => {
     expect(styleOf('about-mark')).toMatchObject({ width: 48, height: 48 })
     expect(styleOf('about-mark').borderRadius).toBeUndefined()
     // The brand gradient is the mark's own ink now, not a disc's fill.
-    expect(within(screen.getByTestId('about-mark')).getByTestId('about-mark-drawn').props.accessibilityLabel).toBe('gradient')
+    expect(within(screen.getByTestId('about-mark', hidden)).getByTestId('about-mark-drawn', hidden).props.accessibilityLabel).toBe('gradient')
   })
 
   it('starts at the left gutter, the mark at y 136 and 12 from its name', () => {
@@ -178,12 +180,12 @@ describe('mock-up 19', () => {
   it('turns the copy glyph into a tick while the copy is fresh, then back', async () => {
     jest.useFakeTimers()
     try {
-      expect(screen.getByTestId('about-version-copy')).toBeTruthy()
+      expect(screen.getByTestId('about-version-copy', hidden)).toBeTruthy()
       await act(async () => fireEvent.press(screen.getByTestId('about-version')))
-      expect(screen.getByTestId('about-version-copied')).toBeTruthy()
-      expect(screen.queryByTestId('about-version-copy')).toBeNull()
+      expect(screen.getByTestId('about-version-copied', hidden)).toBeTruthy()
+      expect(screen.queryByTestId('about-version-copy', hidden)).toBeNull()
       await act(async () => jest.advanceTimersByTime(COPIED_MS))
-      expect(screen.getByTestId('about-version-copy')).toBeTruthy()
+      expect(screen.getByTestId('about-version-copy', hidden)).toBeTruthy()
     } finally {
       jest.useRealTimers()
     }
@@ -192,6 +194,6 @@ describe('mock-up 19', () => {
   it('shows no tick for a copy the clipboard refused', async () => {
     ;(Clipboard.setStringAsync as jest.Mock).mockRejectedValueOnce(new Error('no'))
     await act(async () => fireEvent.press(screen.getByTestId('about-version')))
-    expect(screen.queryByTestId('about-version-copied')).toBeNull()
+    expect(screen.queryByTestId('about-version-copied', hidden)).toBeNull()
   })
 })

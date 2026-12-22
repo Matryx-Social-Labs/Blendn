@@ -313,8 +313,8 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       atScale(1)
       await render(row('flat', true))
       await act(async () => {})
-      const { minHeight, paddingVertical } = flat('r')
-      expect({ minHeight, paddingVertical }).toEqual({ minHeight: 72, paddingVertical: 4 })
+      const { minHeight, paddingVertical, paddingBottom } = flat('r')
+      expect({ minHeight, paddingVertical, paddingBottom }).toEqual({ minHeight: 72, paddingVertical: 4, paddingBottom: 4 })
       expect(2 * paddingVertical + TYPE.bodyStrong.lineHeight + 2 * TYPE.meta.lineHeight).toBe(72)
     })
 
@@ -345,11 +345,12 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(drawn(content).tall).toBe(72)
     })
 
-    it.each([['list', 56], ['card', 48]] as const)('%s: keeps %d, with the same above and below (control)', async (look, tall) => {
+    // A list row with a hint takes 16 (mock-up 19's Grievances); a card row keeps its 8.
+    it.each([['list', 56, 16], ['card', 48, 8]] as const)('%s: keeps %d, with the same above and below (control)', async (look, tall, paddingVertical) => {
       atScale(1)
       await render(row(look))
       await act(async () => {})
-      expect(flat('r')).toMatchObject({ minHeight: tall, paddingVertical: 8 })
+      expect(flat('r')).toMatchObject({ minHeight: tall, paddingVertical })
       expect(flat('r').paddingBottom).toBeUndefined()
     })
 
@@ -383,7 +384,8 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       atScale(3)
       await render(row('flat', true))
       await act(async () => {})
-      expect(flat('r')).toMatchObject({ minHeight: 72, paddingVertical: 8 })
+      // 9 under: the flat row's 8 and its line.
+      expect(flat('r')).toMatchObject({ minHeight: 72, paddingVertical: 8, paddingBottom: 9 })
       expect(flat('r').height).toBeUndefined()
     })
 
