@@ -112,6 +112,21 @@ it('a stored token read that comes back empty late does the same: the session in
   await expectItStands()
 })
 
+it('a stored token read that lands late is not used: nothing is refreshed with the token of the session in place', async () => {
+  const late = held(() => 'r9')
+  jest.spyOn(TokenStorage, 'refreshTokenOrUnknown').mockReturnValueOnce(late.promise)
+  server(() => json(200, { success: true, data: { accessToken: 'b2', refreshToken: 'r10' } }))
+  const waiting = apiClient.getSession()
+  await settle()
+  await anotherSession()
+
+  late.land()
+
+  expect((await waiting).success).toBe(false)
+  expect((fetch as jest.Mock).mock.calls.filter(([url]) => String(url).endsWith('/api/mobile/auth/refresh'))).toEqual([])
+  await expectItStands()
+})
+
 it('the reason in a late refusal is not given when the session in place ends', async () => {
   const late = held(refusedWithReason)
   server(() => late.promise, refused)
