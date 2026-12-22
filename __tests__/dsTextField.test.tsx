@@ -92,6 +92,12 @@ describe('<TextField>', () => {
     for (const h of haptics) expect(h).not.toHaveBeenCalled()
   })
 
+  it('disabled by its own refusal: not dimmed, so the sentence reads', async () => {
+    await render(field({ value: '', disabled: true, error: 'No.' }))
+    expect(flat('f').opacity).toBeUndefined()
+    expect(input().props.editable).toBe(false)
+  })
+
   it('disabled: 45%, not editable, announced', async () => {
     await render(field({ value: 'sam@blendn.app', disabled: true }))
     expect(flat('f').opacity).toBe(OPACITY.disabled)
