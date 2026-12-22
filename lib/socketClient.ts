@@ -501,7 +501,7 @@ export async function connect(opts: { force?: boolean; renewed?: boolean } = {})
     setupSocketHandlers(socket)
 
     const dialled = socket
-    // One renewal until the server lets a connection in: refused again, the app waits for the next connect() (SCRUM-1679).
+    // The connection made with a renewed token does not renew again unless the server lets it in first (SCRUM-1679).
     let mayRenew = !opts.renewed
 
     // Wait for connection

@@ -55,6 +55,7 @@ const goodToken = (name: string) => `${base64url({ alg: 'HS256' })}.${base64url(
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const tokenRefused = () => new Error('Invalid or expired token')
+const networkError = () => Object.assign(new Error('websocket error'), { type: 'TransportError' })
 
 let client: typeof import('../lib/apiClient')
 let socketClient: typeof import('../lib/socketClient')
@@ -71,6 +72,16 @@ const tokenSent = () => new Promise<string | null>((resolve) => newest().auth(({
 async function refuse(error: Error) {
   newest().fire('connect_error', error)
   await settle()
+}
+/** Holds the renewal's answer. Call what it returns to let it through. */
+function holdRenewal() {
+  const answer = answerRenewal
+  let land!: () => void
+  answerRenewal = () => new Promise((resolve) => { land = () => resolve(answer() as Response) })
+  return async () => {
+    land()
+    await settle()
+  }
 }
 
 beforeEach(async () => {
@@ -153,22 +164,32 @@ it('the renewal is refused with a named reason: the session ends, and nothing co
 })
 
 it('disconnected while the renewal is out: its answer does not connect again', async () => {
-  let land!: () => void
-  const answer = answerRenewal
-  answerRenewal = () => new Promise((resolve) => { land = () => resolve(answer() as Response) })
+  const land = holdRenewal()
   await refuse(tokenRefused())
   expect(renewals).toBe(1)
 
   socketClient.disconnect()
-  land()
-  await settle()
+  await land()
 
   expect(mockSockets).toHaveLength(1)
 })
 
+it('dialled again while the renewal is out: its answer does not replace that connection, which retries by itself', async () => {
+  const land = holdRenewal()
+  await refuse(tokenRefused())
+  void socketClient.connect()
+  await settle()
+  await refuse(networkError())
+  expect(mockSockets).toHaveLength(2)
+
+  await land()
+
+  expect(mockSockets).toHaveLength(2)
+})
+
 it.each([
   ['the server could not check', () => new Error('Authentication failed')],
-  ['the network', () => Object.assign(new Error('websocket error'), { type: 'TransportError' })],
+  ['the network', networkError],
   ['the account is suspended', () => Object.assign(new Error('Authentication required'), { data: { code: 'ACCOUNT_SUSPENDED' } })],
 ])('negative control: a refusal that is not about the token asks for no renewal: %s', async (_why, error) => {
   await refuse(error())
