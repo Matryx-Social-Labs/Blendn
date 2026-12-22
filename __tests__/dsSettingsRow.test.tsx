@@ -318,6 +318,48 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(2 * paddingVertical + TYPE.bodyStrong.lineHeight + 2 * TYPE.meta.lineHeight).toBe(72)
     })
 
+    /** How tall the row comes out around `content` (jest has no layout), and what is left under it once the line is drawn. */
+    const drawn = (content: number) => {
+      const { minHeight, padding, paddingVertical = padding, paddingTop = paddingVertical, paddingBottom = paddingVertical } = flat('r')
+      return { tall: Math.max(minHeight, paddingTop + content + paddingBottom), under: paddingBottom + line().marginTop }
+    }
+    const lines = (hint: number) => TYPE.bodyStrong.lineHeight + hint * TYPE.meta.lineHeight
+
+    it.each([
+      ['a two-line hint (Show online status)', lines(2), 81],
+      ['a three-line hint (Friends can see I’m here)', lines(3), 101],
+      ['a 48 pt face (the account row)', 48, 65],
+      ['a one-line hint', lines(1), 64],
+      ['a title alone', lines(0), 64],
+    ])('flat: %s is as tall as mock-up 07 draws it, the line after the 8 and not over it', async (_, content, tall) => {
+      atScale(1)
+      await render(row('flat'))
+      await act(async () => {})
+      expect(drawn(content)).toEqual({ tall, under: 8 })
+    })
+
+    it.each([lines(1), lines(2)])('tall: holds its 72 around %d pt (control)', async (content) => {
+      atScale(1)
+      await render(row('flat', true))
+      await act(async () => {})
+      expect(drawn(content).tall).toBe(72)
+    })
+
+    it.each([['list', 56], ['card', 48]] as const)('%s: keeps %d, with the same above and below (control)', async (look, tall) => {
+      atScale(1)
+      await render(row(look))
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: tall, paddingVertical: 8 })
+      expect(flat('r').paddingBottom).toBeUndefined()
+    })
+
+    it('a row outside a group keeps 16 all round (control)', async () => {
+      await render(<SettingsRow icon="bell" title="Waves" testID="r" />)
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: 56, padding: 16 })
+      expect(flat('r').paddingBottom).toBeUndefined()
+    })
+
     it('a row of a group that is not tall keeps its 8 at the default size (control)', async () => {
       atScale(1)
       await render(row('flat'))
