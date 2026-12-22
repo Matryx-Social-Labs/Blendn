@@ -241,7 +241,7 @@ function EditAboutYouScreenContent() {
         if (!r.success) {
           if (anySaved) invalidate(authUser.id)
           // The sentence goes under the field the server refused (the limit is the server's: three a day); the toast only says what landed.
-          const refused = tierBRefusals(tierB, r.errorCode)
+          const refused = tierBRefusals(tierB, r)
           setTierBError(refused)
           scrollToFirstRefused(refused)
           refuse(anySaved ? `Saved, except your ${tierBNames(tierB)}.` : 'Couldn’t save. Try again.')

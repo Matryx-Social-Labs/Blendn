@@ -208,13 +208,14 @@ describe('fields as rows that open sheets (Me + settings A 04)', () => {
   })
 
   it('a refused field says so on its row, in the server’s sentence', async () => {
-    api.updateProfile.mockResolvedValue({ success: false, error: 'x', errorCode: 'RATE_LIMITED' })
+    const sentence = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
+    api.updateProfile.mockResolvedValue({ success: false, error: sentence, errorCode: 'RATE_LIMITED' })
     await open()
     await openRow('home-state')
     await tap('Goa')
     await done('home-state')
     await save()
-    expect(rowHint('home-state', 'Not saved: you’ve changed this three times today. Try again tomorrow.')).toBeTruthy()
+    expect(rowHint('home-state', sentence)).toBeTruthy()
   })
 })
 
@@ -746,10 +747,10 @@ describe('the sweep: ChipSet and the this-or-that pair', () => {
 })
 
 describe('a partly saved profile (the sweep §4): the sentence goes under the field, the toast says what landed', () => {
-  const LIMIT = 'Not saved: you’ve changed this three times today. Try again tomorrow.'
-  const refuse = (errorCode?: string) => api.updateProfile.mockResolvedValue({ success: false, error: 'x', errorCode })
+  const LIMIT = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
+  const refuse = (errorCode?: string, error: string | undefined = LIMIT) => api.updateProfile.mockResolvedValue({ success: false, error, errorCode })
 
-  it('a 429 on the Tier B write: the owner’s sentence on Home region’s row and, assertive, in its sheet; "Saved, except your home region."', async () => {
+  it('a 429 on the Tier B write: the server’s sentence, as sent, on Home region’s row and, assertive, in its sheet; "Saved, except your home region."', async () => {
     refuse('RATE_LIMITED')
     await open()
     await openRow('this-or-that')
@@ -767,7 +768,7 @@ describe('a partly saved profile (the sweep §4): the sentence goes under the fi
     expect(mockToast).toHaveBeenCalledWith('Saved, except your home region.', 'error', { haptic: 'error' })
   })
 
-  it('nothing landed: "Couldn’t save. Try again." and a retry line on any other refusal', async () => {
+  it('nothing landed: "Couldn’t save. Try again." and a retry line on any other refusal, whatever its words', async () => {
     refuse('SERVER_ERROR')
     await open()
     await openRow('languages')
