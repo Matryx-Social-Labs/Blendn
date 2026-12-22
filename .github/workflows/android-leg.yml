@@ -1,0 +1,347 @@
+# One Android leg on a hosted emulator: looking flows only, on a build with the real fonts. Started by hand, from dev only.
+#
+# READ BOTH COMMITS BEFORE A RUN. BUILD and DRIVE each wait for a reviewer, who approves only after that reading. Both commits
+# are in the run's title, because GitHub's API does not show a run's inputs. The title does not say which workflow file runs, and
+# another file can copy it: so the reviewer also checks that the run's path is .github/workflows/android-leg.yml, and that this
+# file at the run's head commit is the reviewed one.
+# This file cannot make the two commits safe. BUILD runs build_sha's code beside the licensed fonts, and its app is typed the
+# sign-in. The run.sh of flows_sha holds the sign-in, and runs beside the opened app, so the fonts, in the same job as APP_KEY.
+# Neither may come from a commit nobody read. With that done, what leaves a run is the job log (in BUILD, what npm and Gradle
+# print; in DRIVE, the flow files' hashes, the names of checks and of put-back fields, ok or FAILED, an install error's code,
+# and numbers: seconds, counts, load, screen size) and files encrypted with age. The checks below stop a mistake, not hostile
+# code in the same job.
+# The log takes a flow's line only if it has the shape of a result and its name is in that folder's checks.txt. The list comes
+# from flows_sha too: what keeps screen text out of it is the reading of every flow.
+# BUILD runs npm packages and Gradle, so the sign-in is not in that job: each job has an environment of its own, both dev only.
+# DRIVE runs nothing of build_sha on the machine, only the app inside the emulator.
+# The app goes from BUILD to DRIVE as an artifact encrypted to a key only DRIVE has: this repo is public, and the app holds the fonts.
+# No cache anywhere: Gradle's holds the bundled fonts, and a cache can be read from a fork's pull request.
+# Read both commits as code that can affect more than this run.
+name: android leg
+run-name: ${{ inputs.leg }}, build ${{ inputs.build_sha }}, flows ${{ inputs.flows_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_sha:
+        description: Commit to build, its diff read (40 characters)
+        required: true
+        type: string
+      flows_sha:
+        description: Commit the flow folder comes from, read line by line (40 characters)
+        required: true
+        type: string
+      leg:
+        description: Flow folder under .maestro/, and the part of it to run if it has parts
+        required: true
+        type: choice
+        options: [flows-663, flows-06 665, flows-06 668]
+
+permissions:
+  contents: read
+
+# One sign-in, one run at a time.
+concurrency:
+  group: android-leg
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  API_BASE_URL: https://staging-api.blendn.app
+  AGE_URL: https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+  AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+  # Public keys. The first one's private half is DRIVE's secret; the second one's never touches GitHub.
+  APP_RECIPIENT: age1pq1rpeksd8zrjt4xyfux723yz3782vpd3k5w9phze4amstnzc2kqp2fxvm602rg4d7xgvylv734qgy9dw63sm2xsqquuc8qnvx8daa6qvcr0hyr5ealrqjv6aqng6t6t27j8r8uvp0rvaj7kf3k54denrsnws2u8gq6dfatrycjcqzxn93mv2j0tnhs9gqja4pw6l68zhg3glfh3x9g7p96fxx0fqnfkwtnk6kxyka35dalvwx2w4aq7amc0n424rpumzqyt0qv3ztnqv7zxyfr0t96ufhadfv7ah5q8ndvpdpaprvm6dp4gcnjgggng2mx80ul3z5qryws8pm4xv3h4d7pwm6dvhyavhz4sfsxp24575w83tn7whqpxxlgvp9zf36v3fl5kczc4wvegd06rkdcp0tsxpczs5x42pyjdfqzv428zyw980mpk76nn8p7vwxgl5s7ykyhg6xpewpny6kw8xtruwe2wmn98x459m0ufwv4lw7wfxnasvqvj9xxht83kseljk5wx543l8q9a4qmd2jcyjj90daxusyklvftmq7mwgrf58fsa9le7pmx3hsrr87mwwxsvsuzcwcrewcs8dfv33ptgq4uq72pqgv35xdc6p4pjehph3mzwy5ltq50exqz2mxx5htux7q6t3zfxj8z9z6m937f630y96ued99uv3n4lxsun0c3mnwv3ull9qll6k0ngw5gpk7zas4uztra8q5055s2jp9shg3kn3tfkkrwctaqldwkmfgx652vpyej4yl0wl69sj7lx9f95qjy66zzzrfzg7lqd2l8w9pe4sg552a3se5spqm0g54sm3mkwu3ctyrm3rcr0rycug66s5e4qz4m8se3tj2q54q86egh0e3x3cj4ea0j22ueyvvq7ksgpg3xr7n9s7s6s332npxy3yvj9kspcxg59yjzgv69279n6sfwn5vph629ep72njwwjqkk4wm53745z0nrf6g9s2f2yxscug63cq9hkmr6p2c6e5tcjm7gu6xxzu5nruaghkq22pvn4yx9tfx02cuhlgu9n2wvzqz3vvfldjfz03gwjqe3n6mfeh0v9wnr5k4hwjqh2ckxh0r9fnq3x2a8xnpm67cwh5zur0vjrrmk23uys3v6qyr27jjxpjm43fzdrr87xg7ykz68phgujk8jxys8f2x0qgj4guy3u4euwr0xrtyxj35jq5m0l3ugsxay6xwvywc458nwsdp4pwt4l4mfjsuzs05a0g6ff320zd4yl795fddyefdp58r4sf7qruguswfkpcez0rhfy0c8hqtn3dvllemqsk3q5czvhpsed2ulkg4h0hm3vnvc95yj53az9zdd8wzyt3t9mwc3s4k29fywwe6w6j4j5ay4xrj5590d3f52ftr7nw5r9jpnkherwmeuc72hfxthrqkzgctn9nw99vwn23rgfxmgzfa0j5smcn5fvlee9rddytrdcys6ptuycrvxhm00x9r2776s552v4cwynpyuw2eargwcsdvuzyn0wxsnvuvew9rl9pf04g32vxy899mqy6lrzcasg0medva4kfr865x95fxz85yxwunp22gsrwwxgs4jjyk9sklefzrwjxqn9sywh35uxfwkr8azgd82n3lcqupftjgfhjh2rmp2w6vw725n6z9d0uq9zfc9yg5hevaduq0mkjayh6ns6dw6st34ewx25s86y5rj7uk8jzwrklk0qp48mstxuyuk75cr27939u98pt7wk470yw49lntmhtwnxmwfs52gg57suednjup6gdv324tqsuavl2e2gzxtcxnh0ahtxky4n2cql3cn6f0rgjlmejyenha3kckm8pz003t9zkycfska5n405xles60x5ahr2qsxnul9ml7qrxllmf944mncz0k8yqm2vfd5vdlvfu4w64mntv77c77a
+  RESULTS_RECIPIENT: age1pq1qzzxnffqesqzq8hzz64jmmrxg7sqrr72d6njt8zexvcnz23dcha8v6hjqzwhx474qy4uf33ft3d958rcq7fvwtntu2pjzezkt8gtegh9cacuskj0d3r28ge9kn5pm6wsd75ewps5lszv9zpe6m7qh9l2eptqcyn2ukcxrctdxev9se7gkxgpv0c6hjtp95sr2typ0f5336daydcv32rffctrhcum8g0ktk8mven8s4nkydg8l05k06dxegqjrf2s3j9m4ksezwf2exhu06v749hr2d6lcaej3zt9lzthv5h3yjre83htg6zwwnq8vhlv5qz4g9g5ga74f7jtd4ztamshdls655sv9ytrz3s2djmz5gxuh40wcc9wkksyc97z6g2zxkhqqtvmcs80clye4yd8q33t6gwukn3hhta4rg3f0wrh7dgpxd9zr8zqjvg3rfmf3zj8tsvpjgaqwujcje5cvgttj69ms8zsl5hjhg7c327uge3phqsrmgzcyynpxv0zfxzs8wgwygy0j2pg45t3qzhs48jel208mdefjyrg55cmra58yru5gyajlua870vedvq43h2xjxkamwjsm6zmvrags7vj8kmkck7t5434ukqs0myzrw5u3dan2966s0rga3fhp23vvqw82rw0xez3n9sszc6p0042tp4h4pkvcdm4v245p3uq7rgpl2sz2lcps4r4m2lsn22kdsyzhzh249pq920m5ax2zdf58fvmatu8p7pc8st9ku0uz5echwq669k4gyev2wd4cqqthd9fr6aj84ceje8eyu54uyzlzeyl9kyehgl3fwc2t97r9vm974rpnus9ycc4h34kcx33twj95xg0uuqzf8mn2l3rjv6y5ey0w96dlaztp5kn2agwerx7uq7s8nznu7t2rcgjhtjyqe0qdsdanucxzyarupuuyrmrjx79mj97ygxtngfvlzd95d289vcqqqaj8cyxgrmg32y4ns8ftrs50wg70stg55g4vyjnvavps38njsu7yzw26vptjelgerwaws5czmzm03ac78vegadrzlewp96cks57jpvec99fv69jt3dncw20k3dk4urlw0cjhdwhesznf8hluxzk0sfff2v8eezu2vte4fdxevuh6lq46kg52jffpmgdtpnmw3k3gppjws5eukzsjnvpx7y9yejflfujq5m3sly9j6ft8pmpzuy34hy9k5t9pkeefpmaf23cu9mx064jeudxzrr62epe89m0dpce445rftuyn4ze9enn4208pq2dxtreyedqveasfavpes0zk2tqwxz3sgnjr0hrg6jkpjsaf90nlwz6sqrzyqk4r8a4s2fhg8zzzc27arr2yus9fz57x3mzw4lq3253xs9xc298war2n8g729hxlkt9esmhrkh9tynj3gstxacn9cwghky27x7f4zvxved5v55me3rw7jcj8s4khwrc5qu9u3j8fcwfecj98f89fwqtw7g0cpx9hmqcvvmu02hynggrg3s93ga8hhypn8ynxuc8dxq9rsekv2q8m9tvyzwtz29ghlmc3g4m5x2437s32uf9ac2et6pjpw4asz523rqlf2unnlxmtpm0jf7tx4n7kjmcveptctleng5e3nsp7lxk3agt0c6ta22sgxn82kz57fk2ysstcxky4whvk89uxyanlrr4j5nnw8skduyypkmtr0m8vxugxu5nmau8uk8kx5ynxxxs62hnhepk0wkx8lhesmy4hjn8gdg9ndj8457pnxnre6kqtgtjr8p699ttcnr5fgrt4lenj7k4zpx0u329qzksmxev4kw2n0fw032xaar83p5z2spcg99r3k4x2ujca9g2knar93jxkegh3vx3txmqsh63lvkq7rmmrxenvuh0huvgw6aysrggg9zw5sljr8y2gyaaef3ngc2eaqul
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: android-leg-build # deploys from dev only: GitHub fails the job on any other branch
+    steps:
+      - name: Both commits are on a branch of this repo
+        # GitHub serves a fork's commit under this repo's name too, and this job hands the fonts to what it builds.
+        env:
+          BUILD_SHA: ${{ inputs.build_sha }}
+          FLOWS_SHA: ${{ inputs.flows_sha }}
+          LEG: ${{ inputs.leg }}
+        run: |
+          [[ $LEG =~ ^flows-[0-9]+( [0-9]+)?$ ]] || { echo "::error::leg is not a flow folder"; exit 1; }
+          git clone --quiet --bare --filter=tree:0 "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/history"
+          for sha in "$BUILD_SHA" "$FLOWS_SHA"; do
+            [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a commit is 40 hex characters"; exit 1; }
+            [ -n "$(git -C "$RUNNER_TEMP/history" branch --contains "$sha")" ] || { echo "::error::$sha is on no branch here"; exit 1; }
+          done
+          echo "build $BUILD_SHA, flows $FLOWS_SHA, leg $LEG"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.build_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install
+        # Without the step summary, here and wherever build_sha's code runs: it is a public page beside the log.
+        run: env -u GITHUB_STEP_SUMMARY npm ci
+
+      - name: Fonts
+        env:
+          PART_1: ${{ secrets.SATOSHI_FONTS_PART_1_B64 }}
+          PART_2: ${{ secrets.SATOSHI_FONTS_PART_2_B64 }}
+          PART_3: ${{ secrets.SATOSHI_FONTS_PART_3_B64 }}
+          PART_4: ${{ secrets.SATOSHI_FONTS_PART_4_B64 }}
+        run: |
+          umask 077
+          for i in 1 2 3 4; do
+            part=PART_$i
+            [ -n "${!part}" ] || { echo "::error::font part $i is not set"; exit 1; }
+            base64 -d <<<"${!part}" >"$RUNNER_TEMP/part$i" || { echo "::error::font part $i is not base64"; exit 1; }
+            export "SATOSHI_FONTS_PART_$i=$RUNNER_TEMP/part$i"
+          done
+          unset PART_1 PART_2 PART_3 PART_4 # the script reads the files, not these
+          env -u GITHUB_STEP_SUMMARY bash scripts/check-satoshi.sh
+          rm "$RUNNER_TEMP"/part[1-4]
+
+      - name: Build the x86_64 release APK
+        working-directory: android
+        env:
+          # The same four as a local build, so that a measure taken here can be compared with one taken there. All four are
+          # compiled into the app; the one kept as a secret is the one this repo does not hold already.
+          EXPO_PUBLIC_API_BASE_URL: ${{ env.API_BASE_URL }}
+          EXPO_PUBLIC_APP_ENV: development
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: 689347751270-9fn9ofnpd5kedobrqtorafvlgg2mhnd6.apps.googleusercontent.com
+          EXPO_NO_TELEMETRY: "1"
+          SENTRY_DISABLE_AUTO_UPLOAD: "true"
+        run: |
+          # Without it the app's landing is an error page.
+          [ -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID" ] || { echo "::error::EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is not set"; exit 1; }
+          env -u GITHUB_STEP_SUMMARY ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+
+      - name: Encrypt the app for DRIVE
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tar.gz" "$AGE_URL"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP" age/age
+          mkdir "$RUNNER_TEMP/upload"
+          "$RUNNER_TEMP/age/age" -r "$APP_RECIPIENT" -o "$RUNNER_TEMP/upload/app.apk.age" app/build/outputs/apk/release/app-release.apk
+        working-directory: android
+
+      - name: Only an encrypted file is in the upload folder
+        id: sealed
+        if: always()
+        run: &sealed |
+          cd "$RUNNER_TEMP/upload"
+          shopt -s nullglob dotglob
+          files=(*)
+          [ "${#files[@]}" = 1 ] && [[ ${files[0]} == *.age ]] && [ -f "${files[0]}" ] && [ ! -L "${files[0]}" ] ||
+            { echo "::error::the upload folder must hold one .age file and nothing else"; exit 1; }
+          [ "$(head -c 21 "${files[0]}")" = age-encryption.org/v1 ] || { echo "::error::the .age file is not encrypted"; exit 1; }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.sealed.outcome == 'success'
+        with:
+          name: app
+          overwrite: true
+          path: ${{ runner.temp }}/upload/app.apk.age
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  drive:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: android-leg
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+      MAESTRO_DISABLE_UPDATE_CHECK: "true"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+      LEG: ${{ inputs.leg }}
+      APP_ID: com.matryxsociallabs.blendn
+    steps:
+      - name: The flows, and nothing else of the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.flows_sha }}
+          persist-credentials: false
+          sparse-checkout: /.maestro/
+          sparse-checkout-cone-mode: false
+
+      - name: Name the files that will run
+        run: |
+          links=$(find .maestro -type l)
+          [ -z "$links" ] || { echo "::error::there is a link under .maestro, and the list below would not show it"; exit 1; }
+          test -f ".maestro/${LEG% *}/run.sh"
+          grep -qs '[^[:space:]]' ".maestro/${LEG% *}/checks.txt" || { echo "::error::the leg has no checks.txt, or an empty one"; exit 1; }
+          # All of them: one leg's run.sh uses files of the other folders.
+          find .maestro -type f -exec sha256sum {} + | sort -k 2
+
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          test -r /dev/kvm -a -w /dev/kvm
+
+      - name: Put adb on the path
+        run: |
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          echo "$ANDROID_HOME/platform-tools" >>"$GITHUB_PATH"
+
+      - name: Maestro and age, checked against their published sums
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  $RUNNER_TEMP/maestro.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >>"$GITHUB_PATH"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tar.gz" "$AGE_URL"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP" age/age
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}/in
+
+      - name: Open the app's artifact
+        # The secret is the whole file age-keygen wrote; age skips its comment lines.
+        env:
+          APP_KEY: ${{ secrets.APP_KEY }}
+        run: |
+          "$RUNNER_TEMP/age/age" -d -i - -o "$RUNNER_TEMP/app.apk" "$RUNNER_TEMP/in/app.apk.age" <<<"$APP_KEY" ||
+            { echo "::error::APP_KEY does not open the app"; exit 1; }
+
+      - name: Start the emulator and install the app
+        # By hand, not by an action, so that few third parties share a job with the sign-in: Maestro, age, the emulator with its
+        # system image, and the three actions used here.
+        run: |
+          export ANDROID_AVD_HOME=$RUNNER_TEMP/avd
+          mkdir "$ANDROID_AVD_HOME"
+          image='system-images;android-34;google_apis;x86_64'
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$image" emulator >"$RUNNER_TEMP/sdk.txt"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n leg --package "$image" --device pixel_6 >>"$RUNNER_TEMP/sdk.txt"
+          config=$ANDROID_AVD_HOME/leg.avd/config.ini
+          sed -i '/^hw\.lcd\.density/d; /^hw\.ramSize/d; /^hw\.cpu\.ncore/d' "$config"
+          printf 'hw.lcd.density=420\nhw.ramSize=4096M\nhw.cpu.ncore=2\n' >>"$config"
+          started=$SECONDS
+          nohup "$ANDROID_HOME/emulator/emulator" -avd leg -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim >"$RUNNER_TEMP/emulator.txt" 2>&1 &
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done' ||
+            { echo "::error::no boot in 300 s"; exit 1; }
+          echo "boot: $((SECONDS - started)) s"
+          adb shell input keyevent 82
+          # A "not responding" dialog covers the app and stops every flow. Hidden, but counted below.
+          adb shell settings put global hide_error_dialogs 1
+          adb logcat -b events -G 8M
+          size="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1)@$(adb shell wm density | grep -oE '[0-9]+' | tail -n 1)"
+          echo "screen: $size"
+          [ "$size" = 1080x2400@420 ]
+          adb logcat -b crash -c
+          started=$SECONDS
+          timeout 300 adb install "$RUNNER_TEMP/app.apk" >"$RUNNER_TEMP/install.txt" 2>&1 ||
+            { echo "::error::install: $(grep -oE 'INSTALL_[A-Z_]+' "$RUNNER_TEMP/install.txt" | tail -n 1)"; exit 1; }
+          echo "install: $((SECONDS - started)) s"
+          # The first launch after a cold boot can stall while Android is still busy, and with the dialog hidden the app is then
+          # killed. So it happens here, counted, and not inside a check.
+          started=$SECONDS
+          timeout 90 adb shell am start -W -n "$APP_ID/.MainActivity" >"$RUNNER_TEMP/warm-start.txt"
+          grep -q '^Status: ' "$RUNNER_TEMP/warm-start.txt" || { echo "::error::Android did not start the app"; exit 1; }
+          until [ "$(adb shell cat /proc/loadavg | cut -d. -f1)" -lt 2 ] || [ $((SECONDS - started)) -ge 180 ]; do sleep 5; done
+          adb logcat -d -b events >"$RUNNER_TEMP/warm-events.txt"
+          adb logcat -d -b crash >"$RUNNER_TEMP/warm-crash.txt"
+          crashes=$(grep -cE "Process: $APP_ID[,:]|>>> $APP_ID" "$RUNNER_TEMP/warm-crash.txt" || true)
+          echo "warm-up: $((SECONDS - started)) s, start $(grep -oE 'Status: [a-z]+' "$RUNNER_TEMP/warm-start.txt"), guest load $(adb shell cat /proc/loadavg | cut -d' ' -f1), stalls of the app: $(grep -c "am_anr.*$APP_ID" "$RUNNER_TEMP/warm-events.txt" || true), crashes of the app: $crashes"
+          [ "$crashes" = 0 ]
+          adb shell am force-stop "$APP_ID"
+          adb logcat -b events -c
+          adb logcat -b crash -c
+
+      - name: Drive
+        # Looking flows only: SAVES is never set here.
+        id: drive
+        timeout-minutes: 40
+        env:
+          MAESTRO_EMAIL: ${{ secrets.MAESTRO_EMAIL }}
+          MAESTRO_PASSWORD: ${{ secrets.MAESTRO_PASSWORD }}
+          MAESTRO_USER_ID: ${{ secrets.MAESTRO_USER_ID }}
+          API_BASE: ${{ env.API_BASE_URL }}
+          OUT: ${{ runner.temp }}/out
+          APK: ${{ runner.temp }}/app.apk # the file installed above: a flow may check that it is the app on the screen
+        run: |
+          # A line break would put an empty line in the list of values that run.sh keeps out of its own logs, and remove every line.
+          for name in MAESTRO_EMAIL MAESTRO_PASSWORD MAESTRO_USER_ID; do
+            [[ -n ${!name} && ${!name} != *[$'\r\n']* ]] || { echo "::error::$name is empty or has a line break in it"; exit 1; }
+          done
+          mkdir -p "$OUT"
+          # The log takes a line only if it has the shape of a result and its name, up to the first ': ', is a line of checks.txt.
+          # Anything else is counted here and kept for the sealed file, so a flow with a fault can print no text that it typed or
+          # read, only numbers of up to five digits after a listed name.
+          result="^[A-Za-z0-9_][A-Za-z0-9 ,'()_-]{0,60}: (ok|FAILED|STOPPED|not counted|not run|[0-9]{1,5}( s)?)(, [0-9]{1,5} s)?$"
+          # All that put-back.mjs can name.
+          field='(location|occupation|bio|education|goals|intent_default|show_badges|languages|home_state|sun_sign|sign_system)( is not in the answer)?'
+          field="($field|profile|interests|this or that|languages, region, sign|limited fields not restored, daily limit|sign-out|stopped before the end|not started)"
+          fields="^put-back: FAILED: $field(; $field)*$"
+          read -r folder part <<<"$LEG"
+          checks=$(<".maestro/$folder/checks.txt")
+          set +e
+          # Without GitHub's file channels, against a mistake: run.sh comes from flows_sha, and the filter does not cover the step summary.
+          env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_STATE \
+            bash ".maestro/$folder/run.sh" ${part:+"$part"} 2>&1 | tee "$RUNNER_TEMP/said.txt" | grep --line-buffered -E "$result|$fields" |
+            while IFS= read -r line; do
+              ! grep -qxF -e "${line%%: *}" <<<"$checks" || echo "$line"
+            done | tee "$RUNNER_TEMP/printed.txt"
+          status=${PIPESTATUS[0]}
+          echo "lines kept back: $(($(grep -c '' "$RUNNER_TEMP/said.txt") - $(grep -c '' "$RUNNER_TEMP/printed.txt")))"
+          grep -qE ': ok(, [0-9]+ s)?$' "$RUNNER_TEMP/printed.txt" || { echo "::error::not one check passed"; status=1; }
+          exit "$status"
+
+      - name: No crash, no stall
+        if: always() && steps.drive.outcome != 'skipped'
+        timeout-minutes: 3
+        run: |
+          # adb waits for ever for an emulator that is gone.
+          timeout 30 adb logcat -d >"$RUNNER_TEMP/logcat.txt"
+          timeout 30 adb logcat -d -b crash >"$RUNNER_TEMP/logcat-crash.txt"
+          timeout 30 adb logcat -d -b events >"$RUNNER_TEMP/logcat-events.txt"
+          count() { grep -c "$1" "$RUNNER_TEMP/$2" || true; }
+          fatal=$(count 'FATAL EXCEPTION' logcat-crash.txt)
+          native=$(count ">>> $APP_ID" logcat-crash.txt)
+          stalls=$(count "am_anr.*$APP_ID" logcat-events.txt)
+          echo "fatal exceptions: $fatal, native crashes of the app: $native, times the app stopped responding: $stalls"
+          [ "$fatal$native$stalls" = 000 ]
+
+      - name: Seal what there is
+        # Also when the emulator or the install failed: the reason is in these files and nowhere in the log.
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p out upload
+          for name in said sdk emulator install warm-start warm-events warm-crash logcat logcat-crash logcat-events; do
+            [ ! -e "$name.txt" ] || cp "$name.txt" out/
+          done
+          tar -cf - out | age/age -r "$RESULTS_RECIPIENT" -o upload/leg.tar.age
+
+      - name: Only an encrypted file is in the upload folder
+        id: sealed
+        if: always()
+        run: *sealed
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.sealed.outcome == 'success'
+        with:
+          name: leg-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/upload/leg.tar.age
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
