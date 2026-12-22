@@ -453,10 +453,17 @@ describe('Next up, the rows and the lock (GO-14, audit C11/C13/C14)', () => {
   })
 
   it('a row past today carries its own day, since headings are by week now', async () => {
-    api.getMyRsvps.mockResolvedValue({ success: true, data: { events: rows, pagination: page(1, 2, false) } } as never)
-    await open()
-    const row = (await screen.findAllByLabelText(/^Event b/))[0]
-    expect(row.props.accessibilityLabel).toMatch(/, \d+ [A-Z][a-z]{2} · /)
+    // Only Date is faked: nine days on from the real clock is next year from 23 December, and the app then writes the year.
+    jest.useFakeTimers({ now: new Date('2026-10-20T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    try {
+      const events = [upcoming('a'), upcoming('b', { startTime: '2026-10-29T14:30:00Z', endTime: '2026-10-29T16:30:00Z' })].map((e) => ({ ...e, rsvpStatus: 'going' }))
+      api.getMyRsvps.mockResolvedValue({ success: true, data: { events, pagination: page(1, 2, false) } } as never)
+      await open()
+      const row = (await screen.findAllByLabelText(/^Event b/))[0]
+      expect(row.props.accessibilityLabel).toMatch(/, 29 Oct · /)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('no nights are kept behind Blend’n+ (launch gate 5): an old server’s lockedCount draws no row', async () => {
