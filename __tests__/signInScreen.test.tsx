@@ -314,6 +314,8 @@ describe('the focused field over the keyboard', () => {
     'sign-in-name': { top: 292, own: 0, height: 84 },
     'sign-in-age': { top: 392, own: 100, height: 112 },
   }
+  /** The server's sentence for the whole form, at the largest text: the last of the stack, a gap under Age. */
+  const FORM_ERROR = { top: 520, height: 144 }
   const VISIBLE = 316
   const CONTENT = 528
   const STACK = 504
@@ -321,6 +323,7 @@ describe('the focused field over the keyboard', () => {
   let measure: jest.SpyInstance
   /** What an error line has added under a field since it was laid out. */
   let grown: Record<string, number>
+  type Child = { props?: { testID?: string; children?: Child } }
   const stackOf = () => screen.getByTestId('sign-in-mode').parent!.parent!.parent!
 
   beforeEach(async () => {
@@ -328,9 +331,11 @@ describe('the focused field over the keyboard', () => {
     scrollTo = jest.spyOn(ScrollView.prototype as unknown as ScrollView, 'scrollTo').mockImplementation(() => {})
     // The tops are the stack's, so only the stack may be measured from: the switch, its wrap, its piece, then the stack.
     const stackLayout = () => stackOf().props.onLayout
-    measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: { props?: { testID?: string } } } }, to: { props: { onLayout?: unknown } }, found: (x: number, y: number, w: number, h: number) => void) {
-      const id = this.props.children?.props?.testID ?? ''
-      const piece = PIECES[id]
+    measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: Child } }, to: { props: { onLayout?: unknown } }, found: (x: number, y: number, w: number, h: number) => void) {
+      // The piece's own child, or the card inside its presence.
+      const child = this.props.children?.props
+      const id = child?.testID ?? child?.children?.props?.testID ?? ''
+      const piece = id === 'sign-in-error' ? FORM_ERROR : PIECES[id]
       if (piece && to.props.onLayout && to.props.onLayout === stackLayout()) found(0, piece.top, 342, piece.height + (grown[id] ?? 0))
     } as never)
     await render(<SignIn />)
@@ -362,19 +367,24 @@ describe('the focused field over the keyboard', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y }))
   })
 
+  /** The stack takes its new size, and the sheet eases to it. */
+  const stackGrows = async (by: number) => {
+    jest.useFakeTimers()
+    await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT + by)
+    await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: STACK + by } } })
+    await act(async () => {
+      jest.advanceTimersByTime(1000)
+    })
+  }
+
   // The Android drive of 2026-12-22, largest text: a refused Name took the focus, the scroll went to its box, and
   // "Enter your name." arrived after it, half under the button.
   const errorArrives = async (field: string, by: number, keys = true) => {
     keysUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keys)
     await fireEvent(screen.getByTestId(`sign-in-${field}-input`), 'focus')
     scrollTo.mockClear()
-    jest.useFakeTimers()
     grown = { [`sign-in-${field}`]: by }
-    await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT + by)
-    await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: STACK + by } } })
-    await act(async () => {
-      jest.advanceTimersByTime(1000)
-    })
+    await stackGrows(by)
   }
 
   it.each([
@@ -393,6 +403,69 @@ describe('the focused field over the keyboard', () => {
   it('a stack that only moved, the title stepping aside, is not scrolled', async () => {
     await errorArrives('age', 0)
     expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  /*
+   * The simulator drive of 2026-12-22, largest text: the server's sentence for the whole form came in under the last
+   * field, the scroll stayed on the field with the focus, and the sentence was under the button.
+   */
+  describe('the sentence for the whole form', () => {
+    const FORM_ERROR_Y = FORM_ERROR.top + FORM_ERROR.height + (CONTENT - STACK) - VISIBLE
+    const serverRefuses = async (focused: string, keys = true) => {
+      keysUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keys)
+      mockSignUp.mockResolvedValue({ success: false, error: 'That email is already registered.' })
+      await type('sign-in-email', 'asha@example.com')
+      await type('sign-in-password', 'correct horse battery')
+      await type('sign-in-name', 'Asha')
+      await type('sign-in-age', '27')
+      await fireEvent(screen.getByTestId(`sign-in-${focused}-input`), 'focus')
+      scrollTo.mockClear()
+      await submit()
+      expect(screen.getByTestId('sign-in-error')).toBeTruthy()
+      await stackGrows(FORM_ERROR.top + FORM_ERROR.height - STACK)
+    }
+    /** The sheet's own listener is the newest: it is set again with each focus. */
+    const keyboard = async (event: 'keyboardDidShow' | 'keyboardDidHide') => {
+      const heard = (KeyboardEvents.addListener as jest.Mock).mock.calls.filter((call) => call[0] === event)
+      await act(async () => {
+        heard[heard.length - 1][1]()
+      })
+    }
+
+    it.each([
+      ['with the keyboard up', true],
+      ['when "go" has put the keyboard away', false],
+    ])('is scrolled over the button %s', async (_when, keys) => {
+      await serverRefuses('password', keys)
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: FORM_ERROR_Y }))
+    })
+
+    it('stays in view as the keyboard goes', async () => {
+      await serverRefuses('password')
+      scrollTo.mockClear()
+      keysUp?.mockReturnValue(false)
+      await keyboard('keyboardDidHide')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: FORM_ERROR_Y }))
+    })
+
+    it('gives way to the next field with the focus, and to the same one when the keyboard comes back for it', async () => {
+      await serverRefuses('age')
+      await fireEvent(screen.getByTestId('sign-in-name-input'), 'focus')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 88 }))
+      scrollTo.mockClear()
+      await keyboard('keyboardDidShow')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 88 }))
+    })
+
+    it('gives way to a field refused after it, which had the focus all along', async () => {
+      await serverRefuses('name')
+      await type('sign-in-name', '')
+      await submit()
+      expect(screen.queryByTestId('sign-in-error')).toBeNull()
+      grown = { 'sign-in-name': 64 }
+      await stackGrows(64)
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 148 }))
+    })
   })
 })
 
