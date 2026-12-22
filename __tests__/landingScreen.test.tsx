@@ -140,6 +140,11 @@ describe('the ways in', () => {
     expect(screen.getByText('Priya invited you')).toBeTruthy()
   })
 
+  it('its line is the page’s one heading, for a screen reader', async () => {
+    await draw()
+    expect(screen.getAllByRole('header').map((h) => h.props.children)).toEqual(['Same place. Same vibe.\nInstant connections.'])
+  })
+
   it('the legal line never breaks inside "Privacy Policy" or after "Terms"', async () => {
     await draw()
     expect(screen.getByText('Privacy\u00A0Policy')).toBeTruthy()
