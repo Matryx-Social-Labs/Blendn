@@ -341,6 +341,35 @@ describe('a long value at rest ends in an ellipsis', () => {
   })
 })
 
+/*
+ * 01b item 28, seen on the iPhone: the focused value sat 5 pt under where it rests and lost the tails of "y" and "p".
+ * React Native centres text in its line height only for <Text>; the one-line iOS input gets no such offset.
+ */
+describe('a one-line input on iOS has no line height, so its tails are whole', () => {
+  const lineHeight = () => StyleSheet.flatten(input().props.style).lineHeight
+  const SIZES = [['compact', 'body'], ['regular', 'lede'], ['large', 'entry']] as const
+  afterEach(() => Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true }))
+
+  it.each(SIZES)('%s: none on the input, focused or not; the text at rest keeps its own', async (size, role) => {
+    await render(field({ value: 'happy.gypsy', size }))
+    expect(lineHeight()).toBeUndefined()
+    expect(StyleSheet.flatten(screen.getByTestId('f-rest', { includeHiddenElements: true }).props.style).lineHeight).toBe(TYPE[role].lineHeight)
+    await fireEvent(input(), 'focus')
+    expect(lineHeight()).toBeUndefined()
+  })
+
+  it('a password: none either', async () => {
+    await render(field({ value: 'hunter22', secure: true }))
+    expect(lineHeight()).toBeUndefined()
+  })
+
+  it.each(SIZES)('control, Android, %s: the line height stays', async (size, role) => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true })
+    await render(field({ value: 'happy.gypsy', size }))
+    expect(lineHeight()).toBe(TYPE[role].lineHeight)
+  })
+})
+
 /* Mock 09 (edit profile, `.bl-field > span`): the editors' labels in sentence case, Satoshi 14/20 400 in textSecondary, not SHOUTED. */
 describe('sentence-case labels inside FieldLabelCase "sentence"', () => {
   const label = () => screen.getByText('Job title · shown once you reveal')
