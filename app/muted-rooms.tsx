@@ -80,18 +80,18 @@ function MutedRoomsContent() {
       testID="muted-rooms-partial-empty"
     />
   ) : (
-    // Centred on the page: both ways to mute, and one neutral way on. The glyph unlit (mock 17; decided per advisor).
-    <View style={styles.centred}>
-      <StateScreen
-        icon="bell-off"
-        title="No muted rooms"
-        body="Mute a room from its info, or swipe a chat left in the Banter. It lands here, so you can turn it back on."
-        actions={[{ label: 'Go to the Banter', kind: 'secondary', onPress: () => router.navigate('/(tabs)/chat') }]}
-        fitActions
-        testID="muted-rooms-empty"
-      />
-    </View>
+    // The page's own state, at its foot (mock-up 17): both ways to mute, and the way there.
+    <StateScreen
+      variant="screen"
+      inList
+      icon="bell-off"
+      title="No muted rooms"
+      body="Mute a room from its info, or swipe a chat left in the Banter. It lands here, so you can turn it back on."
+      actions={[{ label: 'Go to the Banter', onPress: () => router.navigate('/(tabs)/chat') }]}
+      testID="muted-rooms-empty"
+    />
   )
+  const none = muted.rooms.length === 0 && !muted.loading && !muted.failed && !muted.scanning && !muted.partial
 
   // Never a quietly short list: a page that did not come says so, with a way to read again.
   const foot =
@@ -114,7 +114,7 @@ function MutedRoomsContent() {
         renderItem={(info) => <Animated.View entering={arrive}>{renderRoom(info)}</Animated.View>}
         ListEmptyComponent={empty}
         ListFooterComponent={foot}
-        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: insets.bottom + SPACE.xl }, muted.rooms.length === 0 && styles.emptyContent]}
+        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: none ? 0 : insets.bottom + SPACE.xl }, muted.rooms.length === 0 && styles.emptyContent]}
         scrollIndicatorInsets={{ top: bar.indicatorTop }}
         showsVerticalScrollIndicator={false}
         initialNumToRender={12}
@@ -133,7 +133,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
   content: { paddingHorizontal: SPACE.gutter, gap: SPACE.md },
   emptyContent: { flexGrow: 1 },
-  centred: { flex: 1, justifyContent: 'center' },
   foot: { color: COLOR.textTertiary, textAlign: 'center', paddingVertical: SPACE.lg },
   partial: { alignItems: 'center' },
   skeletons: { gap: SPACE.lg },

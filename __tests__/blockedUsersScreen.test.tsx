@@ -80,15 +80,26 @@ it('B-A: crews blocked and nobody else: no "Nobody blocked", no People heading',
   expect(screen.queryByText('People')).toBeNull()
 })
 
-it('nobody blocked says so, top-aligned as Muted rooms is (D-L11)', async () => {
+it('nobody blocked says so, at the foot of the page as Muted rooms does (mock-up 18), and a pull still reads again', async () => {
   mockFetch.mockResolvedValue(ok([]))
   await render(<BlockedUsers />)
   // Me + settings A 06: says where blocking happens, not a generic line.
   expect(await screen.findByText('Nobody blocked')).toBeTruthy()
   expect(screen.getByText('Block someone from their profile or a chat. They aren’t told, and you can unblock here any time.')).toBeTruthy()
-  // Negative control: the centred empty list (`justifyContent: 'center'`) fails this.
   const list = screen.getByTestId('blocked-users-list')
-  expect(StyleSheet.flatten(list.props.contentContainerStyle).justifyContent).toBeUndefined()
+  expect(StyleSheet.flatten(list.props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0, paddingHorizontal: 24 })
+  expect(StyleSheet.flatten(screen.getByTestId('blocked-empty').props.style)).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: 56 })
+  mockFetch.mockResolvedValue(ok([user(1)]))
+  await act(async () => list.props.refreshControl.props.onRefresh())
+  expect(await screen.findByText('Person 1')).toBeTruthy()
+  expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
+})
+
+it('a failed read keeps the list’s own foot: only the empty page has one of its own (control)', async () => {
+  mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+  await render(<BlockedUsers />)
+  await screen.findByText('Blocked didn’t load')
+  expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
 })
 
 it('a failed read says it did not load, never "no blocked users"', async () => {

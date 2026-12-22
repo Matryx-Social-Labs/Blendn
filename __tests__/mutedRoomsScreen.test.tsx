@@ -2,7 +2,7 @@
  * The rooms you muted (Flow 9 · 9.6 frame 04): a few on the Notifications screen, the rest on a virtualised screen of their
  * own. Read from the Banter's own `GET /chat/groups`, page by page; scale from none to hundreds.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -25,7 +25,6 @@ import { router } from 'expo-router'
 import MutedRoomsScreen from '../app/muted-rooms'
 import NotificationSettingsScreen from '../app/notification-settings'
 import { apiClient } from '../lib/apiClient'
-import { COLOR } from '../lib/design/tokens'
 import { MUTED_PAGE_SIZE, MUTED_SCAN_PAGES, resetMutedRooms } from '../lib/mutedRooms'
 import { markRoomLeft, rememberRoomMute, resetRoomMembership } from '../lib/roomMembership'
 
@@ -80,16 +79,29 @@ describe('Notifications screen: the muted rooms group', () => {
 })
 
 describe('Muted rooms screen', () => {
-  // Both ways to mute named, one neutral way on. The glyph is unlit (D-070, decided per advisor: mock 17 draws it #b3aead).
+  // Mock-up 17: at the foot of the page, both ways to mute named, and the way there as the one primary.
   it('says there are none, names both ways to mute, and Go to the Banter opens it', async () => {
     await render(<MutedRoomsScreen />)
     expect(await screen.findByText('No muted rooms')).toBeTruthy()
     expect(screen.getByText('Mute a room from its info, or swipe a chat left in the Banter. It lands here, so you can turn it back on.')).toBeTruthy()
-    const well = StyleSheet.flatten(screen.getByTestId('muted-rooms-empty-well', { includeHiddenElements: true }).props.style)
-    expect(well.backgroundColor).toBe(COLOR.surface)
-    expect(well.backgroundColor).not.toBe(COLOR.selectionVioletFill)
-    await fireEvent.press(screen.getByRole('button', { name: 'Go to the Banter' }))
+    expect(screen.queryByTestId('muted-rooms-empty-well', { includeHiddenElements: true })).toBeNull()
+    const banter = screen.getByRole('button', { name: 'Go to the Banter' })
+    expect(StyleSheet.flatten(banter.props.style).height).toBe(52)
+    await userEvent.press(banter)
     expect(router.navigate).toHaveBeenCalledWith('/(tabs)/chat')
+  })
+
+  it('empty, the list grows to the page and leaves the foot to the state, and a pull still reads again', async () => {
+    await render(<MutedRoomsScreen />)
+    await screen.findByText('No muted rooms')
+    const list = screen.getByTestId('muted-rooms-list')
+    expect(StyleSheet.flatten(list.props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0, paddingHorizontal: 24 })
+    expect(StyleSheet.flatten(screen.getByTestId('muted-rooms-empty').props.style)).toMatchObject({ flexGrow: 1, paddingBottom: 56 })
+    getChatGroups.mockResolvedValue(page([room(1)]))
+    await act(async () => list.props.refreshControl.props.onRefresh())
+    expect(await screen.findByText('Room 1')).toBeTruthy()
+    // With rooms the foot is the list's again: the home indicator's 34 and 24.
+    expect(StyleSheet.flatten(screen.getByTestId('muted-rooms-list').props.contentContainerStyle).paddingBottom).toBe(58)
   })
 
   it('says it did not load, and Try again reads again', async () => {

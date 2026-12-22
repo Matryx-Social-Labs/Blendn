@@ -201,6 +201,9 @@ function BlockedUsersContent() {
     )
   }
 
+  /** Nobody, and no crew: the page is its empty state, which has its own foot. */
+  const none = blockedUsers.length === 0 && crewCount === 0 && !failed && !searched
+
   const renderEmptyState = () =>
     failed ? (
       <StateScreen
@@ -213,7 +216,10 @@ function BlockedUsersContent() {
       searched ? (
         <StateScreen testID="blocked-no-match" icon="search" title={`Nobody called “${searched}”`} body="Search by the name you saw them as, or where you blocked them." />
       ) : (
+        // The page's own state, at its foot (mock-up 18).
         <StateScreen
+          variant="screen"
+          inList
           testID="blocked-empty"
           icon="ban"
           title="Nobody blocked"
@@ -283,11 +289,11 @@ function BlockedUsersContent() {
           keyExtractor={(item) => item.blocked_id}
           renderItem={renderBlockedUser}
           // The foot is the list's own padding: a wrapper that insets the screen cuts the scroll on a line above the home indicator.
-          contentContainerStyle={[blockedUsers.length === 0 && crewCount === 0 ? styles.emptyList : styles.listContent, { paddingBottom: insets.bottom + SPACE.xl }]}
+          contentContainerStyle={[blockedUsers.length === 0 && crewCount === 0 ? styles.emptyList : styles.listContent, { paddingBottom: none ? 0 : insets.bottom + SPACE.xl }]}
           // After the last unblock it waits for the row's fade (emptyAfterRowOut).
           ListEmptyComponent={
             // With crews blocked and nobody else, the People group is simply not there (B-A: an empty group is hidden).
-            crewCount > 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut}>{renderEmptyState()}</Animated.View>
+            crewCount > 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut} style={none && styles.grow}>{renderEmptyState()}</Animated.View>
           }
           onEndReached={onEndReached}
           onEndReachedThreshold={0.5}
@@ -309,7 +315,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLOR.ink },
   fill: { flex: 1 },
   listContent: { paddingHorizontal: SPACE.gutter, paddingVertical: SPACE.sm },
-  // Top-aligned, as Muted rooms' (D-L11): one empty state, one placement.
+  grow: { flexGrow: 1 },
   emptyList: { flexGrow: 1, paddingHorizontal: SPACE.gutter },
   moreFailed: { alignItems: 'center', paddingVertical: SPACE.lg },
   head: { gap: SPACE.md, paddingBottom: SPACE.sm },
