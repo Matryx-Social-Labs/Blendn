@@ -162,7 +162,7 @@ export default function ForgotPassword() {
   }
 
   /*
-   * Flow 1c (owner's pick C): the same glass sheet as sign-in, over the landing that keeps turning, grown from the sign-in
+   * Flow 1c (owner's pick C): the same sheet as sign-in, over the landing, grown from the sign-in
    * sheet under it. The entry is a title, one line of why, the address and one action; sent, the envelope and the
    * actions it has always had (the board drew two of the three; Resend stays, decided 2026-11-04).
    */

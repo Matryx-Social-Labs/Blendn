@@ -7,6 +7,7 @@ import React from 'react'
 import { StyleSheet } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
+import { COLOR } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -350,14 +351,28 @@ describe('the Return key walks the form (Flow 1c)', () => {
 })
 
 describe('the sheet over the landing (Flow 1c, option C)', () => {
-  it('is the email sheet, with Back, and draws no sky of its own while the landing is under it', async () => {
+  it('is the email sheet, with Back, and lets the landing under it show', async () => {
     const { setLandingUnder } = require('../lib/emailSheet') as typeof import('../lib/emailSheet')
-    setLandingUnder({ dockHeight: 314 })
+    setLandingUnder(true)
     await render(<SignIn />)
     expect(screen.getByTestId('sign-in-sheet', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByLabelText('Back')).toBeTruthy()
-    expect(screen.queryByTestId('galaxy-remnant', { includeHiddenElements: true })).toBeNull()
-    setLandingUnder(null)
+    expect(screen.queryByTestId('sign-in-ink', { includeHiddenElements: true })).toBeNull()
+    setLandingUnder(false)
+  })
+
+  it('opened from a link, with no landing under it, it stands on plain ink: no sky', async () => {
+    await render(<SignIn />)
+    expect(StyleSheet.flatten(screen.getByTestId('sign-in-ink', { includeHiddenElements: true }).props.style).backgroundColor).toBe(COLOR.ink)
+    expect(screen.queryByTestId(/^galaxy-/, { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('labels its fields in sentence case, as every form does since mock-up 01', async () => {
+    await render(<SignIn />)
+    for (const label of ['Email', 'Password']) {
+      expect(screen.getByText(label)).toBeTruthy()
+      expect(screen.queryByText(label.toUpperCase())).toBeNull()
+    }
   })
 
   it('the title keeps its own height while the keys squeeze it away, so it comes back when they go', async () => {
@@ -373,10 +388,5 @@ describe('the sheet over the landing (Flow 1c, option C)', () => {
     expect(sky.props.accessible).toBe(false)
     await fireEvent.press(sky)
     expect(dismiss).toHaveBeenCalled()
-  })
-
-  it('a link straight to it (no landing under): the remnant behind the sheet', async () => {
-    await render(<SignIn />)
-    expect(screen.getByTestId('galaxy-remnant', { includeHiddenElements: true })).toBeTruthy()
   })
 })

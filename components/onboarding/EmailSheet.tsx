@@ -8,22 +8,22 @@ import { scheduleOnRN } from 'react-native-worklets'
 
 import { IconButton } from '../ds/IconButton'
 import { GroundProvider } from '../ds/shared'
+import { FieldLabelCase } from '../ds/TextField'
 import { Material } from '../ui/Material'
-import { Backdrop, ORB_LEVEL } from './Backdrop'
 import { barTop } from '../../lib/barGeometry'
-import { DURATION, EASING, RADIUS, SPACE } from '../../lib/design/tokens'
-import { emailSheet, handover, inContent, landingUnder, NO_SHEET, revealOffset, SHEET, sheetHeight } from '../../lib/emailSheet'
+import { COLOR, DURATION, EASING, RADIUS, SPACE } from '../../lib/design/tokens'
+import { emailSheet, handover, inContent, landingUnder, revealOffset, SHEET, sheetHeight } from '../../lib/emailSheet'
 import { useReducedMotion } from '../../lib/motion'
 
 /*
  * Flow 1c, option C (owner's pick, 2026-11-04): "the landing goes on". The email screens are this one sheet (the solid sheet material, D-075) over
- * the landing, which keeps turning behind it (the routes are transparent modals, app/_layout.tsx). It grows out of the
- * landing's Dock, or out of the sheet before it, and shrinks back into it on Back. It sits on the keyboard, its title
+ * the landing (the routes are transparent modals, app/_layout.tsx). It rises from the foot of the screen, or grows out of
+ * the sheet before it, and goes back the way it came on Back. It sits on the keyboard, its title
  * steps aside while the keys are up, and past the room under the back button its stack scrolls.
  * Geometry: lib/emailSheet.ts. Board: mockups/redesign-2026-11/email-sign-in (element-boxes.json).
  */
 
-/** The growth out of the Dock: the board's 520 ms on the sheet curve; Back shrinks it on the exit curve. */
+/** The rise: the board's 520 ms on the sheet curve; Back shrinks it on the exit curve. */
 const GROW = { ms: DURATION.long, easing: Easing.bezier(...EASING.sheet) }
 const SHRINK = { ms: DURATION.medium, easing: Easing.bezier(...EASING.exit) }
 /** Sign-up's two fields open, and the sheet follows, over `base`. */
@@ -52,7 +52,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
   dock: ReactNode
   /** The `SheetItem` to keep in view while the keyboard is up (the focused field). */
   reveal?: string | null
-  /** The first sheet over the landing: its growth is the landing's handover (its tagline and Dock leave). */
+  /** The first sheet over the landing: its growth is the landing's handover (its words and buttons leave). */
   drivesLanding?: boolean
   testID?: string
 }) {
@@ -65,9 +65,9 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
   const kb = useKeyboardContext().reanimated
   const lift = useDerivedValue(() => Math.max(0, -kb.height.get()))
 
-  // Where it grows from: the sheet before it, else the landing's Dock, else (no landing under: a link) the foot.
-  const [from] = useState(() => shared.height.get() || landingUnder()?.dockHeight || 0)
-  const [behind] = useState(() => landingUnder() === null)
+  // Where it grows from: the sheet before it, else the foot of the screen.
+  const [from] = useState(() => shared.height.get())
+  const [alone] = useState(() => !landingUnder())
   const grow = useSharedValue(0)
   const titleH = useSharedValue(0)
   const stackH = useSharedValue(0)
@@ -86,22 +86,20 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
     return reduceMotion ? target : from + (target - from) * grow.get()
   })
 
-  // The landing reads these: the handover's progress, the sheet's edge (its lockup steps aside), and the height a sheet over this one grows from.
+  // The landing reads the handover's progress; a sheet over this one grows from its height.
   useAnimatedReaction(
-    () => [grow.get(), height.get(), lift.get()] as const,
-    ([g, h, l]) => {
+    () => [grow.get(), height.get()] as const,
+    ([g, h]) => {
       if (!focused) return
       if (drivesLanding) shared.progress.set(g)
-      shared.top.set(window.height - l - h)
       shared.height.set(h)
     },
-    [focused, drivesLanding, window.height]
+    [focused, drivesLanding]
   )
   useEffect(
     () => () => {
       if (!drivesLanding) return
       shared.progress.set(0)
-      shared.top.set(NO_SHEET)
       shared.height.set(0)
     },
     [drivesLanding, shared]
@@ -161,9 +159,9 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
 
   return (
     <View testID={testID} style={StyleSheet.absoluteFill} pointerEvents={focused ? 'box-none' : 'none'} accessibilityViewIsModal>
-      {/* A link straight to the form has no landing under it: the sky it would have been on. */}
-      {behind ? <Backdrop level={ORB_LEVEL.landing} /> : null}
-      {/* A tap on the sky above the sheet puts the keyboard away; it is not a control, so it is not announced. */}
+      {/* A link straight to the form has no landing under it: plain ink. */}
+      {alone ? <View testID={testID && `${testID}-ink`} style={[StyleSheet.absoluteFill, styles.ink]} /> : null}
+      {/* A tap on what shows above the sheet puts the keyboard away; it is not a control, so it is not announced. */}
       <Pressable testID={testID && `${testID}-sky`} accessible={false} importantForAccessibility="no" onPress={Keyboard.dismiss} style={StyleSheet.absoluteFill} />
       <Animated.View style={[styles.back, { top: barTop(insets.top) }, backStyle]}>
         <IconButton icon={android ? 'arrow-left' : 'chevron-left'} accessibilityLabel="Back" onPress={close} testID={testID && `${testID}-back`} />
@@ -203,7 +201,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
                   }}
                   style={styles.rest}
                 >
-                  {children}
+                  <FieldLabelCase.Provider value="sentence">{children}</FieldLabelCase.Provider>
                 </View>
               </Items.Provider>
             </ScrollView>
@@ -221,6 +219,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  ink: { backgroundColor: COLOR.ink },
   back: { position: 'absolute', left: SPACE.lg, zIndex: 1 },
   sheet: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', borderTopLeftRadius: RADIUS.card, borderTopRightRadius: RADIUS.card },
   round: { borderTopLeftRadius: RADIUS.card, borderTopRightRadius: RADIUS.card },
