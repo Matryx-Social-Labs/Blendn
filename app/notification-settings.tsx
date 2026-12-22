@@ -3,13 +3,13 @@ import { useState } from 'react'
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Banner } from '../components/ds/Banner'
 import { BannerPresence } from '../components/motion/BannerPresence'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
 import { font, HueProvider, useBoldText } from '../components/ds/shared'
 import { TopBar } from '../components/ds/TopBar'
 import { CityChannelRow } from '../components/notifications/CityChannelRow'
-import { OffersFromPlacesRow } from '../components/notifications/OffersFromPlacesRow'
+import { OffersFromPlacesRow, useOffersFromPlaces } from '../components/notifications/OffersFromPlacesRow'
+import { PushOffNotice } from '../components/notifications/PushOffNotice'
 import { COLOR, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
 import { openChannelSettings } from '../lib/channelSettings'
 import { muteEnds, mutedRoomRoute, useMutedRooms } from '../lib/mutedRooms'
@@ -19,10 +19,10 @@ import { useNotificationPrefs } from '../lib/useNotificationPrefs'
 import { usePushPreference } from '../lib/usePushPreference'
 import { useTopBarOverlay } from '../lib/useTopBarState'
 
-const OS_BLOCKING_TEXT = 'Your phone is blocking Blend’n’s notifications.'
+const OS_BLOCKING_TEXT = 'Your phone is blocking Blend’n’s notifications'
 /** The rooms listed here before "See all": past this the list is its own screen, which is virtualised. */
 const MUTED_PREVIEW = 3
-const ANDROID_FOOT = 'Rows with an arrow open that channel in your phone’s settings. '
+const ANDROID_FOOT = 'Rows with an arrow open that channel in your phone’s settings'
 
 /**
  * Notification settings (Flow 9 · 9.6), reached from Settings and from the Notifications screen's ⋯.
@@ -38,12 +38,13 @@ const ANDROID_FOOT = 'Rows with an arrow open that channel in your phone’s set
 function NotificationSettingsContent() {
   const bold = useBoldText()
   const insets = useSafeAreaInsets()
-  const bar = useTopBarOverlay()
+  const bar = useTopBarOverlay({ large: true })
   const push = usePushPreference()
   useFocusEffect(push.reloadIfStale)
   // Read here, not at import: the screen is drawn per platform.
   const android = Platform.OS === 'android'
   const kinds = useNotificationPrefs()
+  const offers = useOffersFromPlaces()
   // The kinds that were off when the server first answered (Android): they stay switches, so turning one on does not swap the
   // row for a channel link under the finger (M6). Taken once, in state: a ref cannot be read while rendering.
   const [offAtLoad, setOffAtLoad] = useState<ReadonlySet<string> | null>(null)
@@ -55,17 +56,21 @@ function NotificationSettingsContent() {
   const kindsOff = masterOff || phoneBlocks
   const muted = useMutedRooms()
   const mutedMore = muted.rooms.length - MUTED_PREVIEW
+  const foot = [android && ANDROID_FOOT, PREFS_FOOT, kinds.prefs?.waves !== undefined && WAVES_FOOT].filter(Boolean).join('. ')
 
   return (
     <View style={styles.container}>
       <ScrollView
+        testID="notification-settings-scroll"
         contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: insets.bottom + SPACE.xl }]}
         scrollIndicatorInsets={{ top: bar.indicatorTop }}
         showsVerticalScrollIndicator={false}
         {...bar.scrollProps}
       >
         {phoneBlocks ? (
-          <BannerPresence><Banner kind="info" icon="bell-off" text={OS_BLOCKING_TEXT} action={{ label: 'Turn on', icon: 'bell', onPress: () => void push.turnOn() }} testID="notification-settings-os" /></BannerPresence>
+          <BannerPresence>
+            <PushOffNotice text={OS_BLOCKING_TEXT} onTurnOn={() => void push.turnOn()} testID="notification-settings-os" />
+          </BannerPresence>
         ) : null}
 
         <SettingsGroup testID="notification-settings-master">
@@ -85,7 +90,7 @@ function NotificationSettingsContent() {
             <SettingsRow
               icon="bell"
               title="Push notifications"
-              hint={push.enabled === null ? 'Checking your setting…' : push.os === 'blocked' && push.enabled ? 'Off in your phone’s settings.' : undefined}
+              hint={push.enabled === null ? 'Checking your setting…' : undefined}
               trail="switch"
               value={push.enabled === true && !phoneBlocks}
               onValueChange={push.toggle}
@@ -98,8 +103,8 @@ function NotificationSettingsContent() {
 
         {/* Off: each row says dimmed and refuses, which a screen reader honours (pointerEvents never stopped it), and fades (M10). */}
         <View testID="notification-settings-kinds">
-          {/* Tiled on both platforms (SCRUM-1568, board waves-row-00p-2 A): Android's arrow rows share the switches' column. */}
-          <SettingsGroup switches title={kindsOff ? 'Tell me about · off while push is off' : 'Tell me about'}>
+          {/* On both platforms (SCRUM-1568, board waves-row-00p-2 A): Android's arrow rows share the switches' column. */}
+          <SettingsGroup switches tall testID="notification-settings-tell-me" title={kindsOff ? 'Tell me about · off while push is off' : 'Tell me about'}>
             {PREF_ROWS.map((row) => {
               const value = kinds.prefs?.[row.key]
               // Android's rows open the phone's channel page, except one the account turned off elsewhere (iOS): the phone's channel is still on, so only a switch can turn it back on (SYS-08).
@@ -126,7 +131,7 @@ function NotificationSettingsContent() {
               ) : null
             })}
             {/* One offers row on both platforms, once a place has regulars on (D21): the account's switch, held while push can't arrive. */}
-            <OffersFromPlacesRow key="offers" pushOff={kindsOff} />
+            {offers.active ? <OffersFromPlacesRow key="offers" offers={offers} pushOff={kindsOff} /> : null}
           </SettingsGroup>
         </View>
         {user ? <CityChannelRow userId={user.id} /> : null}
@@ -157,21 +162,22 @@ function NotificationSettingsContent() {
           </SettingsGroup>
         ) : null}
         {/* The phone owns sounds, pop-ups and the lock screen (E9, SYS-07): the app's page in its settings. */}
-        {/* The Flow 9 board tiles this card too: its text on the column of the cards above. */}
-        <SettingsGroup switches testID="notification-settings-system">
-          <SettingsRow
-            icon="smartphone"
-            title="Sounds, pop-ups and lock screen"
-            trail="external"
-            opens="opens your phone’s settings"
-            onPress={() => void Linking.openSettings().catch(() => {})}
-            testID="notification-settings-sounds"
-          />
-        </SettingsGroup>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.foot]}>{(android ? ANDROID_FOOT : '') + PREFS_FOOT + (kinds.prefs?.waves === undefined ? '' : ` ${WAVES_FOOT}`)}</Text>
+        <View testID="notification-settings-apart" style={styles.apart}>
+          <SettingsGroup switches ruledAbove testID="notification-settings-system">
+            <SettingsRow
+              icon="smartphone"
+              title="Sounds, pop-ups and lock screen"
+              trail="external"
+              opens="opens your phone’s settings"
+              onPress={() => void Linking.openSettings().catch(() => {})}
+              testID="notification-settings-sounds"
+            />
+          </SettingsGroup>
+        </View>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.foot]}>{foot}</Text>
       </ScrollView>
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
-        <TopBar title="Notification settings" state={bar.state} onBack={() => router.back()} testID="notification-settings-top" />
+        <TopBar large title="Notification settings" state={bar.state} onBack={() => router.back()} testID="notification-settings-top" />
       </View>
     </View>
   )
@@ -179,9 +185,10 @@ function NotificationSettingsContent() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
-  content: { paddingHorizontal: SPACE.gutter, gap: SPACE.xl },
-  // On the section labels' inset (SettingsGroup's 16), not a third edge of its own (r7 L9).
-  foot: { color: COLOR.textTertiary, paddingHorizontal: SPACE.lg },
+  // No gap: a group's own label carries the room above and below it (mock-up 08).
+  content: { paddingHorizontal: SPACE.gutter },
+  apart: { marginTop: SPACE.lg },
+  foot: { color: COLOR.textTertiary, marginTop: SPACE.md },
 })
 
 /** Violet world: one hue on this screen (`HueProvider`), as Settings. */

@@ -3,7 +3,7 @@
  * and the degrade: no per-kind switch until the server sends them.
  */
 import { within, act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking, Platform } from 'react-native'
+import { Linking, Platform, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('../lib/logger', () => ({ Logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
@@ -91,7 +91,7 @@ describe('parsePrefs', () => {
 describe('Waves (00p-2, SCRUM-1533)', () => {
   const four = { matches: true, crew: true, night: true, waves: true }
   const WAVES = /^Waves, Someone in the room waves at you/
-  const WAVES_FOOT = 'Turning Waves off also stops its bell row.'
+  const WAVES_FOOT = 'Turning Waves off also stops its bell row'
   const serve = (put: unknown) =>
     (api.queuedRequest as jest.Mock).mockImplementation((url: string, init?: RequestInit) =>
       url.includes('notification-preferences') ? Promise.resolve(init?.method === 'PUT' ? put : kinds) : Promise.resolve(offers)
@@ -105,7 +105,7 @@ describe('Waves (00p-2, SCRUM-1533)', () => {
     const row = await screen.findByRole('switch', { name: WAVES })
     const ids = within(screen.getByTestId('notification-settings-kinds')).getAllByTestId(/^pref-[a-z]+$/).map((r) => r.props.testID)
     expect(ids).toEqual(['pref-matches', 'pref-waves', 'pref-crew', 'pref-night'])
-    expect(screen.getByText(new RegExp(`These stop the push only; the bell still fills\\. ${WAVES_FOOT}`))).toBeTruthy()
+    expect(screen.getByText(`These stop the push only; the bell still fills. ${WAVES_FOOT}`)).toBeTruthy()
     fireEvent.press(row)
     await waitFor(() => {
       const put = (api.queuedRequest as jest.Mock).mock.calls.find(([, init]) => init?.method === 'PUT' && String(init.body).includes('waves'))
@@ -211,11 +211,11 @@ describe('the master switch', () => {
 })
 
 describe('the phone blocking', () => {
-  it('is a solid row with Turn on, and Turn on opens the phone’s settings; the switch reads off', async () => {
+  it('is a row with Turn on, and Turn on opens the phone’s settings; the switch reads off', async () => {
     permissions.mockResolvedValue({ status: 'denied', canAskAgain: false })
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue()
     await render(<Screen />)
-    expect(await screen.findByText('Your phone is blocking Blend’n’s notifications.')).toBeTruthy()
+    expect(await screen.findByText('Your phone is blocking Blend’n’s notifications')).toBeTruthy()
     expect(screen.getByRole('switch', { name: /^Push notifications/ }).props.accessibilityState.checked).toBe(false)
     fireEvent.press(screen.getByRole('button', { name: 'Turn on' }))
     await waitFor(() => expect(openSettings).toHaveBeenCalled())
@@ -225,7 +225,7 @@ describe('the phone blocking', () => {
   it('explains, and changes nothing, when the switch is pressed', async () => {
     permissions.mockResolvedValue({ status: 'denied', canAskAgain: false })
     await render(<Screen />)
-    await screen.findByText('Your phone is blocking Blend’n’s notifications.')
+    await screen.findByText('Your phone is blocking Blend’n’s notifications')
     fireEvent.press(screen.getByRole('switch', { name: /^Push notifications/ }))
     expect(await screen.findByText('Notifications are off')).toBeTruthy()
     expect(api.updateProfile).not.toHaveBeenCalled()
@@ -271,7 +271,7 @@ describe('the kinds, until the server sends them', () => {
 
   it('says what the switches do: they stop the push only', async () => {
     await render(<Screen />)
-    expect(await screen.findByText(/These stop the push only; the bell still fills\./)).toBeTruthy()
+    expect(await screen.findByText('These stop the push only; the bell still fills')).toBeTruthy()
   })
 })
 
@@ -379,11 +379,66 @@ describe('Flow 9 A (SCRUM-1075)', () => {
     await waitFor(() => expect(api.getEventCities).toHaveBeenCalled())
     await act(async () => {})
     expect(screen.queryByTestId('notification-settings-city')).toBeNull()
-    view.unmount()
+    await view.unmount()
     home('tvm')
     api.getEventCities.mockResolvedValue({ success: true, data: { cities: [{ ...cities[0], whatsappChannelUrl: null }] } } as never)
     await render(<Screen />)
     await act(async () => {})
     expect(screen.queryByTestId('notification-settings-city')).toBeNull()
+  })
+})
+
+// D-070, mock-up 08 (data: unslop-spec). Negative control: dev's compact bar, 24 pt gaps, Banner card, and 14 pt foot in a third inset.
+describe('mock-up 08', () => {
+  const allOn = { success: true, data: { matches: true, waves: true, crew: true, night: true } }
+  const hidden = { includeHiddenElements: true }
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, hidden).props.style)
+  const blocked = () => permissions.mockResolvedValue({ status: 'denied', canAskAgain: false })
+
+  it('the large title, and the page 12 under it with nothing between its groups but their labels', async () => {
+    await render(<Screen />)
+    expect(await screen.findByTestId('notification-settings-top-large')).toBeTruthy()
+    const content = StyleSheet.flatten(screen.getByTestId('notification-settings-scroll').props.contentContainerStyle)
+    // Insets of 59: 2, the 40 row, 8, the 36 title, then 12.
+    expect(content.paddingTop).toBe(59 + 2 + 40 + 8 + 36 + 12)
+    expect(content.gap ?? 0).toBe(0)
+  })
+
+  it('the phone blocking is the notice row, and the push row under it does not say it again', async () => {
+    blocked()
+    await render(<Screen />)
+    expect(await screen.findByTestId('notification-settings-os-action')).toBeTruthy()
+    expect(flat('notification-settings-os')).toMatchObject({ minHeight: 64, borderTopWidth: 1 })
+    expect(screen.getByRole('switch', { name: 'Push notifications' })).toBeTruthy()
+  })
+
+  it('the kinds are 72 pt rows with one line under each, and none for an offers row that is not there', async () => {
+    kinds = allOn
+    offers = { success: true, data: { enabled: true } }
+    await render(<Screen />)
+    await screen.findByTestId('pref-night')
+    await act(async () => {})
+    for (const key of ['matches', 'waves', 'crew', 'night']) expect(flat(`pref-${key}`).minHeight).toBe(72)
+    expect(screen.getAllByTestId('notification-settings-tell-me-divider', hidden)).toHaveLength(4)
+  })
+
+  it('the phone’s own row stands 16 apart with a line above it', async () => {
+    await render(<Screen />)
+    await screen.findByTestId('notification-settings-sounds')
+    expect(screen.getByTestId('notification-settings-system-line-above', hidden)).toBeTruthy()
+    expect(flat('notification-settings-apart').marginTop).toBe(16)
+  })
+
+  it('the foot is a note on the gutter, 12 under the last line', async () => {
+    await render(<Screen />)
+    const foot = StyleSheet.flatten((await screen.findByText(/^These stop the push only/)).props.style)
+    expect(foot).toMatchObject({ fontSize: 13, lineHeight: 20, marginTop: 12 })
+    expect(foot.paddingHorizontal).toBeUndefined()
+  })
+
+  it('on Android the foot says what an arrow does first', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await render(<Screen />)
+    expect(await screen.findByText('Rows with an arrow open that channel in your phone’s settings. These stop the push only; the bell still fills')).toBeTruthy()
   })
 })
