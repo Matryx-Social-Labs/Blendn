@@ -39,10 +39,13 @@ describe('the between-days line', () => {
   // A phone in India unless a test moves it: the event's clock is the phone's, so unnamed.
   const phone = process.env.TZ
   beforeAll(() => {
+    // The run's own year: a date in another year says its year.
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-28T10:00:00Z'))
     process.env.TZ = 'Asia/Kolkata'
     refreshPhoneZone()
   })
   afterAll(() => {
+    jest.restoreAllMocks()
     process.env.TZ = phone
     refreshPhoneZone()
   })
