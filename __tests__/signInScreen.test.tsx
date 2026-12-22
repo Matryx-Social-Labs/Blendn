@@ -343,10 +343,12 @@ describe('the focused field over the keyboard', () => {
     await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: STACK } } })
     scrollTo.mockClear()
   })
+  let keysUp: jest.SpyInstance | undefined
   afterEach(() => {
     jest.useRealTimers()
     scrollTo.mockRestore()
     measure.mockRestore()
+    keysUp?.mockRestore()
   })
 
   it.each([
@@ -363,7 +365,7 @@ describe('the focused field over the keyboard', () => {
   // The Android drive of 2026-12-22, largest text: a refused Name took the focus, the scroll went to its box, and
   // "Enter your name." arrived after it, half under the button.
   const errorArrives = async (field: string, by: number, keys = true) => {
-    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keys)
+    keysUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keys)
     await fireEvent(screen.getByTestId(`sign-in-${field}-input`), 'focus')
     scrollTo.mockClear()
     jest.useFakeTimers()
@@ -385,6 +387,11 @@ describe('the focused field over the keyboard', () => {
 
   it('with the keyboard away nothing is scrolled: the title stays in view', async () => {
     await errorArrives('age', 40, false)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('a stack that only moved, the title stepping aside, is not scrolled', async () => {
+    await errorArrives('age', 0)
     expect(scrollTo).not.toHaveBeenCalled()
   })
 })
