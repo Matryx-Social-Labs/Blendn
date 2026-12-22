@@ -8,6 +8,12 @@ tags:
   - tq-c12
   - destructive
 ---
+# iOS keeps the session in the keychain, which clearState leaves alone: start signed out.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - clearKeychain
 - launchApp:
     clearState: true
 - runFlow:
@@ -24,18 +30,30 @@ tags:
     timeout: 20000
 - tapOn: "Settings"
 - scrollUntilVisible:
-    element: "Delete account"
+    element:
+      id: "settings-delete"
     direction: DOWN
     timeout: 15000
-- tapOn: "Delete account"
+- tapOn:
+    id: "settings-delete"
+# Two steps in one sheet. The row behind it has the button's words too, so the button is the one under the title.
+# A dot stands for the space: iOS draws the titles with one that does not break.
 - extendedWaitUntil:
-    visible: "Delete"
+    visible: "Delete your.account\\?"
     timeout: 10000
-- tapOn: "Delete"
+- tapOn:
+    text: "Delete account"
+    below: "Delete your.account\\?"
+# The second step asks for the password (SCRUM-944).
 - extendedWaitUntil:
-    visible: "Are you absolutely sure?"
+    visible:
+      id: "delete-password-input"
     timeout: 10000
-- tapOn: "Delete My Account"
+- tapOn:
+    id: "delete-password-input"
+- inputText: ${PASSWORD}
+- runFlow: ../subflows/keyboard-done.yaml
+- tapOn: "Delete my account"
 - extendedWaitUntil:
     visible: "Continue with email"
     timeout: 45000

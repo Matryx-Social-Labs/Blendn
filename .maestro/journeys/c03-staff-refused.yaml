@@ -5,6 +5,12 @@ appId: com.matryxsociallabs.blendn
 tags:
   - tq-c03
 ---
+# iOS keeps the session in the keychain, which clearState leaves alone: start signed out.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - clearKeychain
 - launchApp:
     clearState: true
 - runFlow:
