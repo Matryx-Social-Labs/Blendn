@@ -1,8 +1,9 @@
 # Onboarding
 
 One screen per step under `app/onboarding/`, in the order `ONBOARDING_STEPS`
-(`lib/onboarding.ts`) gives, built against the Figma file `Zi2KcUzhEcLRdqyit22LdQ`, canvas
-**🕓 Updates**. For designers, for testers, and for whoever changes a step next.
+(`lib/onboarding.ts`) gives, drawn to mock-ups 22 to 27 of the November 2026 redesign ("The redesign" below); the
+landing before them is mock-up 01. The Figma file `Zi2KcUzhEcLRdqyit22LdQ`, canvas **🕓 Updates**, is what the first
+build followed. For designers, for testers, and for whoever changes a step next.
 
 Design tokens are in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md).
 
@@ -10,14 +11,14 @@ Design tokens are in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md).
 
 ## The screens
 
-| # | Route | Frame | Collects | Skippable |
+| # | Route | Mock-up (first Figma frame) | Collects | Skippable |
 |---|---|---|---|---|
-| 1 | `/onboarding/basics` | `1141:3928` | first name, **date of birth** | **no** |
-| 2 | `/onboarding/preferences` | `1141:4192` | intent (why you go out), how you enter a room | yes |
-| 3 | `/onboarding/details` | `1141:4408` | interests, bio | yes |
-| 4 | `/onboarding/media` | `1141:4502` | up to six photos | yes |
-| 5 | `/onboarding/location` | `1141:4119` | location permission → `share_location` | yes |
-| — | `/onboarding/ready` | `1141:4558` | nothing — writes `onboarded: true` (the payoff, not counted) | **no** |
+| 1 | `/onboarding/basics` | 22 (`1141:3928`) | first name, **date of birth** | **no** |
+| 2 | `/onboarding/preferences` | 23 (`1141:4192`) | intent (why you go out), how you enter a room | yes |
+| 3 | `/onboarding/details` | 24 (`1141:4408`) | interests, bio | yes |
+| 4 | `/onboarding/media` | 25 (`1141:4502`) | up to six photos | yes |
+| 5 | `/onboarding/location` | 26 (`1141:4119`) | location permission → `share_location` | yes |
+| — | `/onboarding/ready` | 27 (`1141:4558`) | nothing — writes `onboarded: true` (the payoff, not counted) | **no** |
 
 **Five steps since Flow 2 (2026-11).** Notifications left the flow: push is asked at the first "I'm going"
 (`lib/pushAsk.ts`), and finishing onboarding defers the tabs' start-up prompt (`markPushDeferred`,
@@ -32,6 +33,29 @@ issued.
 **The first step and the last (`ready`) cannot be skipped.** One carries the birth date every
 age rule derives from; the other is the only place `onboarded` is written, so
 skipping it would leave the account permanently mid-funnel.
+
+---
+
+## The redesign (December 2026)
+
+One shell for the six steps (`components/onboarding/OnboardingScreen.tsx`): back or "Not you?" in the header row, five
+segments, a left-aligned display title, the step's body, and a dock with no backing that ends 40 pt from the bottom.
+The page is plain ink; the galaxy left onboarding, the landing and the email sheet. Step 1 asks one question per page
+(the name, then the birthday) and counts as one step.
+
+- **An empty name does not pass.** `canContinue('basics', …)` refuses a blank name; tapping the dead Continue says why.
+- **A refusal's sentence stays clear of the dock** at every text size: `KeyboardPage`'s `refusal` prop scrolls it up.
+- **The landing scrolls** when large text makes its words and buttons outgrow the screen.
+- **The payoff card** shows the main photo, or the first letter of the name, and the first name. No age, no interest.
+
+### The map still
+
+The landing and the location step share `assets/onboarding/map-still.webp` (402 × 440 pt at 3x, 43 KB): the app's own
+map with no place or road names, a decorative picture hidden from screen readers, with the map's credit over it
+(`MapCredit`). To make it again, load `EMBER_MAP_STYLE` and `CITY_BUILDINGS` in maplibre-gl (WebGL, a 402 × 440 page at
+device scale 3), put the buildings under `LABELS_FROM_LAYER_ID` with `MAP_THEME.light`, remove every layer of type
+`symbol`, look at 77.62135, 12.96290 at zoom 16.6, pitch 55, bearing 0, wait for `idle`, take the picture, and run
+`cwebp -lossless -m 6`.
 
 ---
 
@@ -106,7 +130,7 @@ Edit profile's dating chain, not step 1's gender row (advisor pick, 2026-11-27).
 
 ### 2. "Looking for" is the intent (fix round 2026-10-27, OUT-01)
 
-The step is now "Why you go out": two photo tiles, **Friendship** and **Networking** (either or both), and **Just here**
+The step is now "What brings you out?": two photo tiles, **Friendship** and **Networking** (either or both), and **Just here**
 (exclusive), written as `intent_default` (`friendship | networking | just_here`, the values matching reads). A stored
 `dating` is dropped on read (D-002). It no longer writes `looking_for`; older profiles keep what they hold and it is
 read-only.
@@ -169,6 +193,9 @@ longer true — see #9. Left here because the surrounding blur/atmosphere
 substitution is still accurate.
 
 ### 8. What a 2026-09-19 pass against Figma found, and fixed
+
+History: the redesign replaced most of what this list describes (the curation card, the reassurance line, the media
+grid, the payoff bento and `journey` are gone).
 
 A frame-by-frame comparison (not a re-read of this document — an actual
 `get_design_context` call per screen) turned up drift this file never recorded.

@@ -1,15 +1,17 @@
-# TQ-C01 + TQ-C02 (SCRUM-221, SCRUM-222). A new person through sign-up and all
-# eight onboarding steps, taking "Maybe later" on notifications AND location —
-# the branch that once stored push_enabled = true for someone who said no.
+# TQ-C01 + TQ-C02 (SCRUM-221, SCRUM-222). A new person through sign-up and the
+# five onboarding steps (mock-ups 22 to 27), taking "Skip" where there is one
+# and "Maybe later" on location. Every step is found by testID: the titles hold
+# no-break spaces, which a text selector does not match.
 #
 # Env: NEW_NAME, NEW_EMAIL (qa.<tag>.<n>@blendn.app — a person your session
 # owns), NEW_PASSWORD (a passphrase: the strength rule refuses common ones),
 # AGE, DOB_DD, DOB_MM, DOB_YYYY — 18 or over: Blend'n is 18+ (SCRUM-330), so
-# there is no minor path any more; an age under 18 stops at the form.
+# there is no minor path; an age under 18 stops at the form.
 #
 # Read back afterwards (npm run -s qa sq in blendn-admin):
-#   SELECT onboarded, push_enabled, share_location, orientations FROM profiles
+#   SELECT onboarded, push_enabled, share_location, intent_default FROM profiles
 #     WHERE id = (SELECT id FROM "User" WHERE email = '<NEW_EMAIL>')
+#   → true, false, false, friendship
 appId: com.matryxsociallabs.blendn
 tags:
   - tq-c01
@@ -32,114 +34,86 @@ tags:
 # tap then lands on nothing (2 of 4 cold launches, 2026-09-30, iOS sim).
 - waitForAnimationToEnd:
     timeout: 8000
+- takeScreenshot: c01-landing
 - tapOn: "Continue with email"
-- runFlow:
-    when:
-      visible: "Continue with email"
-    commands:
-      - tapOn: "Continue with email"
 - extendedWaitUntil:
-    visible: "Create account"
+    visible:
+      id: "sign-in-mode-1"
     timeout: 20000
 - tapOn:
-    text: "Create account"
-    index: 0
-# The form since #323: Name, Email, Password, Age.
-- tapOn: "What should we call you?"
-- inputText: ${NEW_NAME}
-- runFlow: ../subflows/field-done.yaml
-- tapOn: "you@example.com"
-- inputText: ${NEW_EMAIL}
-- runFlow: ../subflows/field-done.yaml
-# The password field draws its own placeholder, hidden from accessibility (r7 H3): tap the input itself.
+    id: "sign-in-mode-1"
+# One order in both modes: Email, Password, then sign-up's Name and Age. The
+# primary rides the keyboard, so nothing has to put the keyboard away.
 - tapOn:
-    id: "sign-in-password-input"
+    id: "sign-in-email-input"
+- inputText: ${NEW_EMAIL}
+- pressKey: Enter
 - inputText: ${NEW_PASSWORD}
-- runFlow: ../subflows/field-done.yaml
-- tapOn: "You must be 18 or over"
+- pressKey: Enter
+- inputText: ${NEW_NAME}
+- pressKey: Enter
 - inputText: ${AGE}
-# Age is a number pad. On iOS it has no return key and hideKeyboard cannot
-# dismiss it, but its toolbar has "Go", which submits the form (2026-09-30).
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn: "Go"
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - runFlow: ../subflows/keyboard-done.yaml
-      - tapOn:
-          text: "Create account"
-          index: 1
-          optional: true
+- tapOn:
+    id: "sign-in-primary"
+# Step 1, the name: sign-up's own, already in the field.
 - extendedWaitUntil:
-    visible: "The basics"
+    visible:
+      id: "onboarding-name-input"
     timeout: 45000
-- takeScreenshot: c02-basics
-- tapOn: "Woman"
-# Day and month move focus on by themselves; the year's "Go" submits the step.
-# On the iOS number pad the keyboard-done point is backspace, so tap "Go".
-- tapOn: "DD"
+- takeScreenshot: c02-name
+- tapOn:
+    id: "onboarding-primary"
+# Step 1, the birthday: day and month move focus on by themselves.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-dob"
+    timeout: 20000
+- tapOn:
+    id: "onboarding-dob-0"
 - inputText: ${DOB_DD}
 - inputText: ${DOB_MM}
 - inputText: ${DOB_YYYY}
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn: "Go"
-- runFlow:
-    when:
-      platform: Android
-    file: ../subflows/keyboard-done.yaml
+- takeScreenshot: c02-birthday
+- tapOn:
+    id: "onboarding-primary"
+# Step 2, what brings you out.
 - extendedWaitUntil:
-    visible: "Turn on notifications"
+    visible:
+      id: "looking-for-friendship"
     timeout: 20000
-- takeScreenshot: c02-notifications
-- tapOn: "Maybe later"
+- tapOn:
+    id: "looking-for-friendship"
+- takeScreenshot: c02-preferences
+- tapOn:
+    id: "onboarding-primary"
+# Step 3, interests and About me.
+- extendedWaitUntil:
+    visible: "What are you into?"
+    timeout: 20000
+- takeScreenshot: c02-details
+- tapOn:
+    id: "onboarding-secondary"
+# Step 4, photos.
+- extendedWaitUntil:
+    visible: "Add a photo"
+    timeout: 20000
+- takeScreenshot: c02-media
+- tapOn:
+    id: "onboarding-secondary"
+# Step 5, location.
 - extendedWaitUntil:
     visible: "Allow location"
     timeout: 20000
 - takeScreenshot: c02-location
-- tapOn: "Maybe later"
-# Everyone who gets this far is an adult, and sees Orientation here.
-- extendedWaitUntil:
-    visible: "Orientation"
-    timeout: 20000
-- takeScreenshot: c02-preferences
-- tapOn: "Straight"
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "Where you live"
-    timeout: 20000
-- takeScreenshot: c02-journey
-# hideKeyboard cannot dismiss these on iOS (2026-10-01); tapping the section
-# heading above the field does. Android not yet driven on this screen.
-- tapOn: "Search city"
-- inputText: "Bengaluru"
-- tapOn: "Where you live"
-- tapOn: "e.g. Product designer"
-- inputText: "Product designer"
-- tapOn: "Occupation"
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "About me"
-    timeout: 20000
-- takeScreenshot: c02-details
-- tapOn: "Skip"
-- extendedWaitUntil:
-    visible: "Skip for now"
-    timeout: 20000
-- takeScreenshot: c02-media
-- tapOn: "Skip for now"
+- tapOn:
+    id: "onboarding-secondary"
+# The payoff. onboarded is true once its primary has been answered.
 - extendedWaitUntil:
     visible: "Edit my details"
     timeout: 20000
 - takeScreenshot: c02-ready
-- tapOn: "Start Blend’n"
-# onboarded is true from here; "Bring your friends" is a card on the Pulse now (ledger row 14).
+- tapOn:
+    id: "onboarding-primary"
 - extendedWaitUntil:
     visible: "The Pulse"
     timeout: 30000
