@@ -3,7 +3,7 @@
  * Looking for as DS chips with an Add sheet, and Save held while offline.
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
-import { ScrollView, StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet, TextInput } from 'react-native'
 
 let mockOffline = false
 jest.mock('../lib/networkStatus', () => ({
@@ -510,7 +510,11 @@ describe('the keyboard and a refused Save, with the bar over the page', () => {
     await screen.findByDisplayValue('Sam')
     await fireEvent(screen.getByTestId('edit-profile-you'), 'layout', { nativeEvent: { layout: { x: 0, y: 494, width: 354, height: 280 } } })
     await fireEvent.changeText(screen.getByTestId('edit-profile-name-input'), ' ')
+    const focus = jest.spyOn(TextInput.prototype, 'focus')
     await fireEvent.press(screen.getByText('Save'))
+    // The field to fix has the cursor: a TextField that dropped its ref would leave it on Save.
+    expect((focus.mock.contexts as unknown as { props: { testID?: string } }[]).map((c) => c.props.testID)).toEqual(['edit-profile-name-input'])
+    focus.mockRestore()
     // 98 is the bar's 96 and the 2 a page under it starts at.
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 494 - 98 }))
     expect(api.updateProfile).not.toHaveBeenCalled()
@@ -581,6 +585,16 @@ describe('who sees each field on Edit profile (YOU-07, 14.0)', () => {
     await fireEvent.press(screen.getByText('Done'))
     expect(screen.getByTestId('who-sees-college').props.accessibilityLabel).toBe('Shown only after you reveal yourself.')
   })
+})
+
+it('the section titles and the interests line start on their fields’ labels’ edge, as mock-up 09 draws them (item 20b)', async () => {
+  await render(<EditProfile />)
+  await screen.findByDisplayValue('Sam')
+  for (const name of ['You', 'Matching · seen in rooms of 8+', 'Details']) {
+    expect(StyleSheet.flatten(screen.getByRole('header', { name }).props.style).paddingLeft ?? 0).toBe(0)
+  }
+  await openRow('into')
+  expect(StyleSheet.flatten((await screen.findByTestId('edit-profile-interests-floor')).props.style).paddingLeft).toBeUndefined()
 })
 
 describe('dating is not an intent (D-002, SCRUM-1192)', () => {

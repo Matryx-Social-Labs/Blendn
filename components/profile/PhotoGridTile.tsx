@@ -174,6 +174,7 @@ export function PulledFace({
 }) {
   const slop = Math.max(0, (minTarget() - REMOVE) / 2)
   const why = 'Removed. This photo didn’t meet the photo rules'
+  const contrast = useIncreaseContrast()
   return (
     <View testID="tile-pulled" style={[tile.base, tile.pulled]}>
       <Pressable
@@ -189,7 +190,7 @@ export function PulledFace({
       >
         <Icon name="shield" size={ICON.nav} color={COLOR.textSecondary} />
       </Pressable>
-      <Pressable onPress={onRemove} disabled={removeDisabled} hitSlop={slop} accessibilityRole="button" accessibilityLabel={removeLabel} style={({ pressed }) => [styles.remove, pressed && tile.pressed]}>
+      <Pressable onPress={onRemove} disabled={removeDisabled} hitSlop={slop} accessibilityRole="button" accessibilityLabel={removeLabel} style={({ pressed }) => [styles.remove, contrast && IC_HAIRLINE, pressed && tile.pressed]}>
         <Icon name="x" size={ICON.inline} color={COLOR.textPrimary} active />
       </Pressable>
     </View>

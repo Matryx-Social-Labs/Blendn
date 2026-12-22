@@ -4,7 +4,7 @@
  * `photoDrag.test.tsx`.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('../lib/photoUtils', () => ({
@@ -28,6 +28,7 @@ import * as photoUtils from '../lib/photoUtils'
 import { H } from '../lib/haptics'
 import PhotoManager from '../components/PhotoManager'
 import { PulledFace } from '../components/profile/PhotoGridTile'
+import { MATERIAL } from '../lib/design/tokens'
 import { pulledPhotos } from '../lib/photoStates'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 /* eslint-enable import/first */
@@ -53,6 +54,8 @@ describe('the grid at rest (edit 01)', () => {
     expect(screen.queryByText(/saved as you go/)).toBeNull()
     expect(screen.getByText('Main')).toBeTruthy()
     expect(screen.getByText('Hold and drag to reorder. Shown once you reveal')).toBeTruthy()
+    // It says who sees them, so it grows with the reader's text, up to twice.
+    expect(screen.getByText('Hold and drag to reorder. Shown once you reveal').props.maxFontSizeMultiplier).toBe(2)
     // One Add in the reading order; the other empty slots are for a finger.
     expect(screen.getAllByLabelText('Add photo')).toHaveLength(1)
   })
@@ -146,6 +149,13 @@ describe('a photo moderation took down (edit 05)', () => {
     expect(screen.getByLabelText('Removed. This photo didn’t meet the photo rules')).toBeTruthy()
     fireEvent.press(screen.getByLabelText('Remove photo 2'))
     expect(onRemove).toHaveBeenCalled()
+  })
+
+  it('its × has an edge under Increase Contrast, as the other controls do', async () => {
+    const asked = jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+    await render(<PulledFace onRemove={jest.fn()} removeLabel="Remove photo 2" removeDisabled={false} />)
+    await waitFor(() => expect(StyleSheet.flatten(screen.getByLabelText('Remove photo 2').props.style)).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast }))
+    asked.mockResolvedValue(false)
   })
 
   // `photo_states` as the server sends it for your own profile (blendn-admin __tests__/integration/profile-friends-push-gaps.itest.ts):

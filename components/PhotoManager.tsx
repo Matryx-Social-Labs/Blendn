@@ -499,7 +499,7 @@ export default function PhotoManager({ userId, maxPhotos = 6, onDragging }: Phot
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.note]}>Think we got it wrong? Write to {SUPPORT_EMAIL}.</Text>
         </View>
       ) : (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.note]}>Hold and drag to reorder. Shown once you reveal</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('note', bold), styles.note]}>Hold and drag to reorder. Shown once you reveal</Text>
       )}
     </View>
   )

@@ -816,7 +816,7 @@ const styles = StyleSheet.create({
   pin: { zIndex: 1 },
   content: { flex: 1 },
   column: { paddingHorizontal: SPACE.gutter, gap: SPACE.lg },
-  floor: { color: COLOR.textSecondary, paddingLeft: SPACE.xs },
+  floor: { color: COLOR.textSecondary },
   // Mock-up 09: 8 between fields.
   fields: { gap: SPACE.sm },
   withNote: { gap: SPACE.xs },
