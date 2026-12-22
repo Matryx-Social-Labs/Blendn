@@ -9,7 +9,7 @@ import React from 'react'
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native'
 
 import { TopBar } from '../components/ds/TopBar'
-import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, SIZE, SPACE, TYPE } from '../lib/design/tokens'
+import { COLOR, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { AX_XXXL, uncapped } from './helpers/ax'
 
@@ -95,6 +95,46 @@ describe('<TopBar> header patterns', () => {
     expect(flat('top-large').marginTop).toBe(SPACE.sm)
     // The title is not in the circle row (A's place for it).
     expect(within(screen.getByTestId('top-row')).queryByRole('header')).toBeNull()
+  })
+
+  // Mock-ups 06 (the ⋯, a bare 40 box at x 346 to 386) and 09 (Save, 72 × 40 at x 306 to 378): 01b items 17 and 17a.
+  const action = { icon: 'ellipsis', label: 'More', onPress: jest.fn() } as const
+  const box = (name: string) => screen.getByRole('button', { name })
+  const boxStyle = (name: string) => StyleSheet.flatten(box(name).props.style)
+  const reach = (name: string) => boxStyle(name).height + box(name).props.hitSlop.top + box(name).props.hitSlop.bottom
+
+  it.each([['ios', 44], ['android', 48]] as const)('B on %s: the action and Save are 40 tall, so the row holds 40 and the title keeps its place; touch still reaches %i', async (os, target) => {
+    on(os)
+    await draw({ large: true, actions: [action], save: { onPress: jest.fn() } })
+    expect(flat('top-row').minHeight).toBe(40)
+    for (const name of ['More', 'Save']) {
+      expect(boxStyle(name).height).toBe(40)
+      expect(reach(name)).toBeGreaterThanOrEqual(target)
+    }
+  })
+
+  it('B: an action is the bare glyph, its box 8 past the gutter as the chevron’s is', async () => {
+    await draw({ large: true, actions: [action] })
+    expect(boxStyle('More')).toMatchObject({ width: 40, height: 40 })
+    expect(flat('top-right').marginRight).toBe(-SPACE.sm)
+  })
+
+  it('B: Save is the 12-cornered pill, at least 72 wide, its edge on the gutter even beside an action', async () => {
+    await draw({ large: true, save: { onPress: jest.fn() } })
+    expect(boxStyle('Save')).toMatchObject({ height: 40, borderRadius: RADIUS.control })
+    expect(StyleSheet.flatten(box('Save').parent!.props.style).minWidth).toBe(72)
+    expect(flat('top-right').marginRight).toBeUndefined()
+    await draw({ large: true, actions: [action], save: { onPress: jest.fn() } })
+    expect(flat('top-right').marginRight).toBeUndefined()
+  })
+
+  it.each([['ios', 44], ['android', 48]] as const)('A on %s keeps its %i pt circle and Save, on the gutter (control)', async (os, size) => {
+    on(os)
+    await draw({ actions: [action], save: { onPress: jest.fn() } })
+    expect(flat('top-row').minHeight).toBe(size)
+    expect(boxStyle('More')).toMatchObject({ width: size, height: size })
+    expect(boxStyle('Save')).toMatchObject({ height: size, borderRadius: RADIUS.button })
+    expect(flat('top-right').marginRight).toBeUndefined()
   })
 
   it('B condensed: the large title gives way to the centred one, as A does', async () => {
