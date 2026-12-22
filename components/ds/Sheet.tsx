@@ -227,6 +227,8 @@ export type SheetProps = {
   onClose: () => void
   /** Omitted only when the content carries its own header (the PersonCard's name beside its face): pass `focusRef` then. */
   title?: string
+  /** The title's type: 28/36 (mock-up 37), or `heading` 20/28 (mock-ups 34 to 36). Nothing else about the sheet changes. */
+  titleVariant?: 'title' | 'heading'
   /** A text action right-aligned in the title row (Clear all). Additive: a sheet without one is unchanged. */
   headerAction?: { label: string; onPress: () => void; disabled?: boolean }
   /**
@@ -542,7 +544,7 @@ function useSheetMotion({
  *
  * ponytail: the material does not grow more opaque near full height.
  */
-export function Sheet({ visible: wanted, onClose, title, headerAction, headerNote, header, body, icon, art, actions = [], detents, flush = false, children, dismissible = true, focusRef, onDismissed, onShown, testID }: SheetProps) {
+export function Sheet({ visible: wanted, onClose, title, titleVariant = 'title', headerAction, headerNote, header, body, icon, art, actions = [], detents, flush = false, children, dismissible = true, focusRef, onDismissed, onShown, testID }: SheetProps) {
   /*
    * One Modal on screen at a time on iOS (`lib/modalTurn.ts`, RC drive 4 D-9): asked for, `visible` waits for the
    * screen to be free; a sheet iOS refuses anyway is taken down and asks again, backing off, while it is wanted. A sheet
@@ -730,7 +732,7 @@ export function Sheet({ visible: wanted, onClose, title, headerAction, headerNot
   ) : title || headerAction || headerNote ? (
       <View style={styles.titleRow}>
         {title ? (
-          <Title ref={titleRef} accessibilityRole="header" style={[styles.title, styles.titleText]}>
+          <Title ref={titleRef} variant={titleVariant} accessibilityRole="header" style={[styles.title, styles.titleText]}>
             {title}
           </Title>
         ) : (
