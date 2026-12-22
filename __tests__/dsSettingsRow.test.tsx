@@ -6,7 +6,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo, Dimensions, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, Text } from 'react-native'
 
 import { RowsCard } from '../components/crews/RowsCard'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
@@ -181,6 +181,34 @@ describe('<SettingsRow>', () => {
     // A switch row is focused as a row too: the switch inside is drawn, not focused.
     await render(push({ previewState: 'focused' }))
     expect(flat('r-focus').borderColor).toBe(COLOR.focusRing)
+  })
+
+  describe('a touch', () => {
+    const was = Platform.OS
+    const on = (os: string) => Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
+    afterEach(() => on(was))
+    const touch = () => fireEvent(screen.getByTestId('r'), 'responderGrant', { nativeEvent: { timestamp: 0 }, persist: () => {}, currentTarget: { measure: () => {} } })
+    const plain = <SettingsRow title="App" accessory={<Text>1.0.0 (118)</Text>} testID="r" />
+    const opens = <SettingsRow title="Tips" trail="chevron" onPress={jest.fn()} testID="r" />
+
+    it.each([
+      ['a row that opens something washes (control)', opens, PRESSED_WASH.ios],
+      ['a plain row, which does nothing, does not', plain, undefined],
+    ])('iOS: %s', async (_, row, wash) => {
+      on('ios')
+      await render(row)
+      await act(async () => touch())
+      expect(flat('r').backgroundColor).toBe(wash)
+    })
+
+    it.each([
+      ['a row that opens something ripples (control)', opens, true],
+      ['a plain row, which does nothing, does not', plain, false],
+    ])('Android: %s', async (_, row, ripples) => {
+      on('android')
+      await render(row)
+      expect(!!screen.getByTestId('r').props.nativeBackgroundAndroid).toBe(ripples)
+    })
   })
 })
 
@@ -495,6 +523,29 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(flat('r')).toMatchObject({ paddingVertical: 16, alignItems: 'flex-start', gap: 16 })
       expect(flat('r-text').gap).toBe(4)
       for (const id of ['r-glyph', 'r-arrow']) expect(StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)).toMatchObject({ justifyContent: 'center' })
+    })
+
+    describe('at text size 2.0 the glyph and arrow keep the height of the title’s first line', () => {
+      const was = { OS: Platform.OS, Version: Platform.Version }
+      const window = Dimensions.get('window')
+      const os = (OS: string, Version: number | string) => {
+        Object.defineProperty(Platform, 'OS', { value: OS, configurable: true })
+        Object.defineProperty(Platform, 'Version', { value: Version, configurable: true })
+      }
+      afterEach(async () => {
+        os(was.OS, was.Version)
+        await act(async () => Dimensions.set({ window, screen: window }))
+      })
+      it.each([
+        ['ios', 26, 48],
+        // Android 14+ grows a 24 line to 36, not to 48.
+        ['android', 34, 36],
+      ])('%s %i: %i', async (OS, version, height) => {
+        os(OS, version)
+        await act(async () => Dimensions.set({ window: { ...window, fontScale: 2 }, screen: { ...window, fontScale: 2 } }))
+        await draw(row('list', 'Grievance officer'))
+        for (const id of ['r-glyph', 'r-arrow']) expect(StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style).height).toBe(height)
+      })
     })
 
     it('list: a row without one stays 56, centred (control)', async () => {

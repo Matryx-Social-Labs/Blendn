@@ -7,6 +7,7 @@ import { COLOR, ICON, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE } from
 import { H } from '../../lib/haptics'
 import { OPACITY } from '../../lib/theme'
 import { Spinner } from './Loader'
+import { drawnSize } from './Title'
 import { font, PRESSED_WASH, useBoldText, useIncreaseContrast, useLargeText, useMinMeasure, quickTransition } from './shared'
 import { Toggle } from './Toggle'
 
@@ -149,13 +150,14 @@ export function SettingsRow({
   // A list row with a hint (mock-up 19's Grievances): its glyph and arrow stand level with the title, in a box its line's height.
   const hung = look === 'list' && !!hint
   const { fontScale } = useWindowDimensions()
-  const level = hung && { height: TYPE.body.lineHeight * Math.min(fontScale, MAX_FONT_SCALE.body), justifyContent: 'center' as const }
+  const level = hung && { height: drawnSize(TYPE.body.lineHeight, fontScale, MAX_FONT_SCALE.body), justifyContent: 'center' as const }
   const press = isSwitch
     ? () => {
         H.toggle(!value)
         onValueChange?.(!value)
       }
     : onPress
+  const plain = trail === 'none'
   const external = trail === 'external' ? `, ${opens}` : ''
   const words = (
     <View testID={testID && `${testID}-text`} style={[stacked ? styles.textStacked : beside ? [styles.textBeside, measure] : styles.text, grouped && styles.textGrouped, hung && styles.textHung]}>
@@ -181,13 +183,14 @@ export function SettingsRow({
     <Pressable
       testID={testID}
       // A plain row has no action, but is not disabled: it must not read as dimmed.
-      onPress={trail === 'none' ? undefined : press}
+      onPress={plain ? undefined : press}
       disabled={disabled || busy}
       onPressIn={() => setDown(true)}
       onPressOut={() => setDown(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      android_ripple={{ color: PRESSED_WASH.android }}
+      // Nor does it answer a touch: nothing would follow.
+      android_ripple={plain ? undefined : { color: PRESSED_WASH.android }}
       accessibilityRole={ROLE[trail]}
       accessibilityLabel={label ?? `${title}${hint ? `, ${hint}` : ''}${external}`}
       accessibilityState={{ disabled, busy, checked: isSwitch ? value : undefined }}
@@ -200,7 +203,7 @@ export function SettingsRow({
         grouped?.tall && !large && styles.rowTallSnug,
         stacked && styles.stacked,
         // Android's live press is the ripple; the wash stands in for it only in the gallery.
-        ((pressed && Platform.OS !== 'android') || previewState === 'pressed') && {
+        ((pressed && !plain && Platform.OS !== 'android') || previewState === 'pressed') && {
           backgroundColor: PRESSED_WASH[Platform.OS === 'android' ? 'android' : 'ios'],
         },
       ]}
