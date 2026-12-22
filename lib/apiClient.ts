@@ -350,6 +350,7 @@ export const nextSession = (): number => {
   lastProactiveRefreshAt = 0
   lastRefreshFailedAt = 0
   refreshNotBefore = 0
+  refreshRetryAttempt = 0
   if (refreshRetryTimer) clearTimeout(refreshRetryTimer)
   return ++sessionEpoch
 }
@@ -2153,7 +2154,8 @@ class ApiClientClass {
             const { retryAfter } = await this.parseResponse(response, raw, '/api/mobile/auth/refresh')
             // 60 s when it names no wait: what every other limited read in the app waits.
             const wait = retryAfter && retryAfter > 0 ? retryAfter : DEFAULT_WAIT_S
-            refreshNotBefore = Date.now() + Math.min(wait, MAX_REFRESH_WAIT_S) * 1000
+            // Not when the session it was for is over: the next one is not held by it.
+            if (epoch === sessionEpoch) refreshNotBefore = Date.now() + Math.min(wait, MAX_REFRESH_WAIT_S) * 1000
             return 'failed'
           }
           // A 403 is the server saying why — suspended, or a staff account
@@ -2234,9 +2236,11 @@ class ApiClientClass {
       if (outcome === 'rejected' && rejectedCode && epoch === sessionEpoch) void this.endRejectedSession()
     })
     p.then((outcome) => {
+      // A refresh of a session that is over: not the next one's silence, and none of its retries.
+      if (epoch !== sessionEpoch) return
       lastRefreshFailedAt = outcome === 'failed' ? Date.now() : 0
-      // Any answer makes the pending retry stale: a request that asked first would have it rotate the new token for nothing.
-      if (refreshRetryTimer) clearTimeout(refreshRetryTimer)
+      // Answered: a retry still pending would rotate the new token for nothing. A failure leaves it, or replaces it below.
+      if (outcome !== 'failed' && refreshRetryTimer) clearTimeout(refreshRetryTimer)
       if (outcome !== 'failed') {
         refreshRetryAttempt = 0
         return
@@ -2247,6 +2251,7 @@ class ApiClientClass {
         return
       }
       refreshRetryAttempt += 1
+      if (refreshRetryTimer) clearTimeout(refreshRetryTimer)
       // A second past the server's wait: a clock corrected by a little must not have this one retry held back too.
       const wait = Math.max(delay, refreshNotBefore - Date.now() + 1000)
       Logger.info('api', `Refresh did not complete; retrying in ${wait}ms`)
