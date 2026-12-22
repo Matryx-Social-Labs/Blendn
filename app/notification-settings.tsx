@@ -75,7 +75,7 @@ function NotificationSettingsContent() {
 
         <SettingsGroup testID="notification-settings-master">
           {/*
-            The switch holds still until the account has said (`enabled` is null), and says why it is dimmed (r7 L9): still
+            The switch holds still until the account and the phone have said (`checking`), and says why it is dimmed (r7 L9): still
             reading, or the read failed, in which case the row is the way to try again.
           */}
           {push.loadFailed && push.enabled === null ? (
@@ -90,12 +90,12 @@ function NotificationSettingsContent() {
             <SettingsRow
               icon="bell"
               title="Push notifications"
-              hint={push.enabled === null ? 'Checking your setting…' : undefined}
+              hint={push.checking ? 'Checking your setting…' : undefined}
               trail="switch"
               value={push.enabled === true && !phoneBlocks}
               onValueChange={push.toggle}
               busy={push.saving}
-              disabled={push.enabled === null}
+              disabled={push.checking}
               testID="settings-pushEnabled"
             />
           )}

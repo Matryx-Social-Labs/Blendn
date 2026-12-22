@@ -428,6 +428,28 @@ describe('mock-up 08', () => {
     expect(api.updateProfile.mock.calls).toEqual([['u_me', { push_enabled: true }]])
   })
 
+  // Negative control: the switch showed on, a guess, and a tap saved `push_enabled: false` a moment before it would have read off.
+  it('the phone has not answered yet: the switch holds still, and says why', async () => {
+    let answer: (value: unknown) => void = () => {}
+    permissions.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await render(<Screen />)
+    const held = await screen.findByRole('switch', { name: 'Push notifications, Checking your setting…' })
+    expect(held.props.accessibilityState.disabled).toBe(true)
+    await act(async () => fireEvent.press(held))
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    await act(async () => answer({ status: 'undetermined', canAskAgain: true }))
+    expect(screen.getByRole('switch', { name: 'Push notifications' }).props.accessibilityState).toMatchObject({ checked: false, disabled: false })
+  })
+
+  it('a phone that gives no answer lets go of the switch: it goes by the account, and can still turn push off (control)', async () => {
+    permissions.mockRejectedValue(new Error('no answer'))
+    await render(<Screen />)
+    const master = await screen.findByRole('switch', { name: 'Push notifications' })
+    expect(master.props.accessibilityState).toMatchObject({ checked: true, disabled: false })
+    await act(async () => fireEvent.press(master))
+    expect(api.updateProfile.mock.calls).toEqual([['u_me', { push_enabled: false }]])
+  })
+
   it('Turn on is busy while it saves, and a second press sends nothing', async () => {
     permissions.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
     let finish: (value: never) => void = () => {}

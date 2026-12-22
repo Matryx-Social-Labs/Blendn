@@ -98,27 +98,35 @@ export function forgetPushPermission(): void {
  */
 export type OsPush = 'granted' | 'askable' | 'blocked'
 
+const osOf = (permission: Notifications.NotificationPermissionsStatus): OsPush =>
+  permission.status === 'granted' ? 'granted' : permission.canAskAgain ? 'askable' : 'blocked'
+
 /** The phone's answer, or `null` when it did not give one (a read that timed out or failed): unknown, never "off" (M3). */
 export async function readOsPush({ fresh = false }: { fresh?: boolean } = {}): Promise<OsPush | null> {
   const permission = await readPushPermission({ fresh })
-  if (permission === 'unavailable') return null
-  if (permission.status === 'granted') return 'granted'
-  return permission.canAskAgain ? 'askable' : 'blocked'
+  return permission === 'unavailable' ? null : osOf(permission)
 }
+
+/** What this session has already been told, for a first frame: `null` before that. */
+const sessionOs = (): OsPush | null => (known ? osOf(known) : null)
 
 /**
  * The phone's answer, read now and on every return to the app: the fix for
  * `blocked` is a trip to the phone's Settings, and coming back should show
  * that it worked. `refresh` re-reads on demand (after a Turn on); `known` is false until the first read, so
- * nothing says "off" about a phone that has not answered yet.
+ * nothing says "off" about a phone that has not answered yet. `pending` is that first read still out. The two are not the same:
+ * a phone whose read hangs is never `known` this session, so what holds still for an answer goes by `pending`, which ends when
+ * the read does or is given up on (`PERMISSION_READ_MS`).
  */
-export function useOsPush(): { os: OsPush; known: boolean; refresh: () => Promise<void> } {
-  const [os, setOs] = useState<OsPush>('askable')
-  const [known, setKnown] = useState(false)
+export function useOsPush(): { os: OsPush; known: boolean; pending: boolean; refresh: () => Promise<void> } {
+  const [os, setOs] = useState<OsPush>(() => sessionOs() ?? 'askable')
+  const [known, setKnown] = useState(() => sessionOs() !== null)
+  const [pending, setPending] = useState(!known)
   const read = useCallback(async (fresh: boolean) => {
     const answer = await readOsPush({ fresh })
     // No answer is not an answer: `known` stays false, so nothing says "off" with a Turn on that cannot work (M3).
     setKnown(answer !== null)
+    setPending(false)
     if (answer !== null) setOs(answer)
   }, [])
   const refresh = useCallback(() => read(true), [read])
@@ -132,5 +140,5 @@ export function useOsPush(): { os: OsPush; known: boolean; refresh: () => Promis
     })
     return () => sub.remove()
   }, [read, refresh])
-  return { os, known, refresh }
+  return { os, known, pending, refresh }
 }
