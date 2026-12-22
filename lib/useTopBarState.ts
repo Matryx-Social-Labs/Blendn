@@ -3,7 +3,7 @@ import { Platform, type LayoutChangeEvent, type NativeScrollEvent, type NativeSy
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { TopBarState } from '../components/ds/TopBar'
-import { barHeight } from './barGeometry'
+import { barHeight, largeBarHeight } from './barGeometry'
 import { SPACE } from './design/tokens'
 
 /** The bar goes glass once the content has moved past this (components/ds/TopBar: rest → scrolled). */
@@ -46,6 +46,9 @@ export function topBarHeight(insetTop: number, android: boolean): number {
  * fixed height, and the content then starts 8 under the bar as it is drawn. The first frame, before the layout lands,
  * uses the fixed height.
  *
+ * `large` is for a screen that draws `<TopBar large>`: the title's room from the first frame, and the page 12 under the title
+ * (mock-ups 06–08), which is 2 under the bar.
+ *
  * ```tsx
  * <View style={styles.fill}>
  *   <ScrollView {...bar.scrollProps} contentContainerStyle={{ paddingTop: bar.contentTop }} scrollIndicatorInsets={{ top: bar.indicatorTop }}>…</ScrollView>
@@ -53,15 +56,16 @@ export function topBarHeight(insetTop: number, android: boolean): number {
  * </View>
  * ```
  */
-export function useTopBarOverlay() {
+export function useTopBarOverlay({ large = false }: { large?: boolean } = {}) {
   const insets = useSafeAreaInsets()
   const bar = useTopBarState()
   const [drawn, setDrawn] = useState(0)
   const onBarLayout = useCallback((e: LayoutChangeEvent) => setDrawn(e.nativeEvent.layout.height), [])
-  const height = Math.max(topBarHeight(insets.top, Platform.OS === 'android'), drawn)
+  const atRest = large ? largeBarHeight(insets.top) : topBarHeight(insets.top, Platform.OS === 'android')
+  const height = Math.max(atRest, drawn)
   return {
     ...bar,
-    contentTop: height + SPACE.sm,
+    contentTop: height + (large ? SPACE.xxs : SPACE.sm),
     indicatorTop: height,
     barPin: { position: 'absolute', top: 0, left: 0, right: 0 } as const,
     onBarLayout,
