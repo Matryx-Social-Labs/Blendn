@@ -32,7 +32,7 @@ npm run android                # emulator or USB device
 npm run ios                    # simulator
 npm run lint                   # ESLint
 npm test                       # Jest
-./scripts/typecheck.sh         # types, against the baseline
+./scripts/typecheck.sh         # types
 ```
 
 **There is a test suite and it is not optional** (`npx jest --listTests | wc -l`
