@@ -95,6 +95,7 @@ export default function ForgotPassword() {
     const refusedBy = asked === 'form' ? refuse : refuseResend
     if (!address.includes('@')) {
       setInvalid('Enter a valid email address.')
+      setError(null)
       refusedBy()
       return false
     }
@@ -177,6 +178,7 @@ export default function ForgotPassword() {
         key="sent"
         testID="forgot-sent"
         title={null}
+        error={error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
         dock={
           <>
             <Button label="Open mail app" onPress={() => void openMail()} testID="forgot-open-mail" />
@@ -210,7 +212,6 @@ export default function ForgotPassword() {
             has an account, a reset link is on its way. It opens in your browser and expires in an hour.
           </Text>
         </View>
-        {error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
       </EmailSheet>
     )
   }
@@ -220,6 +221,7 @@ export default function ForgotPassword() {
       key="entry"
       testID="forgot"
       reveal="email"
+      error={error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
       title={
         <Title ref={heading} style={[styles.title, styles.centre]} accessibilityRole="header">
           Forgot your password?
@@ -253,7 +255,6 @@ export default function ForgotPassword() {
           testID="forgot-email"
         />
       </SheetItem>
-      {error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
     </EmailSheet>
   )
 }
