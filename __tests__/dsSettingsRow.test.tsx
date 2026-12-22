@@ -318,6 +318,25 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(2 * paddingVertical + TYPE.bodyStrong.lineHeight + 2 * TYPE.meta.lineHeight).toBe(72)
     })
 
+    it('a row of a group that is not tall keeps its 8 at the default size (control)', async () => {
+      atScale(1)
+      await render(row('flat'))
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: 64, paddingVertical: 8 })
+    })
+
+    it('Delete’s group stands 24 from what is above it, and no other does', async () => {
+      const group = (danger: boolean) => (
+        <SettingsGroup danger={danger} testID="g">
+          <SettingsRow title="Delete account" onPress={jest.fn()} />
+        </SettingsGroup>
+      )
+      await render(group(true))
+      expect(flat('g').marginTop).toBe(24)
+      await render(group(false))
+      expect(flat('g')?.marginTop).toBeUndefined()
+    })
+
     it('at the accessibility sizes a tall row grows past 72 and takes the 8 of every flat row', async () => {
       atScale(3)
       await render(row('flat', true))
@@ -336,8 +355,8 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(arrowInset()).toBe(2)
     })
 
-    it('list: the trail glyph ends on the edge, as mock-up 19 draws it', async () => {
-      await render(row('list'))
+    it.each(['list', 'card'] as const)('%s: the trail glyph ends on the edge, as mock-ups 19 and 20 draw it', async (look) => {
+      await render(row(look))
       await act(async () => {})
       expect(arrowInset()).toBeUndefined()
     })

@@ -11,6 +11,7 @@ import { topBarHeight, useTopBarOverlay } from '../lib/useTopBarState'
 
 const mockInsets = { top: 62, bottom: 34, left: 0, right: 0 }
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }))
+afterEach(() => jest.restoreAllMocks())
 
 it('the row starts 2 pt under the inset: off the edge, never the old 8', () => {
   expect(BAR_TOP_GAP).toBe(2)

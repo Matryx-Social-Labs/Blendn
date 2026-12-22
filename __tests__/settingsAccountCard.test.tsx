@@ -14,12 +14,13 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useFocusEffect: (fn: () => void) => require('react').useEffect(() => fn(), [fn]),
 }))
+let mockInsetBottom = 0
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react')
   const { View: RNView } = require('react-native')
   return {
     SafeAreaView: (p: object) => React.createElement(RNView, p),
-    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaInsets: () => ({ top: 0, bottom: mockInsetBottom, left: 0, right: 0 }),
   }
 })
 const mockAuth = { user: { id: 'u_me', email: 'sam@example.com' } }
@@ -258,6 +259,7 @@ describe('offline and the load error', () => {
     await render(<Screen />)
     expect(await screen.findByTestId('settings-load-error')).toBeTruthy()
     expect(screen.queryByText('Offline. Showing what you had.')).toBeNull()
+    expect(StyleSheet.flatten(screen.getByTestId('settings-banners').props.style).paddingBottom).toBe(12)
   })
 })
 
@@ -320,5 +322,31 @@ describe('mock-up 07', () => {
     expect(flat('settings-fade')).toMatchObject({ position: 'absolute', bottom: 0, height: 64 })
     expect(screen.getByTestId('settings-fade', hidden).props.pointerEvents).toBe('none')
     expect(content().paddingBottom).toBe(80)
+  })
+
+  it('a navigation bar taller than the fade pushes the end up with it', async () => {
+    mockInsetBottom = 90
+    try {
+      await render(<Screen />)
+      await screen.findByTestId('settings-account')
+      expect(content().paddingBottom).toBe(106)
+    } finally {
+      mockInsetBottom = 0
+    }
+  })
+
+  it('the address is one line, and all of it at the accessibility sizes', async () => {
+    const at = (fontScale: number) => jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 402, height: 874, scale: 3, fontScale })
+    const spy = at(1)
+    try {
+      const view = await render(<Screen />)
+      expect((await screen.findByText('Signed in with email')).props.numberOfLines).toBe(1)
+      await view.unmount()
+      at(3)
+      await render(<Screen />)
+      expect((await screen.findByText('Signed in with email')).props.numberOfLines).toBeUndefined()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

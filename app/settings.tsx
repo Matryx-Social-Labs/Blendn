@@ -8,7 +8,7 @@ import { Avatar } from '../components/ds/Avatar'
 import { Banner } from '../components/ds/Banner'
 import { TextField } from '../components/ds/TextField'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
-import { font, HueProvider, useBoldText } from '../components/ds/shared'
+import { font, HueProvider, useBoldText, useLargeText } from '../components/ds/shared'
 import { TopBar } from '../components/ds/TopBar'
 import { bannerFadeIn, bannerIn, bannerOut } from '../components/motion/presence'
 import { OfflineBanner, useOffline } from '../components/OfflineBanner'
@@ -39,7 +39,6 @@ import { useAuth, refreshAuthUser, signOut, signOutEverywhere, deleteAccount } f
 import { notificationsHint, useMutedRooms } from '../lib/mutedRooms'
 import { useReducedMotion } from '../lib/motion'
 
-/** The banner's sentence when the profile could not be read (Flow 7 frame 06). */
 /** How long "Sign out of every device" keeps its spinner: past one request deadline (15 s), so a slow answer still lands. */
 const SIGN_OUT_EVERYWHERE_CAP_MS = 20_000
 
@@ -48,6 +47,7 @@ const ACCOUNT_FACE = 48
 /** The list dissolves into the ink over the page's last 64 pt, the home indicator's strip included (mock-up 07). */
 const PAGE_FADE = 64
 
+/** The banner's sentence when the profile could not be read (Flow 7 frame 06). */
 const SETTINGS_NOT_LOADED = 'Your settings didn’t load. Pull down or try again.'
 
 type PreferenceKey = 'showOnlineStatus' | 'shareReadReceipts' | 'locationSharing' | 'friendsSeeMe'
@@ -113,6 +113,7 @@ function SettingsScreenContent() {
   const insets = useSafeAreaInsets()
   const offline = useOffline()
   const bold = useBoldText()
+  const largeText = useLargeText()
   const reduceMotion = useReducedMotion()
   const authMethod = useAuthMethod(user?.signInMethod)
   // The retention line on the Delete sheet follows the account's country (Me + settings A 07): never India's law for Toronto.
@@ -410,7 +411,7 @@ function SettingsScreenContent() {
   )
 
   /*
-   * Five sections, each named after what is actually in it.
+   * Each section is named after what is actually in it.
    *
    * What this replaced: an "Account" section holding Blocked users, Sign out
    * and Delete account -- no account settings at all -- with the two
@@ -463,8 +464,8 @@ function SettingsScreenContent() {
         {/*
           There was a profile card here, and it was the third door to editing.
           The Me tab carries the identity card and both doors now. Settings is
-          settings. Six groups, each under its own label, so Privacy, Safety and
-          Account do not read as one block; Delete account is alone at the bottom.
+          settings. What can be told apart has its own label; the ways out and
+          Delete account stand apart under a line, Delete alone at the bottom.
         */}
         <Animated.View testID="settings-banners" layout={glide} style={preferencesError || offline ? styles.banners : undefined}>
           {preferencesError ? (
@@ -494,7 +495,7 @@ function SettingsScreenContent() {
               leading={<Avatar testID="settings-account-face" size={ACCOUNT_FACE} {...personFace({ named: true, name: user?.name || email, photo: user?.image })} />}
               title={user?.name || email}
               hint={user?.name ? (viaProvider ? `${accountRow.title} · ${email}` : `Signed in as ${email}`) : viaProvider ? accountRow.title : 'Signed in with email'}
-              hintLines={1}
+              hintLines={largeText ? undefined : 1}
               testID="settings-account"
             />
           ) : null}
@@ -649,8 +650,6 @@ const styles = StyleSheet.create({
   version: { color: COLOR.textTertiary, marginTop: DS_SPACE.md },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: PAGE_FADE },
 })
-
-/** Violet world: one hue on this screen (`HueProvider`). */
 
 /** What "Show online status" does in the state it is in (D-L24): the sub said only what Off meant while the switch was On. */
 export const ONLINE_STATUS_HINT = {
