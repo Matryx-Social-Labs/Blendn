@@ -4,7 +4,6 @@ import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, RefreshCon
 import Animated, { Easing, FadeIn, FadeOut, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Banner } from '../components/ds/Banner'
 import { BannerPresence } from '../components/motion/BannerPresence'
 import { Spinner } from '../components/ds/Loader'
 import { NotificationRow, type NotificationAction } from '../components/ds/NotificationRow'
@@ -17,11 +16,13 @@ import { CollapsingRow } from '../components/notifications/CollapsingRow'
 import { LandingHighlight } from '../components/notifications/LandingHighlight'
 import { NewPill } from '../components/ds/NewPill'
 import { NotificationsSkeleton } from '../components/notifications/NotificationsSkeleton'
+import { PushOffNotice } from '../components/notifications/PushOffNotice'
+import { SolidBarFade } from '../components/ui/GradientFill'
 import { Icon, type IconName } from '../components/ui/Icon'
 import { OfflineBanner, useOffline } from '../components/OfflineBanner'
 import { OverflowMenu } from '../components/crews/OverflowMenu'
 import { PullIndicator } from '../components/pulse/PullIndicator'
-import { COLOR, DURATION, EASING, ICON, RADIUS, RISE, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
+import { COLOR, DURATION, EASING, ICON, RISE, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { Logger } from '../lib/logger'
 import { claimBannerHost } from '../lib/inAppBanners'
@@ -43,13 +44,13 @@ const EMPTY_AFTER_CLEAR = 'Friend requests and crew invites you haven’t answer
 const FOOTNOTE = 'That’s everything we keep: read notifications for 30 days, unread for 90.'
 /** After Clear all, the foot says what happened (Flow 9 A · 3), not the retention footnote, which read as the reason the list is short. */
 const CLEARED_LINE = 'Cleared. Requests waiting on you stay until you answer them.'
-const PUSH_OFF_TEXT = 'Push is off. These still land here, but your phone won’t tell you.'
+const PUSH_OFF_TEXT = 'Push is off. These still land here, but your phone won’t tell you'
 const DONE_TEXT: Record<string, string> = { friend_request: 'You’re friends now' }
 /** A glyph tile turns over with the answer: the request's `user-plus` becomes `user-check` (the tile pops, `Glyph`). */
 const DONE_GLYPH: Record<string, IconName> = { friend_request: 'user-check' }
 
-/** The sections sit 20 apart in the frame. design-exception: 20 is not on the space scale; 16 + 4 is the nearest sum of two. */
-const SECTION_GAP = SPACE.lg + SPACE.xs
+/** The page fades into its foot (mock-up 06). */
+const PAGE_FADE = 64
 /** Scrolled past this, a row that lands above is announced by the pill rather than pushed under the finger. */
 const SCROLLED_PAST = 120
 /** Motion #50: the target is scrolled to a third of the screen. */
@@ -141,10 +142,9 @@ function NotificationsScreenContent() {
   const offlineShown = offline && entries.length > 0
   // Failed is the one thing the screen says: no banner above it.
   const pushOffShown = push.off && feed.load === 'ready'
-  const bannerShown = offlineShown || pushOffShown
   const volatile = useMemo(
-    () => ({ fresh: feed.fresh, requests: feed.requestState, landing: landing?.run, live: feed.liveIds, bannerShown }),
-    [feed.fresh, feed.requestState, landing?.run, feed.liveIds, bannerShown]
+    () => ({ fresh: feed.fresh, requests: feed.requestState, landing: landing?.run, live: feed.liveIds }),
+    [feed.fresh, feed.requestState, landing?.run, feed.liveIds]
   )
 
   // Scroll to a third of the screen, then the highlight (motion #50). Once, and only for a row it can find.
@@ -219,8 +219,8 @@ function NotificationsScreenContent() {
     const answered = requestState === 'done' ? DONE_GLYPH[row.item.kind] : undefined
     return answered && row.visual.type === 'glyph' ? { ...row.visual, icon: answered } : row.visual
   }
-  const rowOf = (row: FeedRow, ground: string) => (
-    <View>
+  const rowOf = (row: FeedRow) => (
+    <View style={styles.inset}>
       <NotificationRow
         testID={`notification-${row.id}`}
         visual={visualOf(row, feed.requestState[row.id])}
@@ -232,50 +232,43 @@ function NotificationsScreenContent() {
         doneText={joinedText(row) ?? DONE_TEXT[row.item.kind]}
         onPress={() => open(row)}
         chevron={row.chevron}
-        ground={ground}
       />
       <LandingHighlight key={landing?.id === row.id ? landing.run : 'rest'} active={landing?.id === row.id} onDone={() => setLanding(null)} testID={`landing-${row.id}`} />
     </View>
   )
 
-  const renderEntry = ({ item: entry, index }: { item: NotificationEntry; index: number }) => {
-    // The frame's list gap is 20 between sections; the first has none above it unless a banner does.
-    const gap = index === 0 && !bannerShown ? null : styles.section
+  const renderEntry = ({ item: entry }: { item: NotificationEntry }) => {
     if (entry.type === 'waiting') {
       return (
         <CollapsingRow>
-          <View style={gap}>
-            <View style={styles.inset}>
-              <SectionHeader
-                title="Waiting on you"
-                count={entry.total}
-                countStyle="lit"
-                action={entry.total > entry.rows.length ? { label: `See all ${entry.total}`, onPress: seeAllWaiting } : undefined}
-                testID="notifications-waiting"
-              />
-            </View>
-            <View style={styles.card} testID="notifications-waiting-card">
-              {entry.rows.map((row, i) => (
-                <CollapsingRow key={row.id}>
-                  <View style={i ? styles.separator : null}>{rowOf(row, COLOR.surface)}</View>
-                </CollapsingRow>
-              ))}
-            </View>
+          <View style={styles.label}>
+            <SectionHeader
+              variant="label"
+              title="Waiting on you"
+              count={entry.total}
+              action={entry.total > entry.rows.length ? { label: `See all ${entry.total}`, onPress: seeAllWaiting } : undefined}
+              testID="notifications-waiting"
+            />
+          </View>
+          <View testID="notifications-waiting-card">
+            {entry.rows.map((row) => (
+              <CollapsingRow key={row.id}>{rowOf(row)}</CollapsingRow>
+            ))}
           </View>
         </CollapsingRow>
       )
     }
     if (entry.type === 'header') {
       return (
-        <View style={[styles.inset, gap]}>
-          <SectionHeader title={entry.title} testID={`notifications-${entry.title.toLowerCase()}`} />
+        <View style={styles.label}>
+          <SectionHeader variant="label" title={entry.title} testID={`notifications-${entry.title.toLowerCase()}`} />
         </View>
       )
     }
     if (entry.type === 'row') {
       return (
         <Animated.View entering={feed.liveIds.has(entry.row.id) ? ARRIVE : undefined}>
-          {rowOf(entry.row, COLOR.ink)}
+          {rowOf(entry.row)}
         </Animated.View>
       )
     }
@@ -297,7 +290,9 @@ function NotificationsScreenContent() {
     <View style={styles.banners}>
       {offlineShown ? <OfflineBanner text="Offline. Showing what you had." testID="notifications-offline" /> : null}
       {pushOffShown ? (
-        <BannerPresence><Banner kind="info" icon="bell-off" text={PUSH_OFF_TEXT} action={{ label: 'Turn on', icon: 'bell', onPress: () => void push.turnOn() }} busy={push.saving} testID="notifications-push-off" /></BannerPresence>
+        <BannerPresence>
+          <PushOffNotice text={PUSH_OFF_TEXT} onTurnOn={() => void push.turnOn()} busy={push.saving} testID="notifications-push-off" />
+        </BannerPresence>
       ) : null}
     </View>
   )
@@ -332,10 +327,10 @@ function NotificationsScreenContent() {
       </Animated.View>
     )
   }
-  const top = bar.contentTop + SPACE.xs
 
   const chrome = (
     <>
+      <SolidBarFade testID="notifications-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} />
       {pull.native ? null : (
         <View pointerEvents="none" style={{ position: 'absolute', top: bar.indicatorTop, left: 0, right: 0 }}>
           <PullIndicator progress={pull.progress} />
@@ -358,7 +353,7 @@ function NotificationsScreenContent() {
   if (feed.load === 'loading') {
     return (
       <View style={styles.container}>
-        <View style={{ paddingTop: top }}>
+        <View style={{ paddingTop: bar.contentTop }}>
           {banners}
           <NotificationsSkeleton />
         </View>
@@ -386,7 +381,7 @@ function NotificationsScreenContent() {
             </>
           }
           ListHeaderComponentStyle={state ? styles.headerFill : undefined}
-          contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: insets.bottom + SPACE.xl }]}
+          contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: Math.max(PAGE_FADE, insets.bottom) + SPACE.lg }]}
           scrollIndicatorInsets={{ top: bar.indicatorTop }}
           showsVerticalScrollIndicator={false}
           onScroll={onScroll}
@@ -419,22 +414,23 @@ function NotificationsScreenContent() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLOR.ink },
   content: { flexGrow: 1 },
-  // Rows, headings, the card and the banners sit on the app's one gutter, like every other list (r7 M3: 16 here made it the widest screen).
+  // Rows, labels and the banners sit on the app's one gutter, like every other list (r7 M3: 16 here made it the widest screen).
   inset: { paddingHorizontal: SPACE.gutter },
-  section: { marginTop: SECTION_GAP },
+  // Mock-up 06's labels: 16 above and nothing below, where the shared label's are 24 and 8. Over the first row, whose top
+  // padding See all's touch area reaches into.
+  label: { paddingHorizontal: SPACE.gutter, marginTop: SPACE.lg - SPACE.xl, marginBottom: -SPACE.sm, zIndex: 1 },
   banners: { paddingHorizontal: SPACE.gutter, gap: SPACE.sm },
-  card: { marginHorizontal: SPACE.gutter, marginTop: SPACE.xs, borderRadius: RADIUS.sheet, backgroundColor: COLOR.surface, overflow: 'hidden' },
-  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLOR.hairline },
   state: { flexGrow: 1, justifyContent: 'center', paddingBottom: SPACE.xxxl },
   headerFill: { flexGrow: 1 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: PAGE_FADE },
   more: { alignItems: 'center', paddingTop: SPACE.sm, paddingBottom: SPACE.lg },
-  // Board 03 A: centred, 40 under the card, on the gutter. design-exception: 40 is not on the space scale; 32 + 8.
-  cleared: { alignItems: 'center', gap: SPACE.sm, paddingTop: SPACE.xxl + SPACE.sm, paddingHorizontal: SPACE.gutter, paddingBottom: SPACE.xxl },
-  clearedText: { color: COLOR.textSecondary, textAlign: 'center' },
-  footnote: { color: COLOR.textTertiary, textAlign: 'center', paddingHorizontal: SPACE.gutter, paddingTop: SPACE.sm, paddingBottom: SPACE.xxl },
+  // The page's last words start at the gutter, as mock-ups 07 and 08 write theirs.
+  cleared: { gap: SPACE.sm, paddingTop: SPACE.xl, paddingHorizontal: SPACE.gutter },
+  clearedText: { color: COLOR.textSecondary },
+  footnote: { color: COLOR.textTertiary, paddingHorizontal: SPACE.gutter, paddingTop: SPACE.md },
 })
 
-/** Rose world: mostly people (friend requests, matches, crew invites, reveals), so one hue on this screen (`HueProvider`): the Waiting count, the Accept and Join pills, the glyph tiles, the unread dots and Turn on all light in it. */
+/** Rose world: mostly people (friend requests, matches, crew invites, reveals). Mock-up 06 draws its rows in greys with one orange dot, so the hue is left to an answer's ✓ and an event's plate. */
 export default function NotificationsScreen() {
   return (
     <HueProvider value="rose">
