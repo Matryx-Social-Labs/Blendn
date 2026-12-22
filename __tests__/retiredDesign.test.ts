@@ -104,7 +104,6 @@ const LABEL_RATCHET: readonly string[] = [
   'app/preview/ds-p4.tsx',
   'app/preview/ds-p5.tsx',
   'app/preview/profile.tsx',
-  'app/support.tsx',
   'components/board/FromTheLobby.tsx',
   'components/chat/ChatParts.tsx',
   'components/ds/AmenityTile.tsx',

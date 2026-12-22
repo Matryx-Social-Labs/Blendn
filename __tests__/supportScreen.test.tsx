@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import * as WebBrowser from 'expo-web-browser'
-import { Dimensions, Linking, StyleSheet } from 'react-native'
+import { Dimensions, Linking, Platform, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -173,6 +173,17 @@ describe('mock-up 20', () => {
     expect(styleOf('support-help')).toMatchObject({ marginTop: 8 })
     expect(styleOf('support-help-group-card')).toMatchObject({ borderTopWidth: 1, borderBottomWidth: 1 })
     expect(textStyle(/^Nothing is sent until/)).toMatchObject({ marginTop: 16, fontSize: 13, lineHeight: 20, textAlign: 'center', color: COLOR.textTertiary })
+  })
+
+  it.each([['ios', 0], ['android', 2]] as const)('%s: the address takes a tap over the whole least target, 44 or 48', async (os, slop) => {
+    const real = Platform.OS
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
+    try {
+      await render(<SupportScreen />)
+      expect(screen.getAllByTestId('support-address').at(-1)?.props.hitSlop).toMatchObject({ top: slop, bottom: slop })
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: real, configurable: true })
+    }
   })
 
   it('turns the address’s copy glyph into a tick while the copy is fresh, then back', async () => {

@@ -6,28 +6,32 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ds/Button'
 import { ChipSet } from '../components/ds/ChipSet'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
-import { font, monoValue, useBoldText, useLargeText } from '../components/ds/shared'
+import { font, minTarget, useBoldText } from '../components/ds/shared'
+import { Title } from '../components/ds/Title'
 import { TopBar } from '../components/ds/TopBar'
 import ScalePress from '../components/motion/ScalePress'
 import { useToast } from '../components/Toast'
 import { Icon, type IconName } from '../components/ui/Icon'
-import { COLOR, FONT_FAMILY, ICON, MAX_FONT_SCALE, PRESS, RADIUS, SIZE, SPACE } from '../lib/design/tokens'
-import { copyText } from '../lib/copyText'
+import { COLOR, FONT_FAMILY, ICON, MAX_FONT_SCALE, PRESS, SIZE, SPACE } from '../lib/design/tokens'
 import { BLENDN_LINKS, openInApp } from '../lib/links'
 import { appVersionLabel, platformParts, shortAccountId, SUPPORT_EMAIL, supportMailto } from '../lib/support'
 import { useAuth } from '../lib/useAuth'
+import { useCopy } from '../lib/useCopy'
 import { useTopBarOverlay } from '../lib/useTopBarState'
 
 /** What it is about: the email's subject, so the right person reads it first (remaining-screens 04 A). Client only. */
 const TOPICS = ['My account', 'A person or a room', 'Something broke', 'Something else'].map((label) => ({ key: label, label }))
 const SUBJECT = 'Blend’n support'
+/** The page ends 40 from the foot of the phone (mock-up 20), or just clear of a home indicator taller than that. */
+const PAGE_FOOT = 40
 
 /**
- * Contact support (guidelines/flow-7 `support`): an email to a person, with what they will ask for already in it.
+ * Contact support (mock-up 20): an email to a person, with what they will ask for already in it.
  *
- * A topic first (none picked: the plain subject), then what the draft carries (the app, the phone, your account) as a solid card, then Email support as the
- * screen's one gradient primary; the address is written once and copies on a tap; the Help centre leaves the app. The
- * foot says nothing is sent until you press Send in your mail app, which is true: it is your mail app.
+ * A topic first (none picked: the plain subject), then what the draft carries (the app, the phone, your account) in an
+ * outlined card. At the foot of the page the ways to write: Email support as the one gradient primary, the address written
+ * once, which copies on a tap, and the Help center, which opens over the app. The last line says nothing is sent until you
+ * press Send in your mail app, which is true: it is your mail app.
  */
 export default function SupportScreen() {
   const { user } = useAuth()
@@ -35,8 +39,7 @@ export default function SupportScreen() {
   const bar = useTopBarOverlay()
   const insets = useSafeAreaInsets()
   const bold = useBoldText()
-  // D-M9: at the accessibility sizes a row's label and value no longer fit side by side; the label went. They stack.
-  const largeText = useLargeText()
+  const { copied, copy } = useCopy(SUPPORT_EMAIL)
   const [topic, setTopic] = useState<string | null>(null)
 
   const email = () =>
@@ -59,69 +62,94 @@ export default function SupportScreen() {
     <View style={styles.screen}>
       <ScrollView
         {...bar.scrollProps}
-        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop + SPACE.md, paddingBottom: insets.bottom + SPACE.xxl }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: bar.contentTop + SPACE.xs + SPACE.xxs, paddingBottom: Math.max(PAGE_FOOT, insets.bottom + SPACE.xxs) },
+        ]}
         scrollIndicatorInsets={{ top: bar.indicatorTop }}
         showsVerticalScrollIndicator={false}
+        testID="support-scroll"
       >
-        <View style={styles.topic}>
-          <Text accessibilityRole="header" style={[font('body', bold), styles.ink]} maxFontSizeMultiplier={MAX_FONT_SCALE.body}>
-            What is it about?
-          </Text>
+        <Title accessibilityRole="header" style={styles.ink}>
+          What is it about?
+        </Title>
+        <View style={styles.topics} testID="support-topics">
           <ChipSet
             items={TOPICS}
             selection="single"
+            size="cell"
             selected={topic ? [topic] : []}
             onToggle={(key) => setTopic((was) => (was === key ? null : key))}
-            hint="It becomes the subject line, so the right person reads it first. Safety comes first in the queue."
             testID="support-topic"
           />
         </View>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.help]}>
+          It becomes the subject line, so the right person reads it first. Safety comes first in the queue.
+        </Text>
 
-        <Text accessibilityRole="header" style={[font('note', bold, FONT_FAMILY.brand[500]), styles.label]} maxFontSizeMultiplier={MAX_FONT_SCALE.label}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.label]}>
           Your email includes these
         </Text>
-        <View style={styles.details}>
+        <SettingsGroup look="card" testID="support-details">
           {details.map((row, i) => (
-            <View key={row.name}>
-              {i ? <View style={styles.hairline} /> : null}
-              <View accessible accessibilityLabel={`${row.name}, ${row.value}`} style={styles.detail} testID={`support-detail-${i}`}>
-                <Icon name={row.icon} size={ICON.control} />
-                <View style={largeText ? styles.stacked : styles.inline}>
-                  <Text style={[font('bodyStrong', bold), styles.name]} maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong}>
-                    {row.name}
-                  </Text>
-                  <Text style={[monoValue(bold), styles.value]} maxFontSizeMultiplier={MAX_FONT_SCALE.meta}>
-                    {row.value}
-                  </Text>
-                </View>
-              </View>
-            </View>
+            <SettingsRow
+              key={row.name}
+              icon={row.icon}
+              title={row.name}
+              label={`${row.name}, ${row.value}`}
+              accessory={
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.mono[500]), styles.value]}>
+                  {row.value}
+                </Text>
+              }
+              testID={`support-detail-${i}`}
+            />
           ))}
-        </View>
-
-        <Button label="Email support" icon="mail" onPress={() => void email()} testID="support-email" />
-
-        <ScalePress
-          haptic={false}
-          pressedScale={PRESS.scale}
-          onPress={() => copyText(SUPPORT_EMAIL, showToast)}
-          accessibilityRole="button"
-          accessibilityLabel={`${SUPPORT_EMAIL}, copies the address`}
-          style={styles.address}
-          testID="support-address"
-        >
-          {/* One line, shrunk to fit: an address broken mid-way can't be read back (D-L13). */}
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[monoValue(bold), styles.addressText]} numberOfLines={1} adjustsFontSizeToFit>
-            {SUPPORT_EMAIL}
-          </Text>
-          <Icon name="copy" size={ICON.inline} color={COLOR.textTertiary} />
-        </ScalePress>
-
-        <SettingsGroup>
-          <SettingsRow icon="circle-question-mark" title="Help center" hint="Answers to the common questions" trail="external" onPress={() => void openHelp()} />
         </SettingsGroup>
 
-        <Text style={[font('meta', bold), styles.foot]} maxFontSizeMultiplier={MAX_FONT_SCALE.meta}>Nothing is sent until you press Send in your mail app.</Text>
+        <View style={styles.foot} testID="support-foot">
+          <Button label="Email support" icon="mail" onPress={() => void email()} testID="support-email" />
+          <ScalePress
+            haptic={false}
+            pressedScale={PRESS.scale}
+            onPress={copy}
+            accessibilityRole="button"
+            accessibilityLabel={`${SUPPORT_EMAIL}, copies the address`}
+            hitSlop={{ top: (minTarget() - SIZE.targetIos) / 2, bottom: (minTarget() - SIZE.targetIos) / 2 }}
+            style={styles.address}
+            testID="support-address"
+          >
+            {/* One line, shrunk to fit: an address broken mid-way can't be read back (D-L13). */}
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE.meta}
+              style={[font('control', bold, FONT_FAMILY.brand[400]), styles.addressText]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {SUPPORT_EMAIL}
+            </Text>
+            <Icon
+              name={copied ? 'check' : 'copy'}
+              size={ICON.inline}
+              color={COLOR.textSecondary}
+              testID={copied ? 'support-address-copied' : 'support-address-copy'}
+            />
+          </ScalePress>
+          <View style={styles.helpCenter} testID="support-help">
+            <SettingsGroup look="single" testID="support-help-group">
+              <SettingsRow
+                icon="circle-question-mark"
+                title="Help center"
+                hint="Answers to the common questions"
+                trail="external"
+                onPress={() => void openHelp()}
+              />
+            </SettingsGroup>
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.note]}>
+            Nothing is sent until you press Send in your mail app.
+          </Text>
+        </View>
       </ScrollView>
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
         <TopBar title="Contact support" state={bar.state} onBack={() => router.back()} testID="support-top" />
@@ -132,20 +160,25 @@ export default function SupportScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLOR.ink },
-  content: { flexGrow: 1, gap: SPACE.lg, paddingHorizontal: SPACE.gutter },
+  content: { flexGrow: 1, paddingHorizontal: SPACE.gutter },
   ink: { color: COLOR.textPrimary },
-  topic: { gap: SPACE.md },
-  // A group label over a card that is not a settings group.
-  label: { color: COLOR.textSecondary, paddingLeft: SPACE.lg, marginBottom: -SPACE.sm },
-  details: { borderRadius: RADIUS.sheet, backgroundColor: COLOR.surface, overflow: 'hidden' },
-  detail: { flexDirection: 'row', alignItems: 'center', gap: SPACE.lg, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, minHeight: SIZE.targetIos },
-  inline: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: SPACE.lg },
-  stacked: { flex: 1, gap: SPACE.xxs },
-  name: { flexShrink: 1, flexGrow: 1, color: COLOR.textPrimary },
+  topics: { marginTop: SPACE.lg },
+  help: { marginTop: SPACE.md, color: COLOR.textTertiary },
+  label: { marginTop: SPACE.xxl, marginBottom: SPACE.sm, color: COLOR.textSecondary },
   value: { color: COLOR.textSecondary },
-  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: COLOR.hairline, marginLeft: SPACE.lg + ICON.control + SPACE.lg },
-  address: { flexDirection: 'row', alignSelf: 'center', maxWidth: '100%', alignItems: 'center', gap: SPACE.sm, minHeight: SIZE.targetIos, paddingHorizontal: SPACE.lg },
-  addressText: { flexShrink: 1, color: COLOR.textPrimary },
   // At the foot of a short page, after the content of a long one.
-  foot: { marginTop: 'auto', color: COLOR.textTertiary, textAlign: 'center' },
+  foot: { marginTop: 'auto', paddingTop: SPACE.xl },
+  address: {
+    alignSelf: 'center',
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    marginTop: SPACE.xs,
+    minHeight: SIZE.targetIos,
+    paddingHorizontal: SPACE.lg,
+  },
+  addressText: { flexShrink: 1, color: COLOR.textSecondary },
+  helpCenter: { marginTop: SPACE.sm },
+  note: { marginTop: SPACE.lg, color: COLOR.textTertiary, textAlign: 'center' },
 })
