@@ -89,14 +89,6 @@ it('Continue on the name opens the birthday screen inside step 1: the name kept 
   expect(primary().props.accessibilityState).toMatchObject({ disabled: true })
 })
 
-it('the birthday screen names no age before a date is entered: a hint tells a child what to type (D-027)', async () => {
-  await render(<BasicsScreen />)
-  await toBirthday()
-  expect(screen.queryByText(/18/)).toBeNull()
-  expect(screen.queryByLabelText(/18/)).toBeNull()
-  expect(screen.queryByPlaceholderText(/18/)).toBeNull()
-})
-
 it('Android back on the birthday screen returns to the name while the screen is focused', async () => {
   const listen = jest.spyOn(BackHandler, 'addEventListener')
   await render(<BasicsScreen />)

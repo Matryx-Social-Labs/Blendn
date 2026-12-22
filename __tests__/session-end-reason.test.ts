@@ -368,7 +368,7 @@ describe('the refresh names the reason in reasonCode, beside an errorCode that k
   })
 
   it('an account locked for being under 18 keeps the server’s sentence, which the landing shows as it is (SCRUM-1462)', async () => {
-    const LOCKED = 'Blend’n is for people 18 and over. If your date of birth is wrong, write to us.'
+    const LOCKED = 'Blend’n is for people 18 and over. If your date of birth is wrong, write to grievance@blendn.app.'
     markSessionStarted()
     await TokenStorage.setTokens('access-1', 'refresh-1')
     refreshAnswers(403, { error: LOCKED, errorCode: 'FORBIDDEN', reasonCode: 'AGE_RESTRICTED' })
