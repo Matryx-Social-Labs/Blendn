@@ -267,7 +267,7 @@ export function TextField({
           accessibilityLabel={label ?? rest.placeholder}
           accessibilityHint={spokenHint(error, value, limit, hint, measure)}
           accessibilityState={{ disabled }}
-          style={[masked ? font(box.role, bold, FONT_FAMILY.mono[500]) : font(box.role, bold), styles.input, styles.line, masked && styles.dots, atRest && styles.under]}
+          style={[masked ? font(box.role, bold, FONT_FAMILY.mono[500]) : font(box.role, bold), styles.input, styles.line, Platform.OS === 'ios' && styles.naturalLine, masked && styles.dots, atRest && styles.under]}
         />
         {atRest ? (
           // At rest a long value ends in an ellipsis (Me + settings A 03: the job title was cut at a word); focused, the input draws it.
@@ -438,6 +438,8 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ['tabular-nums'] },
   input: { color: COLOR.textPrimary, padding: 0 },
   line: { flex: 1 },
+  /** iOS: React Native centres text in its line height only for `<Text>`; here it pushed the value 5 pt down and cut its tails (01b item 28). */
+  naturalLine: { lineHeight: undefined },
   /** Grows from its content (basis auto) past the minimum; `flex: 1` would pin it at the minimum. */
   grow: { flexGrow: 1 },
   dots: { letterSpacing: SPACE.xxs },
