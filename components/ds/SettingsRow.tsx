@@ -13,6 +13,7 @@ import { Toggle } from './Toggle'
 export type SettingsTrail = 'switch' | 'chevron' | 'external' | 'none'
 
 const ROW_MIN_HEIGHT = SIZE.row
+const LINE = 1
 const ROLE = { switch: 'switch', chevron: 'button', external: 'link', none: undefined } as const
 
 export type SettingsRowProps = {
@@ -133,7 +134,8 @@ export function SettingsRow({
   const isSwitch = trail === 'switch'
   // A switch row, or any row of a card with one (`SwitchCardContext`), stacks at the accessibility sizes.
   const switchCard = useContext(SwitchCardContext)
-  const stacked = useLargeText() && (switchCard || isSwitch)
+  const large = useLargeText()
+  const stacked = large && (switchCard || isSwitch)
   const grouped = useContext(GroupedContext)
   const measure = useMinMeasure('bodyStrong')
   // Text and an accessory share a row that wraps: past the text's measure the accessory goes under it (`useMinMeasure`).
@@ -148,7 +150,7 @@ export function SettingsRow({
     : onPress
   const external = trail === 'external' ? `, ${opens}` : ''
   const words = (
-    <View testID={testID && `${testID}-text`} style={stacked ? styles.textStacked : beside ? [styles.textBeside, measure] : styles.text}>
+    <View testID={testID && `${testID}-text`} style={[stacked ? styles.textStacked : beside ? [styles.textBeside, measure] : styles.text, grouped && styles.textGrouped]}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('bodyStrong', bold), { color: ink }]}>
         {title}
       </Text>
@@ -185,6 +187,8 @@ export function SettingsRow({
         styles.row,
         grouped && LOOK_ROW[grouped.look],
         grouped?.tall && styles.rowTall,
+        // The 72 is the default size's: past it the row grows, and at the accessibility sizes keeps the flat row's 8.
+        grouped?.tall && !large && styles.rowTallSnug,
         stacked && styles.stacked,
         // Android's live press is the ripple; the wash stands in for it only in the gallery.
         ((pressed && Platform.OS !== 'android') || previewState === 'pressed') && {
@@ -218,11 +222,13 @@ export function SettingsRow({
         </View>
       ) : null}
       {trail === 'chevron' || trail === 'external' ? (
-        <Icon
-          name={trail === 'chevron' ? 'chevron-right' : 'external-link'}
-          size={listTrail ? ICON.inline : ICON.control}
-          color={contrast ? COLOR.textPrimary : listTrail ? COLOR.textTertiary : COLOR.textSecondary}
-        />
+        <View testID={testID && `${testID}-arrow`} style={grouped?.look === 'flat' && styles.glyphFlat}>
+          <Icon
+            name={trail === 'chevron' ? 'chevron-right' : 'external-link'}
+            size={listTrail ? ICON.inline : ICON.control}
+            color={contrast ? COLOR.textPrimary : listTrail ? COLOR.textTertiary : COLOR.textSecondary}
+          />
+        </View>
       ) : null}
       {focused || previewState === 'focused' ? (
         <View testID={testID && `${testID}-focus`} pointerEvents="none" style={styles.focus} />
@@ -312,17 +318,21 @@ const styles = StyleSheet.create({
   // Flat (mock-up 07): 64 tall, 8 above and below, no side padding (the screen's gutter), 12 to the text.
   rowFlat: { minHeight: SIZE.rowTall, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.md },
   rowTall: { minHeight: SIZE.rowTwoLine },
+  // 4 above and below, so a title and a two-line hint (24 + 40) are the 72 itself (mock-up 08).
+  rowTallSnug: { paddingVertical: SPACE.xs },
   // List (mock-up 19): 56 tall, no side padding, the glyph on the edge and 16 to the text (text at 36).
   rowList: { minHeight: SIZE.row, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.lg },
   // Card (mock-up 20): 48 tall, 16 in, 12 to the text.
   rowCard: { minHeight: SIZE.control, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.lg, gap: SPACE.md },
-  // 2 either side of the 20 pt glyph (mock-up 07 flow.css:16-17): the text at gutter + 36.
+  // 2 either side of a 20 pt glyph, the leading one and the arrow (mock-up 07 flow.css:16-17): the text at gutter + 36.
   glyphFlat: { marginHorizontal: SPACE.xxs },
   /** Stacked: a column at the card's width, everything from its leading edge. */
   stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: SPACE.md },
   text: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   /** No `flex: 1` in a column of auto height: its zero basis would collapse the text. */
   textStacked: { alignSelf: 'stretch', gap: SPACE.xxs },
+  // In a group the hint sits straight under the title (mock-ups 07, 08, 10).
+  textGrouped: { gap: 0 },
   trail: { flexDirection: 'row', alignItems: 'center', gap: SPACE.lg },
   accessory: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, flexShrink: 1 },
   /** The text and its accessory: a row that wraps, so the accessory goes under the text rather than squeeze it (RC drive 3, "Make / a / crew"). */
@@ -333,7 +343,8 @@ const styles = StyleSheet.create({
   labelContrast: { color: COLOR.textPrimary },
   labelDanger: { color: COLOR.destructive },
   dangerRoom: { marginTop: SPACE.xl },
-  divider: { height: 1 },
+  // Drawn over the row's last point, as the mock-ups' border is inside its row: a 64 pt row is 64 with its line.
+  divider: { height: LINE, marginTop: -LINE },
   // Inset to the text: the 20 pt glyph and its 16.
   dividerList: { marginLeft: ICON.control + SPACE.lg },
   groupList: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLOR.hairline },

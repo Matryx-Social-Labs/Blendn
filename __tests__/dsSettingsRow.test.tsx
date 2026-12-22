@@ -6,7 +6,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, Dimensions, StyleSheet, Text } from 'react-native'
 
 import { RowsCard } from '../components/crews/RowsCard'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
@@ -244,6 +244,82 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
     expect(flat('r').minHeight).toBe(72)
     await render(group())
     expect(flat('r').minHeight).toBe(64)
+  })
+
+  // 01b item 13, measured against mock-ups 07, 08, 10, 19 and 20. The heights are the default text size's: past it a row grows.
+  describe('a grouped row is as tall as the mock-up draws it', () => {
+    const line = () => StyleSheet.flatten(screen.getAllByTestId('g-divider', { includeHiddenElements: true })[0].props.style)
+    const textBox = () => StyleSheet.flatten(screen.getByTestId('r-text').props.style)
+    const arrowInset = () => StyleSheet.flatten(screen.queryByTestId('r-arrow', { includeHiddenElements: true })?.props.style)?.marginHorizontal
+    const atScale = (fontScale: number) => {
+      const window = { ...Dimensions.get('window'), fontScale }
+      Dimensions.set({ window, screen: window })
+    }
+    const before = Dimensions.get('window')
+    afterEach(() => Dimensions.set({ window: before, screen: before }))
+    const row = (look: 'flat' | 'list' | 'card', tall = false) => (
+      <SettingsGroup look={look} tall={tall} testID="g">
+        <SettingsRow icon="bell" title="Waves" hint="When someone waves" trail="chevron" onPress={jest.fn()} testID="r" />
+        <SettingsRow icon="bell" title="Matches" trail="chevron" onPress={jest.fn()} />
+      </SettingsGroup>
+    )
+
+    it.each(['flat', 'list', 'card'] as const)('%s: the divider is the row’s own last point, not one more under it', async (look) => {
+      await render(row(look))
+      await act(async () => {})
+      expect(line()).toMatchObject({ height: 1, marginTop: -1 })
+    })
+
+    it.each(['flat', 'list', 'card'] as const)('%s: the hint sits straight under the title', async (look) => {
+      await render(row(look))
+      await act(async () => {})
+      expect(textBox().gap).toBe(0)
+    })
+
+    it('a tall row holds a two-line hint in its 72: 4 above and below the 24 and two 20s', async () => {
+      atScale(1)
+      await render(row('flat', true))
+      await act(async () => {})
+      const { minHeight, paddingVertical } = flat('r')
+      expect({ minHeight, paddingVertical }).toEqual({ minHeight: 72, paddingVertical: 4 })
+      expect(2 * paddingVertical + TYPE.bodyStrong.lineHeight + 2 * TYPE.meta.lineHeight).toBe(72)
+    })
+
+    it('at the accessibility sizes a tall row grows past 72 and takes the 8 of every flat row', async () => {
+      atScale(3)
+      await render(row('flat', true))
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: 72, paddingVertical: 8 })
+      expect(flat('r').height).toBeUndefined()
+    })
+
+    it.each(['chevron', 'external'] as const)('flat: the %s ends 2 pt inside the gutter', async (trail) => {
+      await render(
+        <SettingsGroup>
+          <SettingsRow title="Blocked" trail={trail} onPress={jest.fn()} testID="r" />
+        </SettingsGroup>
+      )
+      await act(async () => {})
+      expect(arrowInset()).toBe(2)
+    })
+
+    it('list: the trail glyph ends on the edge, as mock-up 19 draws it', async () => {
+      await render(row('list'))
+      await act(async () => {})
+      expect(arrowInset()).toBeUndefined()
+    })
+
+    it.each([
+      ['on its own', (r: React.ReactElement) => r],
+      ['in a crew’s RowsCard', (r: React.ReactElement) => <RowsCard>{r}</RowsCard>],
+    ])('a row %s does not change: 2 between title and hint, 16 in, the chevron on its edge (control)', async (_, wrap) => {
+      await render(wrap(<SettingsRow icon="bell" title="Waves" hint="When someone waves" trail="chevron" onPress={jest.fn()} testID="r" />))
+      await act(async () => {})
+      expect(textBox().gap).toBe(2)
+      expect(flat('r')).toMatchObject({ minHeight: 56, padding: 16 })
+      expect(flat('r').paddingVertical).toBeUndefined()
+      expect(arrowInset()).toBeUndefined()
+    })
   })
 
   describe('look="list" (mock 19, About)', () => {
