@@ -352,6 +352,9 @@ export const nextSession = (): number => {
   refreshNotBefore = 0
   refreshRetryAttempt = 0
   if (refreshRetryTimer) clearTimeout(refreshRetryTimer)
+  // Nor is the reason kept for the last one's end.
+  rejectedReason = undefined
+  rejectedCode = undefined
   return ++sessionEpoch
 }
 /** Which session is signed in now: work started in one compares it before writing into the next (a late check-in, SCRUM-1189). */
@@ -2109,7 +2112,10 @@ class ApiClientClass {
     const code = rejectedCode
     rejectedReason = undefined
     rejectedCode = undefined
+    const epoch = sessionEpoch
     await TokenStorage.clearAll()
+    // Another session began, or the person signed out, while the keychain was clearing: this end is not theirs to be told.
+    if (epoch !== sessionEpoch) return
     markSessionExpired(reason, code)
   }
 
