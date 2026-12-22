@@ -57,6 +57,12 @@ device scale 3), put the buildings under `LABELS_FROM_LAYER_ID` with `MAP_THEME.
 `symbol`, look at 77.62135, 12.96290 at zoom 16.6, pitch 55, bearing 0, wait for `idle`, take the picture, and run
 `cwebp -lossless -m 6`.
 
+It is drawn from OpenFreeMap's tiles (OpenMapTiles' schema, CC BY 4.0) of OpenStreetMap's data (ODbL 1.0), and nothing else:
+`CITY_BUILDINGS` is those tiles' own building layer, not our building tiles (`OWN_BUILDINGS`). `map-still.NOTICE.md` beside
+the file says so, and stays with it. Rendering it again means updating the notice's date. Rendering it with our building
+tiles adds their sources, so the notice, the credit over the still (`mapCreditLine`) and `mapStillNotice.test.ts` change
+together.
+
 ---
 
 ## How it works
