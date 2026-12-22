@@ -127,6 +127,8 @@ describe('<IconButton>', () => {
     expect(flat('i')).toMatchObject({ height: SIZE.circleButton, borderRadius: RADIUS.capsule })
     expect(flat('i').width).toBeUndefined()
     expect(screen.getByText('Save')).toBeTruthy()
+    // Mock-ups 30 and 31 draw this one's glyph at 18: Button's 16 at `md` (01b item 16) is not its size.
+    expect(screen.root!.queryAll((n) => n.type === 'RNSVGSvgView').map((n) => n.props.bbWidth)).toEqual([18])
     expect(screen.getByTestId('glass')).toBeTruthy()
     expect(isLitControl(screen.getByTestId('i'))).toBe(false)
   })

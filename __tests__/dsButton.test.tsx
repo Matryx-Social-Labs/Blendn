@@ -121,6 +121,28 @@ describe('kinds and sizes', () => {
     }
   })
 
+  // Mock-up 05's two 48 pt buttons (01b item 16): the only 48 with a glyph any mock-up draws.
+  it.each([
+    ['md', 16],
+    ['raised', 16],
+    ['pill', 16],
+    ['sm', 16],
+    ['dock', 18],
+    ['lg', 20],
+  ] as const)('%s draws its glyph at %i', async (size, glyph) => {
+    await draw({ size, kind: 'secondary', icon: 'eye' })
+    expect(screen.root!.queryAll((n) => n.type === 'RNSVGSvgView').map((n) => n.props.bbWidth)).toEqual([glyph])
+  })
+
+  it('md on the page is the raised tier with the 38% rim kept; lg on the page stays on surface (control)', async () => {
+    await draw({ size: 'md', kind: 'secondary' })
+    expect(flat('b').backgroundColor).toBe(COLOR.surfaceRaised)
+    expect(flat('b-rim').borderColor).toBe(COLOR.inputBorder)
+    expect(flat('b').paddingHorizontal).toBe(SPACE.lg)
+    await draw({ size: 'lg', kind: 'secondary' })
+    expect(flat('b').backgroundColor).toBe(COLOR.surface)
+  })
+
   it('light is the light fill with an ink label, no rim (mock-up 01)', async () => {
     await draw({ kind: 'light' })
     expect(flat('b').backgroundColor).toBe(COLOR.lightFill)
