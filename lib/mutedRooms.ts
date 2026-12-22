@@ -130,10 +130,12 @@ type Scan = {
   partial: boolean
   /** The server's own count, when it sends one. */
   serverCount: number | null
+  /** Asked again by hand over a list that had been read whole: what it said stands until the answer. */
+  again: boolean
   at: number
 }
 
-const EMPTY: Scan = { userId: null, rooms: [], loading: true, failed: false, scanning: false, capped: false, partial: false, serverCount: null, at: 0 }
+const EMPTY: Scan = { userId: null, rooms: [], loading: true, failed: false, scanning: false, capped: false, partial: false, serverCount: null, again: false, at: 0 }
 let scan: Scan = EMPTY
 let run = 0
 /** `GET /me/muted-rooms` answered 404 or the like: not there yet, so do not ask again this session. */
@@ -215,11 +217,13 @@ async function scanBanter(mine: number, force: boolean) {
   }
 }
 
-async function startScan(userId: string | null, force: boolean) {
+async function startScan(userId: string | null, force: boolean, byHand = false) {
   const mine = ++run
   const same = scan.userId === userId
+  const reading = scan.loading || scan.scanning
+  const again = byHand && same && (reading ? scan.again : !scan.failed && !scan.partial)
   // A refresh keeps the rooms on screen while it reads (`loading` is then a refresh, not an empty first read).
-  scan = { ...EMPTY, userId, rooms: force && same ? scan.rooms : [], loading: true, serverCount: same ? scan.serverCount : null, at: Date.now() }
+  scan = { ...EMPTY, userId, rooms: force && same ? scan.rooms : [], loading: true, serverCount: same ? scan.serverCount : null, again, at: Date.now() }
   listeners.forEach((l) => l())
   void readServerCount(mine)
   try {
@@ -244,6 +248,8 @@ export type MutedRoomsState = {
   scanning: boolean
   capped: boolean
   partial: boolean
+  /** A pull over a list already read whole is on its way: an empty page keeps its words, never a skeleton. */
+  again: boolean
   /** The count to say: the server's when it sent one, else the rooms read (`atLeast` when that is not all of them). */
   count: number
   atLeast: boolean
@@ -279,7 +285,7 @@ export function useMutedRooms(): MutedRoomsState {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change to what the store holds asks
   }, [membership.mutes])
 
-  const refresh = useCallback(() => void startScan(userId, true), [userId])
+  const refresh = useCallback(() => void startScan(userId, true, true), [userId])
 
   /** What the store has heard since the scan wins: a room unmuted or left one screen over is gone at once. */
   const rooms = state.rooms.filter((r) => !membership.left.has(r.id) && isMuted(membership.mutes.get(r.id) ?? r.mute))
@@ -291,6 +297,7 @@ export function useMutedRooms(): MutedRoomsState {
     scanning: state.scanning,
     capped: state.capped,
     partial: state.partial,
+    again: state.again && (state.loading || state.scanning),
     count: exact ? (state.serverCount as number) : rooms.length,
     atLeast: !exact && (state.capped || state.partial || state.scanning),
     refresh,

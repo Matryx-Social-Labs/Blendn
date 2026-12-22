@@ -104,6 +104,35 @@ describe('Muted rooms screen', () => {
     expect(StyleSheet.flatten(screen.getByTestId('muted-rooms-list').props.contentContainerStyle).paddingBottom).toBe(58)
   })
 
+  it('a pull on the empty page keeps it, with the spinner, until the read is back; no skeleton', async () => {
+    await render(<MutedRoomsScreen />)
+    await screen.findByText('No muted rooms')
+    const pull = () => screen.getByTestId('muted-rooms-list').props.refreshControl.props
+    expect(pull().refreshing).toBe(false)
+    let answer: (value: unknown) => void = () => {}
+    getChatGroups.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    await act(async () => pull().onRefresh())
+    expect(screen.getByText('No muted rooms')).toBeTruthy()
+    expect(screen.queryByLabelText('Loading')).toBeNull()
+    expect(pull().refreshing).toBe(true)
+    expect(StyleSheet.flatten(screen.getByTestId('muted-rooms-list').props.contentContainerStyle).paddingBottom).toBe(0)
+    await act(async () => answer(page([])))
+    expect(screen.getByText('No muted rooms')).toBeTruthy()
+    expect(pull().refreshing).toBe(false)
+  })
+
+  it('a first read, and Try again after a failed one, still draw the skeleton (control)', async () => {
+    let answer: (value: unknown) => void = () => {}
+    getChatGroups.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    await render(<MutedRoomsScreen />)
+    expect(screen.getByLabelText('Loading')).toBeTruthy()
+    await act(async () => answer({ success: false, error: 'offline' }))
+    getChatGroups.mockReturnValue(new Promise(() => {}))
+    await userEvent.press(screen.getByText('Try again'))
+    expect(screen.getByLabelText('Loading')).toBeTruthy()
+    expect(screen.getByTestId('muted-rooms-list').props.refreshControl.props.refreshing).toBe(false)
+  })
+
   it('says it did not load, and Try again reads again', async () => {
     getChatGroups.mockResolvedValueOnce({ success: false, error: 'offline' })
     await render(<MutedRoomsScreen />)

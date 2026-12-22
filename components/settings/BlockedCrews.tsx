@@ -23,9 +23,9 @@ type Read = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; cr
 /**
  * Settings → Blocked, the crews you blocked (task 17 b1, advisor B-A 2026-11-25): "Crews · N" above People, the caption, a
  * row per crew (its emblem, never a face; the name wraps to two lines) with a neutral Unblock behind a confirm. The first
- * few, then "Show all N". Nothing at all when there are none.
+ * few, then "Show all N". Nothing at all when there are none. `onCount` hears null until they are read: not known is not none.
  */
-export function BlockedCrews({ onCount }: { onCount?: (count: number) => void }) {
+export function BlockedCrews({ onCount }: { onCount?: (count: number | null) => void }) {
   const bold = useBoldText()
   const [read, setRead] = useState<Read>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
@@ -58,7 +58,7 @@ export function BlockedCrews({ onCount }: { onCount?: (count: number) => void })
     })
   }, [settle])
 
-  const total = read.status === 'ready' ? read.total : 0
+  const total = read.status === 'ready' ? read.total : null
   useEffect(() => onCount?.(total), [onCount, total])
 
   const more = async () => {

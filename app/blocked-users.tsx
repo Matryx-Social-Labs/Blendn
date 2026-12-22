@@ -58,8 +58,8 @@ function BlockedUsersContent() {
   /** The server's count: of everybody (for the Search placeholder), and of what the search found. */
   const [total, setTotal] = useState(0)
   const [found, setFound] = useState(0)
-  /** The crews you blocked (advisor B-A): their group goes first; with any, People gets its own heading and no empty state. */
-  const [crewCount, setCrewCount] = useState(0)
+  /** The crews you blocked (advisor B-A): their group goes first; with any, People gets its own heading and no empty state. Null: not read. */
+  const [crewCount, setCrewCount] = useState<number | null>(null)
   const bar = useTopBarState()
   const insets = useSafeAreaInsets()
   const reduceMotion = useReducedMotion()
@@ -269,11 +269,11 @@ function BlockedUsersContent() {
           ListHeaderComponent={
             <View style={styles.head}>
               {/* Each group owns its line (advisor 2026-11-25): over the crews, the people's line said something false of them. */}
-              {total > 0 && crewCount === 0 ? (
+              {total > 0 && !crewCount ? (
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.lede]}>{PEOPLE_LINE}</Text>
               ) : null}
               {searched ? null : <BlockedCrews onCount={setCrewCount} />}
-              {crewCount > 0 && total > 0 ? <SectionHeader title="People" count={total} caption={PEOPLE_LINE} /> : null}
+              {crewCount && total > 0 ? <SectionHeader title="People" count={total} caption={PEOPLE_LINE} /> : null}
               {total > BLOCKED_SEARCH_FROM ? (
                 <SearchField
                   value={query}
@@ -289,11 +289,12 @@ function BlockedUsersContent() {
           keyExtractor={(item) => item.blocked_id}
           renderItem={renderBlockedUser}
           // The foot is the list's own padding: a wrapper that insets the screen cuts the scroll on a line above the home indicator.
-          contentContainerStyle={[blockedUsers.length === 0 && crewCount === 0 ? styles.emptyList : styles.listContent, { paddingBottom: none ? 0 : insets.bottom + SPACE.xl }]}
+          contentContainerStyle={[blockedUsers.length === 0 && crewCount === 0 ? styles.emptyList : styles.listContent, { paddingBottom: none && !footer ? 0 : insets.bottom + SPACE.xl }]}
           // After the last unblock it waits for the row's fade (emptyAfterRowOut).
           ListEmptyComponent={
-            // With crews blocked and nobody else, the People group is simply not there (B-A: an empty group is hidden).
-            crewCount > 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut} style={none && styles.grow}>{renderEmptyState()}</Animated.View>
+            // With crews blocked and nobody else, the People group is simply not there (B-A: an empty group is hidden). Not read, or not
+            // loaded, the crews may be there: "Nobody blocked" waits for them.
+            crewCount !== 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut} style={none && styles.grow}>{renderEmptyState()}</Animated.View>
           }
           onEndReached={onEndReached}
           onEndReachedThreshold={0.5}

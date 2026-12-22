@@ -2,7 +2,7 @@
  * Blocked users at scale: a page at a time, the next on reaching the end, a failed page keeps what is on screen, and a
  * long list is virtualised. 0, 1, a handful, hundreds.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }))
@@ -92,6 +92,31 @@ it('nobody blocked says so, at the foot of the page as Muted rooms does (mock-up
   mockFetch.mockResolvedValue(ok([user(1)]))
   await act(async () => list.props.refreshControl.props.onRefresh())
   expect(await screen.findByText('Person 1')).toBeTruthy()
+  expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
+})
+
+it('never says "Nobody blocked" before the crews have answered, nor when their read failed', async () => {
+  let answer: (value: unknown) => void = () => {}
+  mockHiddenCrews.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+  mockFetch.mockResolvedValue(ok([]))
+  await render(<BlockedUsers />)
+  await screen.findByTestId('blocked-users-list')
+  expect(screen.queryByText('Nobody blocked')).toBeNull()
+  await act(async () => answer({ success: false }))
+  expect(screen.getByText('Blocked crews didn’t load. Tap to try again.')).toBeTruthy()
+  expect(screen.queryByText('Nobody blocked')).toBeNull()
+  // Tried again, and there are none: now it is true.
+  mockHiddenCrews.mockResolvedValue(crewsAnswer(0))
+  await userEvent.press(screen.getByTestId('blocked-crews-retry'))
+  expect(await screen.findByText('Nobody blocked')).toBeTruthy()
+})
+
+it('with a next page behind an empty list, the list keeps its foot: "The rest didn’t load" is never under the home indicator', async () => {
+  mockFetch.mockResolvedValueOnce(ok([], 'c2', 1)).mockResolvedValue({ ok: false, error: 'offline' })
+  await render(<BlockedUsers />)
+  const list = await screen.findByTestId('blocked-users-list')
+  await act(async () => list.props.onEndReached())
+  expect(await screen.findByText('The rest didn’t load.')).toBeTruthy()
   expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
 })
 

@@ -48,7 +48,10 @@ function MutedRoomsContent() {
     []
   )
 
-  const empty = muted.loading ? (
+  /** A pull on "No muted rooms": the page stays, with the spinner, until the read is back. */
+  const standing = muted.rooms.length === 0 && muted.again
+
+  const empty = muted.loading && !standing ? (
     <View accessible accessibilityLabel="Loading" style={styles.skeletons}>
       {SKELETON_ROWS.map((i) => (
         <View key={i} style={styles.skeletonRow}>
@@ -68,7 +71,7 @@ function MutedRoomsContent() {
       actions={[{ label: 'Try again', onPress: muted.refresh }]}
       testID="muted-rooms-failed"
     />
-  ) : muted.scanning ? (
+  ) : muted.scanning && !standing ? (
     <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.foot]}>Checking your rooms…</Text>
   ) : muted.partial ? (
     // Nothing found, but not everything was read: "No muted rooms" would be a guess.
@@ -91,7 +94,7 @@ function MutedRoomsContent() {
       testID="muted-rooms-empty"
     />
   )
-  const none = muted.rooms.length === 0 && !muted.loading && !muted.failed && !muted.scanning && !muted.partial
+  const none = standing || (muted.rooms.length === 0 && !muted.loading && !muted.failed && !muted.scanning && !muted.partial)
 
   // Never a quietly short list: a page that did not come says so, with a way to read again.
   const foot =
@@ -119,7 +122,7 @@ function MutedRoomsContent() {
         showsVerticalScrollIndicator={false}
         initialNumToRender={12}
         windowSize={7}
-        refreshControl={<RefreshControl refreshing={muted.loading && muted.rooms.length > 0} onRefresh={muted.refresh} tintColor={COLOR.textSecondary} progressViewOffset={bar.indicatorTop} />}
+        refreshControl={<RefreshControl refreshing={standing || (muted.loading && muted.rooms.length > 0)} onRefresh={muted.refresh} tintColor={COLOR.textSecondary} progressViewOffset={bar.indicatorTop} />}
         {...bar.scrollProps}
       />
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
