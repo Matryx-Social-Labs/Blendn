@@ -150,7 +150,7 @@ export function PresenceDot({
   kind?: keyof typeof DOT
   size?: number
   ring?: string
-  /** The unread dot in a world's light tone (a notification row: `useSelection().glyph`), instead of white. */
+  /** The unread dot in a world's light tone (a Banter row: `useSelection().glyph`) or the brand orange (a notification row), instead of white. */
   color?: string
   testID?: string
 }) {

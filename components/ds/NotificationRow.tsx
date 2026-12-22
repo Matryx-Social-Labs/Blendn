@@ -14,7 +14,7 @@ import { Creature, creatureFor } from './Creature'
 import { CrewEmblem } from './CrewEmblem'
 import { CategoryPlate } from './EventCard'
 import { Badge, PresenceDot } from './MonoFamily'
-import { announceOutcome, font, PRESSED_WASH, useBoldText, useIncreaseContrast, useLargeText, useSelection } from './shared'
+import { announceOutcome, font, PRESSED_WASH, useBoldText, useIncreaseContrast, useLargeText, useSelection, useTwoLineNames } from './shared'
 import { ContainedCover } from './LinkPreviewCard'
 
 /** Someone in a stack, as the server lets you see them: a photo only where the face is already yours to see. */
@@ -51,13 +51,14 @@ const STALE_OPACITY = 0.5
 /** A title's and a context's lines below the accessibility sizes (mock-up 06). */
 const TITLE_LINES = 2
 const CONTEXT_LINES = 1
+/** From `TWO_LINE_NAMES_FROM`, where one line starts to cut the context's end, which is when it happened. */
+const LARGER_CONTEXT_LINES = 2
 /**
  * At the accessibility sizes the verb must never be cut (Flow 9 · 8), but a cap, not unclamped: iOS lays an unclamped Text out
  * with NSLineBreakByClipping, and a word wider than the column ("Thiruvananthapuram" at AX) broke mid-word and pushed the next
  * line out of the row ("…Night Owls are her", seen on the sim). Eight lines hold the 89-character title at the largest size.
  */
 const AX_TITLE_LINES = 8
-/** One line there cut the context's end, which is when it happened. */
 const AX_CONTEXT_LINES = 3
 /** Mock-up 06: a row's visual (the in-app banner draws it at 32), and the row with its line. */
 const ROW_VISUAL = 48
@@ -145,7 +146,7 @@ export type NotificationAction = { label: string; kind: 'lit' | 'secondary'; ico
 export type NotificationRowProps = {
   visual: NotificationVisualSpec
   title: string
-  /** One line: where it came from and when, as the flow writes it ("Vinyl Night · 2 min ago"). */
+  /** One line (more as the text grows): where it came from and when, as the flow writes it ("Vinyl Night · 2 min ago"). */
   context: string
   /** Unseen: the 8 pt orange dot (none on a request: its pills say it). */
   fresh?: boolean
@@ -232,6 +233,7 @@ export function NotificationRow({
   const contrast = useIncreaseContrast()
   // At the accessibility sizes the title takes up to eight lines: two cut the verb ("Marc-André wants to be frie…", Flow 9 · 8).
   const large = useLargeText()
+  const twoLines = useTwoLineNames()
   const reduceMotion = useReducedMotion()
   const answered = useRecordedOutcome(state, doneText)
   /** The pill that was tapped carries the spinner while the request is pending; the others wait. */
@@ -265,7 +267,7 @@ export function NotificationRow({
           >
             {title}
           </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} numberOfLines={large ? AX_CONTEXT_LINES : CONTEXT_LINES} style={[font('note', bold), { color: stale ? COLOR.textTertiary : detail }]}>{line}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} numberOfLines={large ? AX_CONTEXT_LINES : twoLines ? LARGER_CONTEXT_LINES : CONTEXT_LINES} style={[font('note', bold), { color: stale ? COLOR.textTertiary : detail }]}>{line}</Text>
         </View>
         {chevron ? (
           <View style={styles.dot} testID={testID && `${testID}-chevron`}>

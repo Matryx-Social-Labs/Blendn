@@ -241,7 +241,7 @@ function NotificationsScreenContent() {
     if (entry.type === 'waiting') {
       return (
         <CollapsingRow>
-          <View style={styles.label}>
+          <View style={[styles.label, styles.labelOver]}>
             <SectionHeader
               variant="label"
               title="Waiting on you"
@@ -416,9 +416,10 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   // Rows, labels and the banners sit on the app's one gutter, like every other list (r7 M3: 16 here made it the widest screen).
   inset: { paddingHorizontal: SPACE.gutter },
-  // Mock-up 06's labels: 16 above and nothing below, where the shared label's are 24 and 8. Over the first row, whose top
-  // padding See all's touch area reaches into.
-  label: { paddingHorizontal: SPACE.gutter, marginTop: SPACE.lg - SPACE.xl, marginBottom: -SPACE.sm, zIndex: 1 },
+  // Mock-up 06's labels: 16 above and nothing below, where the shared label's are 24 and 8.
+  label: { paddingHorizontal: SPACE.gutter, marginTop: SPACE.lg - SPACE.xl, marginBottom: -SPACE.sm },
+  // Over the first row, into whose top padding See all's touch area reaches.
+  labelOver: { zIndex: 1 },
   banners: { paddingHorizontal: SPACE.gutter, gap: SPACE.sm },
   state: { flexGrow: 1, justifyContent: 'center', paddingBottom: SPACE.xxxl },
   headerFill: { flexGrow: 1 },

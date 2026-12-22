@@ -14,7 +14,7 @@ export type AvatarProps = {
   /** The 2 pt cut-out ring, in the colour behind the avatar: `COLOR.ink` on the page, `COLOR.surface` in a card. */
   ring?: string
   /**
-   * A second 2 pt ring outside `ring`, in a world's edge colour: a request's face on Notifications. It sits outside the cut-out,
+   * A second 2 pt ring outside `ring`, in a world's edge colour: a friend's face on Me. It sits outside the cut-out,
    * so the face is still cut from its ground.
    */
   halo?: string
