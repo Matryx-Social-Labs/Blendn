@@ -120,11 +120,54 @@ it('with a next page behind an empty list, the list keeps its foot: "The rest di
   expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
 })
 
-it('a failed read keeps the list’s own foot: only the empty page has one of its own (control)', async () => {
-  mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
-  await render(<BlockedUsers />)
-  await screen.findByText('Blocked didn’t load')
-  expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
+describe('D-107: a failed read stands at the foot, where the empty page does', () => {
+  const atFoot = () => {
+    expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0, paddingHorizontal: 24 })
+    expect(StyleSheet.flatten(screen.getByTestId('blocked-failed').props.style)).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: 56 })
+  }
+
+  it('with the page’s one primary, Try again, which reads again', async () => {
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Blocked didn’t load')
+    atFoot()
+    // "offline" is a developer's word: the screen says its own.
+    expect(screen.getByText('Check your connection and try again.')).toBeTruthy()
+    const again = screen.getByRole('button', { name: 'Try again' })
+    expect(StyleSheet.flatten(again.props.style).height).toBe(52)
+    mockFetch.mockResolvedValue(ok([user(1)]))
+    await userEvent.press(again)
+    expect(await screen.findByText('Person 1')).toBeTruthy()
+  })
+
+  it('offline, where the crews did not come either', async () => {
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Blocked didn’t load')
+    expect(screen.getByText('Blocked crews didn’t load. Tap to try again.')).toBeTruthy()
+    atFoot()
+  })
+
+  it('shows the server’s own sentence when it wrote one', async () => {
+    mockFetch.mockResolvedValue({ ok: false, error: 'Too many requests. Try again in a minute.', errorCode: 'RATE_LIMITED' })
+    await render(<BlockedUsers />)
+    expect(await screen.findByText('Too many requests. Try again in a minute.')).toBeTruthy()
+    expect(screen.queryByText('Check your connection and try again.')).toBeNull()
+  })
+
+  it('is said on arrival, and said again when Try again fails the same way', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    const line = 'Blocked didn’t load. Check your connection and try again.'
+    const times = () => say.mock.calls.filter(([text]) => text === line).length
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Blocked didn’t load')
+    expect(times()).toBe(1)
+    await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(times()).toBe(2)
+    say.mockRestore()
+  })
 })
 
 it('a failed read says it did not load, never "no blocked users"', async () => {
@@ -274,6 +317,12 @@ describe('at scale (Me + settings A 06): the server\'s count, and a search past 
     mockFetch.mockResolvedValueOnce(ok([], null, 0))
     await act(async () => fireEvent.changeText(screen.getByTestId('blocked-search-input'), 'zzz'))
     expect(await screen.findByText('Nobody called “zzz”', {}, { timeout: 3000 })).toBeTruthy()
+
+    // A search that fails stays under the field, where the keyboard does not cover it.
+    mockFetch.mockResolvedValueOnce({ ok: false, error: 'offline' })
+    await act(async () => fireEvent.changeText(screen.getByTestId('blocked-search-input'), 'zzzz'))
+    expect(await screen.findByText('Blocked didn’t load', {}, { timeout: 3000 })).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('blocked-failed').props.style).paddingBottom).toBeUndefined()
 
     mockFetch.mockResolvedValueOnce(ok(users(0, 50), 'c2', 1200))
     await act(async () => fireEvent.changeText(screen.getByTestId('blocked-search-input'), ''))

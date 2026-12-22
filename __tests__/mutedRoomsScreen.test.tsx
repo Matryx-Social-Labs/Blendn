@@ -143,6 +143,52 @@ describe('Muted rooms screen', () => {
     expect(getChatGroups).toHaveBeenLastCalledWith({ force: true })
   })
 
+  describe('D-107: a failed read stands at the foot, where the empty page does', () => {
+    const atFoot = (id: string) => {
+      expect(StyleSheet.flatten(screen.getByTestId('muted-rooms-list').props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0, paddingHorizontal: 24 })
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ flexGrow: 1, paddingBottom: 56 })
+      expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Try again' }).props.style).height).toBe(52)
+    }
+    const spoken = { success: false, error: 'Too many requests. Try again in a minute.', errorCode: 'RATE_LIMITED' }
+
+    it('nothing came', async () => {
+      getChatGroups.mockResolvedValue({ success: false, error: 'offline' })
+      await render(<MutedRoomsScreen />)
+      await screen.findByText('Your rooms didn’t load')
+      atFoot('muted-rooms-failed')
+      // "offline" is a developer's word: the screen says its own.
+      expect(screen.getByText('Check your connection and try again.')).toBeTruthy()
+    })
+
+    it('nothing found, and a page missing', async () => {
+      getChatGroups.mockResolvedValue(page([], true))
+      queued.mockImplementation(route(() => ({ success: false })))
+      await render(<MutedRoomsScreen />)
+      await screen.findByText('Some rooms didn’t load')
+      atFoot('muted-rooms-partial-empty')
+      expect(screen.getByText('Check your connection and try again.')).toBeTruthy()
+    })
+
+    it('shows the server’s own sentence when it wrote one, and drops it with the next read', async () => {
+      getChatGroups.mockResolvedValueOnce(spoken)
+      await render(<MutedRoomsScreen />)
+      expect(await screen.findByText(spoken.error)).toBeTruthy()
+      expect(screen.queryByText('Check your connection and try again.')).toBeNull()
+      getChatGroups.mockResolvedValue({ success: false, error: 'offline' })
+      await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByText('Check your connection and try again.')).toBeTruthy()
+      expect(screen.queryByText(spoken.error)).toBeNull()
+    })
+
+    it('and for a page missing', async () => {
+      getChatGroups.mockResolvedValue(page([], true))
+      queued.mockImplementation(route(() => spoken))
+      await render(<MutedRoomsScreen />)
+      await screen.findByText('Some rooms didn’t load')
+      expect(screen.getByText(spoken.error)).toBeTruthy()
+    })
+  })
+
   it('reads on past the first page until the server says there is no more', async () => {
     getChatGroups.mockResolvedValue(page([room(1)], true))
     queued.mockImplementation(route((url) => (url.includes('page=2') ? page([room(2)], true) : url.includes('page=3') ? page([room(3)], false) : { success: false })))
