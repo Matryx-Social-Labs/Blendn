@@ -159,9 +159,9 @@ describe('D-107: a failed read stands at the foot, where the empty page does', (
   })
 
   it('shows the server’s own sentence when it wrote one', async () => {
-    mockFetch.mockResolvedValue({ ok: false, error: 'Too many requests. Try again in a minute.', errorCode: 'RATE_LIMITED' })
+    mockFetch.mockResolvedValue({ ok: false, error: 'Too many requests', errorCode: 'RATE_LIMITED' })
     await render(<BlockedUsers />)
-    expect(await screen.findByText('Too many requests. Try again in a minute.')).toBeTruthy()
+    expect(await screen.findByText('Too many requests')).toBeTruthy()
     expect(screen.queryByText('Check your connection and try again.')).toBeNull()
   })
 

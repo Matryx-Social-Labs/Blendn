@@ -149,7 +149,7 @@ describe('Muted rooms screen', () => {
       expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ flexGrow: 1, paddingBottom: 56 })
       expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Try again' }).props.style).height).toBe(52)
     }
-    const spoken = { success: false, error: 'Too many requests. Try again in a minute.', errorCode: 'RATE_LIMITED' }
+    const spoken = { success: false, error: 'Too many requests', errorCode: 'RATE_LIMITED' }
 
     it('nothing came', async () => {
       getChatGroups.mockResolvedValue({ success: false, error: 'offline' })
