@@ -330,11 +330,11 @@ const styles = StyleSheet.create({
     padding: SPACE.lg,
     minHeight: ROW_MIN_HEIGHT,
   },
-  // Flat (mock-up 07): 64 tall, 8 above and below, no side padding (the screen's gutter), 12 to the text.
-  rowFlat: { minHeight: SIZE.rowTall, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.md },
+  // Flat (mock-up 07): 64 tall, 8 above and below and then its line, no side padding (the screen's gutter), 12 to the text.
+  rowFlat: { minHeight: SIZE.rowTall, paddingVertical: SPACE.sm, paddingBottom: SPACE.sm + LINE, paddingHorizontal: 0, gap: SPACE.md },
   rowTall: { minHeight: SIZE.rowTwoLine },
   // 4 above and below, so a title and a two-line hint (24 + 40) are the 72 itself (mock-up 08).
-  rowTallSnug: { paddingVertical: SPACE.xs },
+  rowTallSnug: { paddingVertical: SPACE.xs, paddingBottom: SPACE.xs },
   // List (mock-up 19): 56 tall, no side padding, the glyph on the edge and 16 to the text (text at 36).
   rowList: { minHeight: SIZE.row, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.lg },
   // Card (mock-up 20): 48 tall, 16 in, 12 to the text.
