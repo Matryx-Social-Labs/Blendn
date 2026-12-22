@@ -23,11 +23,11 @@ let mockDismissed: () => void = () => {}
 jest.mock('../components/ds/Sheet', () => {
   const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
-    Sheet: (p: { visible: boolean; title: string; children: unknown; actions?: { label: string; onPress: () => void; kind?: string; testID?: string }[]; onDismissed?: () => void }) => {
+    Sheet: (p: { visible: boolean; title: string; titleVariant?: string; children: unknown; actions?: { label: string; onPress: () => void; kind?: string; testID?: string }[]; onDismissed?: () => void }) => {
       mockDismissed = p.onDismissed ?? (() => {})
       return p.visible ? (
         <View>
-          <Text>{p.title}</Text>
+          <Text testID={`title-${p.titleVariant}`}>{p.title}</Text>
           {p.children as never}
           {p.actions?.map((a) => (
             <Pressable key={a.label} testID={a.testID} onPress={a.onPress}>
@@ -127,6 +127,8 @@ describe('the sheet', () => {
     const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)
     const text = (words: string) => StyleSheet.flatten(screen.getByText(words, { includeHiddenElements: true }).props.style)
     await open()
+    // The 20/28 title (dsSheet.test.tsx has what `heading` draws).
+    expect(screen.getByTestId('title-heading')).toHaveTextContent('See as others do')
     // 16 between the switch, the person and the note; the 72 face with no ring, 16 from the name.
     expect(flat('see-as-body').gap).toBe(16)
     expect(flat('see-as-card-head')).toMatchObject({ flexDirection: 'row', gap: 16 })

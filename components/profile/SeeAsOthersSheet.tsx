@@ -96,7 +96,7 @@ export function SeeAsOthersSheet({ visible, onClose, onEdit }: SeeAsOthersSheetP
   const actions: SheetAction[] = sparse && side === 1 ? [{ label: 'Edit profile', kind: 'primary', pressHaptic: false, icon: 'pencil', onPress: edit, testID: 'see-as-edit' }] : []
 
   return (
-    <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="See as others do" actions={actions} testID="see-as-others">
+    <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="See as others do" titleVariant="heading" actions={actions} testID="see-as-others">
       <View testID="see-as-body" style={styles.body}>
         {preview === 'failed' ? (
           <StateScreen
