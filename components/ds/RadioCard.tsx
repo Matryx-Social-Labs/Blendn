@@ -18,9 +18,8 @@ const BLOCKED_OPACITY = 0.6
 /** The check disc in a selected card's corner: 24 pt, 10 pt in (RadioCard, LookingForCard). */
 const CHECK_DISC = 24
 const CHECK_INSET = SPACE.sm + SPACE.xxs
-const ROW_RADIUS = RADIUS.tile
-/** A row's text stops short of the check disc in its corner. */
-const ROW_CLEAR = SPACE.md + CHECK_DISC + SPACE.sm
+/** A row's words start 20 in (mock 23). */
+const ROW_PAD = SPACE.lg + SPACE.xs
 /** The lead card's sentence on the selected fill: white at 80% (Flow 4 `.rc.on span`). */
 const ON_FILL_HINT = 0.8
 
@@ -57,8 +56,8 @@ export type RadioCardProps = {
   kind?: 'radio' | 'start'
   /**
    * `lead`: the face, title, a value and the sentence down the left edge (Flow 4 `.rc`), for options that show what you
-   * would look like. `row`: no face, the title and sentence left in a short row (Flow 4 `.jr`), for the plain answer under
-   * a grid of pictures. `center` (the default): the RadioCard page's stack.
+   * would look like. `row`: no face, one line in an edge with no fill, the title left and the hint right (mock 23), for the
+   * plain answer under the pictures. `center` (the default): the RadioCard page's stack.
    */
   layout?: 'center' | 'lead' | 'row'
   /** A variable value under the title in its own slot, one line, ellipsized: a pseudonym, a first name. Read with the title. */
@@ -111,7 +110,13 @@ export function RadioCard({ title, kind = 'radio', layout = 'center', detail, hi
   const row = layout === 'row'
   const hintColor = contrast ? COLOR.textPrimary : !row && lead && selected ? tint(COLOR.textPrimary, ON_FILL_HINT) : COLOR.textSecondary
   // One ring layer, always drawn: the hue's 2 pt ring fades in with the fill; Increase Contrast keeps the 50% hairline when off.
-  const ring = selected ? { borderWidth: SPACE.xxs, borderColor: sel.edge, opacity: 1 } : contrast ? { ...styles.contrast, opacity: 1 } : { borderWidth: SPACE.xxs, borderColor: sel.edge, opacity: 0 }
+  const ring = selected
+    ? { borderWidth: SPACE.xxs, borderColor: sel.edge, opacity: 1 }
+    : contrast
+      ? { ...styles.contrast, opacity: 1 }
+      : row
+        ? { ...styles.rowLine, opacity: 1 }
+        : { borderWidth: SPACE.xxs, borderColor: sel.edge, opacity: 0 }
 
   const start = kind === 'start'
   const choice = {
@@ -124,8 +129,12 @@ export function RadioCard({ title, kind = 'radio', layout = 'center', detail, hi
       {icon ? <GlyphWell icon={icon} /> : avatar}
       {row ? (
         <>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink]}>{title}</Text>
-          {hint ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), { color: hintColor }]}>{hint}</Text> : null}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink, styles.rowWord]}>{title}</Text>
+          {/* The disc's place is kept when the card is off, so picking it moves no word. */}
+          <View testID={testID && `${testID}-check-place`} style={styles.rowCheck}>
+            <CheckDisc selected={selected} inset={0} testID={testID && `${testID}-check`} />
+          </View>
+          {hint ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.rowWord, { color: hintColor }]}>{hint}</Text> : null}
         </>
       ) : lead ? (
         <>
@@ -164,7 +173,7 @@ export function RadioCard({ title, kind = 'radio', layout = 'center', detail, hi
         // With an action the card holds two elements, the choice and its link; without, it is the one element.
         accessible={!action}
         {...(action ? null : choice)}
-        style={[styles.card, lead && styles.lead, row && styles.row, { backgroundColor: selected ? sel.fill : COLOR.surface, opacity: disabled ? BLOCKED_OPACITY : 1 }, FILL]}
+        style={[styles.card, lead && styles.lead, row && styles.row, { backgroundColor: selected ? sel.fill : row ? 'transparent' : COLOR.surface, opacity: disabled ? BLOCKED_OPACITY : 1 }, FILL]}
       >
         {action ? (
           <>
@@ -178,7 +187,7 @@ export function RadioCard({ title, kind = 'radio', layout = 'center', detail, hi
         ) : (
           body
         )}
-        <CheckDisc selected={selected} inset={lead || row ? SPACE.md : CHECK_INSET} testID={testID && `${testID}-check`} />
+        {row ? null : <CheckDisc selected={selected} inset={lead ? SPACE.md : CHECK_INSET} testID={testID && `${testID}-check`} />}
         <Animated.View testID={testID && `${testID}-ring`} pointerEvents="none" style={[StyleSheet.absoluteFill, row ? styles.rowEdge : styles.edge, ring, RING_FADE]} />
       </ScalePress>
       {focused || previewState === 'focused'
@@ -209,9 +218,12 @@ const styles = StyleSheet.create({
   leadTitle: { marginTop: SPACE.sm },
   // The slot is the card's width (Flow 4 `.rc .ps`), so a long value ellipsizes at the card's edge, not at its own.
   detail: { alignSelf: 'stretch' },
-  // Flow 4 `.jr`: 12 by 16 in, radius 20; the right keeps clear of the check disc.
-  row: { alignItems: 'flex-start', gap: 0, borderRadius: ROW_RADIUS, paddingVertical: SPACE.md, paddingLeft: SPACE.lg, paddingRight: ROW_CLEAR },
-  rowEdge: { borderRadius: ROW_RADIUS },
+  // Mock 23 `.bl-ob2-just`: 72 tall, and taller when its words wrap.
+  row: { flexDirection: 'row', gap: SPACE.md, minHeight: SIZE.rowTwoLine, borderRadius: RADIUS.card, paddingVertical: SPACE.md, paddingHorizontal: ROW_PAD },
+  rowEdge: { borderRadius: RADIUS.card },
+  rowLine: { borderWidth: 1, borderColor: COLOR.hairlineStrong },
+  rowWord: { flexShrink: 1 },
+  rowCheck: { width: CHECK_DISC, height: CHECK_DISC, marginLeft: 'auto' },
   ink: { color: COLOR.textPrimary },
   title: { color: COLOR.textPrimary, textAlign: 'center' },
   center: { textAlign: 'center' },
