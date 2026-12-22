@@ -373,7 +373,7 @@ function IndexInner() {
       <Animated.View style={[styles.brand, settle]} testID="landing-brand">
         <Animated.View style={[styles.words, wordsFade]}>
           <Lockup testID="landing-lockup" />
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', bold), styles.tagline]}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', bold), styles.tagline]}>
             {'Same place. Same vibe.\nInstant connections.'}
           </Text>
         </Animated.View>

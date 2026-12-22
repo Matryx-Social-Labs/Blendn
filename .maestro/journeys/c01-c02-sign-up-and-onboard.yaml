@@ -115,6 +115,6 @@ tags:
 - tapOn:
     id: "onboarding-primary"
 - extendedWaitUntil:
-    visible: "The Pulse"
+    visible: "Pulse"
     timeout: 30000
 - takeScreenshot: c02-pulse
