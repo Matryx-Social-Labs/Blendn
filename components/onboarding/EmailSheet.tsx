@@ -68,7 +68,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
   const titleH = useSharedValue(0)
   const stackH = useSharedValue(0)
   const dockH = useSharedValue(0)
-  const measuredStack = useRef(false)
+  const stackWas = useRef<number | null>(null)
 
   useEffect(() => {
     grow.set(withTiming(1, { duration: reduceMotion ? DURATION.base : GROW.ms, easing: reduceMotion ? Easing.linear : GROW.easing }))
@@ -122,6 +122,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
   const stack = useRef<View>(null)
   const view = useRef({ visible: 0, content: 0 })
   const scroll = useRef<ScrollView>(null)
+  const revealed = useRef(reveal)
   /**
    * Where a piece is in the stack, measured when it is asked for: a layout event gives its place in its own wrapper, and
    * sign-up's Name and Age share one, so neither was ever scrolled to. The answer comes before `measureLayout` returns.
@@ -143,6 +144,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
   // On a new focus, and once the keyboard has landed (the sheet's room is known then); when it goes, back to the top,
   // so the title that steps back in is never left scrolled away (a drive: sign-up opened 54 pt down, its title gone).
   useEffect(() => {
+    revealed.current = reveal
     show(reveal)
     const shown = KeyboardEvents.addListener('keyboardDidShow', () => show(reveal))
     const hidden = KeyboardEvents.addListener('keyboardDidHide', () => scroll.current?.scrollTo({ y: 0, animated: !reduceMotion }))
@@ -151,6 +153,11 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
       hidden.remove()
     }
   }, [reveal]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** A line that arrived under the focused field (a refusal) is kept over the button too, once the sheet has its new size. */
+  const showGrown = () => {
+    if (Keyboard.isVisible()) show(revealed.current)
+  }
 
   // Under a sheet over it (forgot-password over sign-in) this one steps out of sight, and comes back with Back.
   const sheetStyle = useAnimatedStyle(() => ({ height: height.get(), bottom: lift.get(), opacity: focused ? 1 : 0 }), [focused])
@@ -202,9 +209,14 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
                   ref={stack}
                   onLayout={(e) => {
                     const h = e.nativeEvent.layout.height
-                    // The first size is taken as it is; a change after (sign-up's fields) eases, and the sheet with it.
-                    stackH.set(measuredStack.current && !reduceMotion ? withTiming(h, { duration: STACK_MS }) : h)
-                    measuredStack.current = true
+                    // Moved, not resized: the title stepping aside carries the stack up with it, frame by frame.
+                    if (h === stackWas.current) return
+                    const first = stackWas.current === null
+                    stackWas.current = h
+                    // The first size is taken as it is; a change after (sign-up's fields, an error line) eases, and the sheet with it.
+                    stackH.set(first ? h : withTiming(h, { duration: reduceMotion ? 0 : STACK_MS }, (done) => {
+                      if (done) scheduleOnRN(showGrown)
+                    }))
                   }}
                   style={styles.rest}
                 >

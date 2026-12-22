@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
 import { COLOR } from '../lib/design/tokens'
@@ -316,16 +316,22 @@ describe('the focused field over the keyboard', () => {
   }
   const VISIBLE = 316
   const CONTENT = 528
+  const STACK = 504
   let scrollTo: jest.SpyInstance
   let measure: jest.SpyInstance
+  /** What an error line has added under a field since it was laid out. */
+  let grown: Record<string, number>
+  const stackOf = () => screen.getByTestId('sign-in-mode').parent!.parent!.parent!
 
   beforeEach(async () => {
+    grown = {}
     scrollTo = jest.spyOn(ScrollView.prototype as unknown as ScrollView, 'scrollTo').mockImplementation(() => {})
     // The tops are the stack's, so only the stack may be measured from: the switch, its wrap, its piece, then the stack.
-    const stackLayout = () => screen.getByTestId('sign-in-mode').parent!.parent!.parent!.props.onLayout
+    const stackLayout = () => stackOf().props.onLayout
     measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: { props?: { testID?: string } } } }, to: { props: { onLayout?: unknown } }, found: (x: number, y: number, w: number, h: number) => void) {
-      const piece = PIECES[this.props.children?.props?.testID ?? '']
-      if (piece && to.props.onLayout && to.props.onLayout === stackLayout()) found(0, piece.top, 342, piece.height)
+      const id = this.props.children?.props?.testID ?? ''
+      const piece = PIECES[id]
+      if (piece && to.props.onLayout && to.props.onLayout === stackLayout()) found(0, piece.top, 342, piece.height + (grown[id] ?? 0))
     } as never)
     await render(<SignIn />)
     await createAccount()
@@ -334,11 +340,15 @@ describe('the focused field over the keyboard', () => {
     }
     await fireEvent(screen.getByTestId('sign-in-scroll'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: VISIBLE } } })
     await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT)
+    await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: STACK } } })
     scrollTo.mockClear()
   })
+  let keysUp: jest.SpyInstance | undefined
   afterEach(() => {
+    jest.useRealTimers()
     scrollTo.mockRestore()
     measure.mockRestore()
+    keysUp?.mockRestore()
   })
 
   it.each([
@@ -350,6 +360,39 @@ describe('the focused field over the keyboard', () => {
   ])('%s is scrolled into the room left (%i pt)', async (field, y) => {
     await fireEvent(screen.getByTestId(`sign-in-${field}-input`), 'focus')
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y }))
+  })
+
+  // The Android drive of 2026-12-22, largest text: a refused Name took the focus, the scroll went to its box, and
+  // "Enter your name." arrived after it, half under the button.
+  const errorArrives = async (field: string, by: number, keys = true) => {
+    keysUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keys)
+    await fireEvent(screen.getByTestId(`sign-in-${field}-input`), 'focus')
+    scrollTo.mockClear()
+    jest.useFakeTimers()
+    grown = { [`sign-in-${field}`]: by }
+    await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT + by)
+    await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: STACK + by } } })
+    await act(async () => {
+      jest.advanceTimersByTime(1000)
+    })
+  }
+
+  it.each([
+    ['name', 64, 148],
+    ['age', 40, CONTENT + 40 - VISIBLE],
+  ])('an error line that arrives under a focused %s is scrolled to as well', async (field, by, y) => {
+    await errorArrives(field, by)
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y }))
+  })
+
+  it('with the keyboard away nothing is scrolled: the title stays in view', async () => {
+    await errorArrives('age', 40, false)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('a stack that only moved, the title stepping aside, is not scrolled', async () => {
+    await errorArrives('age', 0)
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 })
 
