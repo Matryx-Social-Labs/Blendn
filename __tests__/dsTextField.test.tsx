@@ -399,6 +399,21 @@ describe('the field’s sizes (mock 09 compact, 15 regular, 22 large)', () => {
     expect(StyleSheet.flatten(input().props.style)).toMatchObject({ fontSize, fontFamily: FONT_FAMILY.brand[weight] })
   })
 
+  // The gap a label keeps over its field: the field's own gap, and what the box takes back of it.
+  const labelGap = () => (flat('f').gap as number) + ((flat('f-box').marginTop as number | undefined) ?? 0)
+  it.each([
+    ['compact', 4],
+    ['regular', 8],
+    ['large', 8],
+  ] as const)('%s: the label %i over the field (09 draws 4; 22 and 24 draw 8, the control)', async (size, gap) => {
+    await render(<FieldLabelCase.Provider value="sentence">{field({ size, label: 'Your name' })}</FieldLabelCase.Provider>)
+    expect(labelGap()).toBe(gap)
+  })
+  it('a compact field with no label is not pulled up', async () => {
+    await render(field({ size: 'compact', label: undefined }))
+    expect(flat('f-box').marginTop ?? 0).toBe(0)
+  })
+
   it('the default is regular (control): the 56 pt field of mock 15', async () => {
     await render(field())
     expect(flat('f-box').height).toBe(SIZE.input)

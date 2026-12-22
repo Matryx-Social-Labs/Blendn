@@ -248,7 +248,7 @@ export function TextField({
         accessible={false} importantForAccessibility="no"
         onPress={() => input.current?.focus()}
         disabled={disabled}
-        style={[styles.box, { height: box.height, paddingHorizontal: box.pad }, secure && { paddingRight: eye + SPACE.sm }]}
+        style={[styles.box, { height: box.height, paddingHorizontal: box.pad }, secure && { paddingRight: eye + SPACE.sm }, label && size === 'compact' ? styles.nearLabel : null]}
       >
         <TextInput
           {...rest}
@@ -433,6 +433,8 @@ const styles = StyleSheet.create({
     gap: SPACE.md,
     paddingHorizontal: SPACE.lg,
   },
+  // Mock 09: a compact field's label sits 4 over it, not the field's 8 (22 and 24 draw 8). The notes under it keep the 8.
+  nearLabel: { marginTop: SPACE.xs - SPACE.sm },
   tabular: { fontVariant: ['tabular-nums'] },
   input: { color: COLOR.textPrimary, padding: 0 },
   line: { flex: 1 },
