@@ -33,6 +33,7 @@
  * only decides whether to bother refreshing — so a base64 decode of the middle
  * segment is both sufficient and the only option that stays testable.
  */
+import { serverNow } from './serverClock'
 
 /**
  * Refresh when the token expires within this window.
@@ -99,7 +100,8 @@ export async function buildAuthPayload(deps: {
   refresh: () => Promise<boolean>
   now?: () => number
 }): Promise<AuthPayload> {
-  const now = deps.now ?? Date.now
+  // The server's clock, as `apiClient` does: by its own, a phone running fast renews on every attempt (SCRUM-1678).
+  const now = deps.now ?? serverNow
   const token = await deps.getToken()
 
   if (!isExpiringSoon(token, now())) {
