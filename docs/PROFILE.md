@@ -23,7 +23,9 @@ resolved, but not by making the Me tab import `ProfileSections` the way
 Instead `app/(tabs)/profile.tsx` is its own page, drawn to mock-up 05 (D-070):
 your photo, name and the line under it, **See as others do** and **Edit
 profile**, friends and crews as rows, what is left to finish, your nights out,
-then your own facts. It takes the small pieces it shares with somebody else's
+then your own facts. The second row of nights is cut short as the mock-up draws
+it, and shown whole at large text, where the cut would hide the words at a
+tile's foot. The page takes the small pieces it shares with somebody else's
 profile (`ProfileSection`, `ProfileBio`, `ProfileInterests`) and not the page.
 Add friends and Settings are the two circles in its bar.
 

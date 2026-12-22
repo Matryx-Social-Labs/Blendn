@@ -8,7 +8,7 @@ import { BannerPresence } from '../motion/BannerPresence'
 import { useSkeletonCrossfade } from '../motion/useSkeletonCrossfade'
 import { Button } from '../ds/Button'
 import { PhotoScrim } from '../ui/GradientFill'
-import { font, useBoldText } from '../ds/shared'
+import { font, useBoldText, useLargeText } from '../ds/shared'
 import { SkeletonBlock } from '../Skeleton'
 import { MemoryTile, MEMORY_HEIGHT } from './MemoryTile'
 import { ProfileSection } from './ProfileSections'
@@ -91,7 +91,9 @@ export function NightsOut({
   const view = nightsView(status, events, total, runningCount)
   // The tiles cross from their skeleton (DS #17, motion audit M27).
   const arrive = useSkeletonCrossfade(view.kind === 'loading')
-  const cutsSecondRow = view.kind === 'tiles' && view.ended > NIGHT_TILES
+  // Not at large text, which the mock-up does not draw: the cut hides the names at the tiles' feet (orchestrator, 2026-12-22).
+  const large = useLargeText()
+  const cutsSecondRow = !large && view.kind === 'tiles' && view.ended > NIGHT_TILES
   // Three across, two 8 pt gaps between them, inside the screen's gutters.
   const cell = { width: Math.floor((width - SPACE.gutter * 2 - SPACE.sm * (COLUMNS - 1)) / COLUMNS) }
 

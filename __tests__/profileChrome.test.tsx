@@ -2,7 +2,7 @@
  * Flow 6's shared chrome: the bar's thresholds (DS #30), the hero's stretch cap (DS #32), what Nights out draws (Me 04 · 05 · 06),
  * the docked tray's reach on a small phone, and the paged viewer's counter.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { processColor, StyleSheet } from 'react-native'
 
 const mockInsets = { top: 59, bottom: 34, left: 0, right: 0 }
@@ -22,6 +22,7 @@ import { nightLabel, nightsCounts, nightsView } from '../lib/meProfile'
 import { compactCount } from '../lib/format'
 import { COLOR, SIZE, SPACE } from '../lib/design/tokens'
 import { tint } from '../lib/theme'
+import { atScale, AX_XXXL, resetScale } from './helpers/ax'
 /* eslint-enable import/first */
 
 const night = (n: number) => ({ id: `e${n}`, title: `Night ${n}`, start_time: new Date(Date.now() - n * 86_400_000).toISOString(), cover_image_url: null })
@@ -178,14 +179,19 @@ describe('Nights out chooses its state (Me 04 · 05 · 06)', () => {
   })
   // Mock-up 05: "Nights out 16 … See all" over a whole row and a second one cut at 103 of its 141, square at the foot, faded to ink.
   const cutRow = () => screen.queryAllByTestId('night-cut', { includeHiddenElements: true })
-  const nights = (n: number, props: object = {}) =>
-    render(<NightsOut status="ready" events={Array.from({ length: n }, (_, i) => night(i + 1))} onOpenEvent={jest.fn()} onSeeAll={jest.fn()} onRetry={jest.fn()} onFirstNight={jest.fn()} {...props} />)
+  afterEach(resetScale)
+  const nights = async (n: number, props: object = {}, scale = 1) => {
+    await atScale(scale)
+    return render(<NightsOut status="ready" events={Array.from({ length: n }, (_, i) => night(i + 1))} onOpenEvent={jest.fn()} onSeeAll={jest.fn()} onRetry={jest.fn()} onFirstNight={jest.fn()} {...props} />)
+  }
 
   it('more nights than tiles: See all, and the second row is cut and fades to the page; each tile still opens its night and is read whole', async () => {
     const onOpenEvent = jest.fn()
     await nights(8, { total: 16, onOpenEvent })
     expect(screen.getByRole('button', { name: 'See all' })).toBeTruthy()
     expect(cutRow()).toHaveLength(3)
+    // The second row, not the first.
+    expect(within(cutRow()[0]).getByLabelText(/^Night 4, /)).toBeTruthy()
     for (const cut of cutRow()) {
       expect(StyleSheet.flatten(cut.props.style)).toMatchObject({ height: 103, overflow: 'hidden', borderTopLeftRadius: 12, borderTopRightRadius: 12 })
     }
@@ -194,6 +200,17 @@ describe('Nights out chooses its state (Me 04 · 05 · 06)', () => {
     expect(StyleSheet.flatten(fade.props.style)).toMatchObject({ top: '55%', bottom: 0 })
     await fireEvent.press(screen.getByLabelText(/^Night 5, /))
     expect(onOpenEvent).toHaveBeenCalledWith('e5')
+  })
+
+  // The cut hides the words at a tile's foot. The mock-up draws no large text: there the row is whole, so every tile shows its name.
+  it.each([
+    [1.4, 3],
+    [1.5, 0],
+    [AX_XXXL, 0],
+  ])('at text size %s the second row has %s cut tiles', async (scale, cut) => {
+    await nights(8, { total: 16 }, scale)
+    expect(screen.getAllByLabelText(/^Night \d, /)).toHaveLength(6)
+    expect(cutRow()).toHaveLength(cut)
   })
 
   it.each([
