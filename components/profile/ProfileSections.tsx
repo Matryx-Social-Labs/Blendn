@@ -38,7 +38,6 @@ const GALLERY_HEIGHT = 163
 export function ProfileSection({
   title,
   count,
-  countStyle,
   trailing,
   action,
   children,
@@ -46,8 +45,6 @@ export function ProfileSection({
 }: {
   title: string
   count?: number
-  /** `lit`: the count as the world's capsule (Nights out on Me, A 01). */
-  countStyle?: 'plain' | 'lit'
   /** A plain note at the heading's right ("3 photos", "3 shared"): not an action. */
   trailing?: string | null
   /** A text action at the right ("See all"). */
@@ -61,7 +58,6 @@ export function ProfileSection({
       <SectionHeader
         title={title}
         count={count}
-        countStyle={countStyle}
         action={action}
         right={trailing ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.muted]}>{trailing}</Text> : undefined}
       />

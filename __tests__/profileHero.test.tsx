@@ -171,10 +171,9 @@ describe('the paged viewer', () => {
 })
 
 describe('Me’s name line', () => {
-  it('sets only the digits of the age in mono (the same as the hero)', async () => {
+  it('sets the age with the name, in Satoshi (mock-up 05; the hero of somebody else’s page still draws its digits in mono)', async () => {
     await render(<MeIdentity name="Rd Four" age={28} onEdit={jest.fn()} onPhoto={jest.fn()} onPreview={jest.fn()} />)
-    expect(String(StyleSheet.flatten(screen.getByText('28').props.style).fontFamily)).toMatch(/Mono/i)
-    expect(screen.queryByText(', 28')).toBeNull()
+    expect(String(StyleSheet.flatten(screen.getByText('Rd Four, 28').props.style).fontFamily)).toMatch(/^Satoshi/)
     expect(screen.getByRole('header', { name: 'Rd Four, 28' })).toBeTruthy()
   })
 })

@@ -27,5 +27,5 @@ export const barTop = (insetTop: number): number => insetTop + BAR_TOP_GAP
 /** The bar's height at rest: the row's top, the circle, and the 10 pt under it. */
 export const barHeight = (insetTop: number, android: boolean): number => barTop(insetTop) + barCircle(android) + BAR_BOTTOM
 
-/** Where the circles end (the Me page's column, the hero's pips are measured from here). */
+/** Where the circles end (the hero's pips are measured from here). */
 export const barCircleBottom = (insetTop: number, android: boolean): number => barTop(insetTop) + barCircle(android)

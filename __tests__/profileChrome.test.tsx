@@ -176,6 +176,43 @@ describe('Nights out chooses its state (Me 04 · 05 · 06)', () => {
     await render(<NightsOut status="ready" events={[night(1)]} total={1} onOpenEvent={jest.fn()} onSeeAll={jest.fn()} onRetry={jest.fn()} onFirstNight={jest.fn()} />)
     expect(screen.queryByTestId('nights-running')).toBeNull()
   })
+  // Mock-up 05: "Nights out 16 … See all" over a whole row and a second one cut at 103 of its 141, square at the foot, faded to ink.
+  const cutRow = () => screen.queryAllByTestId('night-cut', { includeHiddenElements: true })
+  const nights = (n: number, props: object = {}) =>
+    render(<NightsOut status="ready" events={Array.from({ length: n }, (_, i) => night(i + 1))} onOpenEvent={jest.fn()} onSeeAll={jest.fn()} onRetry={jest.fn()} onFirstNight={jest.fn()} {...props} />)
+
+  it('more nights than tiles: See all, and the second row is cut and fades to the page; each tile still opens its night and is read whole', async () => {
+    const onOpenEvent = jest.fn()
+    await nights(8, { total: 16, onOpenEvent })
+    expect(screen.getByRole('button', { name: 'See all' })).toBeTruthy()
+    expect(cutRow()).toHaveLength(3)
+    for (const cut of cutRow()) {
+      expect(StyleSheet.flatten(cut.props.style)).toMatchObject({ height: 103, overflow: 'hidden', borderTopLeftRadius: 12, borderTopRightRadius: 12 })
+    }
+    const [fade] = screen.getAllByTestId('night-cut-fade', { includeHiddenElements: true })
+    expect(fade.props.pointerEvents).toBe('none')
+    expect(StyleSheet.flatten(fade.props.style)).toMatchObject({ top: '55%', bottom: 0 })
+    await fireEvent.press(screen.getByLabelText(/^Night 5, /))
+    expect(onOpenEvent).toHaveBeenCalledWith('e5')
+  })
+
+  it.each([
+    ['six nights', { total: 6 }],
+    // Nights still running are not tiles yet: they alone are not more to see.
+    ['six and two still running', { total: 8, runningCount: 2 }],
+    ['six and no count from the server', { total: null }],
+  ])('%s: both rows are whole, and See all still shows (control)', async (_, props) => {
+    await nights(6, props)
+    expect(screen.getByRole('button', { name: 'See all' })).toBeTruthy()
+    expect(screen.getAllByLabelText(/^Night \d, /)).toHaveLength(6)
+    expect(cutRow()).toHaveLength(0)
+  })
+
+  it('the count is the heading’s plain number, not the lit capsule', async () => {
+    await nights(8, { total: 16 })
+    expect(StyleSheet.flatten(screen.getByText('16', { includeHiddenElements: true }).props.style)).toMatchObject({ fontSize: 14, color: COLOR.textTertiary })
+  })
+
   it('draws at most six tiles', async () => {
     await draw('ready', [1, 2, 3, 4, 5, 6, 7, 8].map(night))
     expect(screen.getAllByLabelText(/^Night \d/)).toHaveLength(6)

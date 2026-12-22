@@ -8,13 +8,13 @@ import { CONTROL_FONT_CAP, font, useBoldText, useIncreaseContrast } from '../ds/
 import ScalePress from '../motion/ScalePress'
 import { OptimizedImage } from '../OptimizedImage'
 
-/** Flow 6 `memoryTile`: 140 tall, the ink fade over its lower 60%. */
-export const MEMORY_HEIGHT = 140
+/** Mock-up 05: 141 tall, the ink fade over its lower 60%. */
+export const MEMORY_HEIGHT = 141
 const FADE = '60%'
 
 /**
- * A night you went to, as a photo tile in Nights out (Flow 6 `me`): the cover fills the tile at radius 24, the ink fade carries the
- * words at its foot, the day above the title. With no cover it is a `surface` tile with a calendar glyph, so a row of mixed tiles
+ * A night you went to, as a photo tile in Nights out (mock-up 05): the cover fills the tile at radius 12, the ink fade carries the
+ * words at its foot, the day in small mono capitals above the title; the day wraps rather than being cut at the largest text. With no cover it is a `surface` tile with a calendar glyph, so a row of mixed tiles
  * lines up. The glyph is centred in the room above the words, in the flow, not over the whole tile: centred over the tile, a
  * two-line title brought the day up through it (RC drive 3, "THU 22 OCT" under the glyph). Both lines stop at the control cap, so
  * the words at their tallest leave the glyph its room at every text size (__tests__/memoryTile.test.tsx). Fills the width its grid gives it; a tap
@@ -42,7 +42,7 @@ function MemoryTileImpl({ title, imageUrl, when, onPress, testID }: { title: str
       )}
       <PhotoScrim contrast={contrast} pointerEvents="none" style={styles.fade} />
       <View testID={testID && `${testID}-words`} style={styles.words}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('label', bold), styles.ink]}>
+        <Text numberOfLines={2} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('caption', bold, FONT_FAMILY.mono[500]), styles.ink, styles.day]}>
           {when}
         </Text>
         <Text numberOfLines={2} maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, FONT_FAMILY.brand[500]), styles.ink]}>
@@ -61,4 +61,6 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   words: { paddingHorizontal: SPACE.md, paddingBottom: SPACE.md, gap: SPACE.xxs },
   ink: { color: COLOR.textPrimary },
+  // design-exception: the mock-up's tile keeps the old overline's tracking on its day
+  day: { letterSpacing: 0.6, textTransform: 'uppercase' },
 })

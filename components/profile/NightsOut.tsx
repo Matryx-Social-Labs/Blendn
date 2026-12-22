@@ -7,6 +7,7 @@ import { Banner } from '../ds/Banner'
 import { BannerPresence } from '../motion/BannerPresence'
 import { useSkeletonCrossfade } from '../motion/useSkeletonCrossfade'
 import { Button } from '../ds/Button'
+import { PhotoScrim } from '../ui/GradientFill'
 import { font, useBoldText } from '../ds/shared'
 import { SkeletonBlock } from '../Skeleton'
 import { MemoryTile, MEMORY_HEIGHT } from './MemoryTile'
@@ -15,6 +16,9 @@ import { ProfileSection } from './ProfileSections'
 type Night = { id: string; title: string; start_time: string; cover_image_url: string | null; timezone?: string }
 
 const COLUMNS = 3
+/** Mock-up 05: with more nights than tiles, the second row shows its top 103, whole to 55% of that and then fading into the page. */
+const CUT_HEIGHT = 103
+const CUT_FADE_FROM = '55%'
 /** Flow 6 `me`: the first-night card pads 20, between the 16 and 24 steps. */
 // design-exception: the frame's card padding is 20
 const FIRST_PAD = 20
@@ -47,8 +51,8 @@ export const NIGHTS_HELD = {
 } as const
 
 /**
- * Nights out on Me (Flow 6 `me` 01 · 04 · 05 · 06): the section heading with See all, the count in a line, and the six latest
- * nights as a grid of three. Loading is that grid as skeletons at the tiles' own size; a refresh that failed keeps the last good
+ * Nights out on Me (mock-up 05; Flow 6 `me` 04 · 05 · 06): the section heading with its count and See all, and the six latest
+ * nights as a grid of three. When there are more, the second row is cut and fades: each of its tiles still opens its night. Loading is that grid as skeletons at the tiles' own size; a refresh that failed keeps the last good
  * grid under a notice with Try again; no night yet is an invitation, never a grid ("an empty grid reads as something you failed at").
  */
 export function NightsOut({
@@ -87,6 +91,7 @@ export function NightsOut({
   const view = nightsView(status, events, total, runningCount)
   // The tiles cross from their skeleton (DS #17, motion audit M27).
   const arrive = useSkeletonCrossfade(view.kind === 'loading')
+  const cutsSecondRow = view.kind === 'tiles' && view.ended > NIGHT_TILES
   // Three across, two 8 pt gaps between them, inside the screen's gutters.
   const cell = { width: Math.floor((width - SPACE.gutter * 2 - SPACE.sm * (COLUMNS - 1)) / COLUMNS) }
 
@@ -97,13 +102,13 @@ export function NightsOut({
           {FIRST_NIGHT.title}
         </Text>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.muted]}>{FIRST_NIGHT.body}</Text>
-        <Button kind="lit" size="md" label={FIRST_NIGHT.action} onPress={onFirstNight} style={styles.firstAction} />
+        <Button kind="secondary" size="md" label={FIRST_NIGHT.action} onPress={onFirstNight} style={styles.firstAction} />
       </View>
     )
   }
 
   return (
-    <ProfileSection title="Nights out" count={total && total > 0 ? total : undefined} countStyle="lit" action={view.kind === 'tiles' ? { label: 'See all', onPress: onSeeAll } : undefined} testID="nights-out">
+    <ProfileSection title="Nights out" count={total && total > 0 ? total : undefined} action={view.kind === 'tiles' ? { label: 'See all', onPress: onSeeAll } : undefined} testID="nights-out">
       {view.kind === 'loading' ? (
         <View accessible testID="nights-loading" accessibilityLabel="Loading your nights" accessibilityState={{ busy: true }} style={styles.grid}>
           {Array.from({ length: COLUMNS }, (_, i) => (
@@ -135,11 +140,16 @@ export function NightsOut({
       {view.kind === 'tiles' ? (
         <>
           <Animated.View testID="nights-grid" entering={arrive} style={styles.grid}>
-            {events.slice(0, NIGHT_TILES).map((event) => (
-              <View key={event.id} style={cell}>
-                <MemoryTile title={event.title} imageUrl={event.cover_image_url} when={nightLabel(event.start_time, event.timezone)} onPress={() => onOpenEvent(event.id)} />
-              </View>
-            ))}
+            {events.slice(0, NIGHT_TILES).map((event, i) => {
+              const cut = cutsSecondRow && i >= COLUMNS
+              return (
+                <View key={event.id} testID={cut ? 'night-cut' : undefined} style={[cell, cut && styles.cut]}>
+                  <MemoryTile title={event.title} imageUrl={event.cover_image_url} when={nightLabel(event.start_time, event.timezone)} onPress={() => onOpenEvent(event.id)} />
+                  {/* The page is flat ink, so ink over the tile is the mock-up's mask. */}
+                  {cut ? <PhotoScrim testID="night-cut-fade" foot={1} pointerEvents="none" style={styles.cutFade} /> : null}
+                </View>
+              )
+            })}
           </Animated.View>
           {view.running > 0 ? (
             <Text testID="nights-running" style={[font('meta', bold), styles.muted]} maxFontSizeMultiplier={MAX_FONT_SCALE.meta}>
@@ -160,6 +170,8 @@ export function NightsOut({
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  cut: { height: CUT_HEIGHT, overflow: 'hidden', borderTopLeftRadius: RADIUS.mediaInCard, borderTopRightRadius: RADIUS.mediaInCard },
+  cutFade: { position: 'absolute', left: 0, right: 0, top: CUT_FADE_FROM, bottom: 0 },
   first: { borderRadius: RADIUS.mediaInCard, backgroundColor: COLOR.surfaceSunken, padding: FIRST_PAD, gap: SPACE.sm },
   held: { gap: SPACE.sm, alignItems: 'flex-start' },
   firstAction: { alignSelf: 'stretch', marginTop: SPACE.sm },

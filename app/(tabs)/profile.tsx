@@ -1,14 +1,13 @@
 import { playsArrival } from '../../lib/backFromBackground'
-import { barCircleBottom } from '../../lib/barGeometry'
+import { barTop } from '../../lib/barGeometry'
 import { ScreenProfiler } from '../../lib/perf'
 import { router, useFocusEffect, useScrollToTop } from 'expo-router'
 import React, { useCallback, useMemo, useState } from 'react'
-import { Platform, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Button } from '../../components/ds/Button'
-import { Grain } from '../../components/ds/Grain'
 import { Badge as CountBadge, PresenceDot } from '../../components/ds/MonoFamily'
 import { CONTROL_FONT_CAP, font, HueProvider, useBoldText } from '../../components/ds/shared'
 import { StateScreen } from '../../components/ds/StateScreen'
@@ -27,14 +26,15 @@ import { groupedCount } from '../../lib/friendsHere'
 import { friendsPageFrom } from '../../lib/friendsPaging'
 import type { Friend } from '../../lib/friends'
 import { SettingsGroup, SettingsRow } from '../../components/ds/SettingsRow'
-import { ProfileBio, ProfileDetail, ProfileInterests, ProfileSection, SECTION_GAP } from '../../components/profile/ProfileSections'
+import { Fact } from '../../components/profile/Fact'
+import { ProfileBio, ProfileInterests, ProfileSection } from '../../components/profile/ProfileSections'
 import { CrewEmblem } from '../../components/ds/CrewEmblem'
 import type { Rect } from '../../components/ds/chatShared'
 import { apiClient } from '../../lib/apiClient'
 import { loadFriendRequests, useFriendRequestsState } from '../../lib/friendRequests'
 import { readMyCrews, useCrewInvites } from '../../lib/crewInvites'
 import type { Crew } from '../../lib/crews'
-import { COLOR, SPACE, STAGGER } from '../../lib/design/tokens'
+import { COLOR, SIZE, SPACE, STAGGER } from '../../lib/design/tokens'
 import type { Badge } from '../../lib/aboutYou'
 import { Logger } from '../../lib/logger'
 import { interestNames, nightsCounts, profileGaps, type NightsCounts, type NightsStatus } from '../../lib/meProfile'
@@ -351,8 +351,8 @@ function ProfileInner() {
   const openFriends = () => router.push('/friends')
   const openWhatsOn = () => router.navigate('/(tabs)/events' as never)
 
-  // The bar's circles start just under the inset and end `circle` below it; the page begins 18 pt under them (Flow 6 `me`: circles at 62, the column at 124).
-  const barBottom = barCircleBottom(insets.top, Platform.OS === 'android')
+  // Mock-up 05: a 40 pt row of bare glyphs just under the inset, and the photo 8 under it.
+  const barBottom = barTop(insets.top) + SIZE.circleButtonSm
   // The branded pull (motion #18), its monogram under the floating bar; Android keeps the platform's control, offset the same.
   const pull = usePullToRefresh({ refreshing, onRefresh: () => void onRefresh(), indicatorTop: barBottom })
   const { onOffset: pullAt, wantsOffset: pullWants } = pull
@@ -364,6 +364,7 @@ function ProfileInner() {
   const chrome = (
     <ProfileBar
       testID="me-bar"
+      bare
       scrollY={scrollY}
       actions={[
         { icon: 'user-plus', label: 'Add friends', onPress: () => router.push('/friends/add') },
@@ -420,7 +421,7 @@ function ProfileInner() {
           Somebody is waiting on an answer: about another person, and the only thing here with a clock on it. Then your crews: made
           from your friends, so beside the way to add them; the dot is an invite waiting.
         */}
-        <FadeInUp {...next()}>
+        <FadeInUp {...next()} style={styles.rows}>
           <SettingsGroup>
             {/*
               Flow 7 6-A: Friends is a row in the group, three faces and a compact count, the requests waiting as its line and
@@ -437,7 +438,7 @@ function ProfileInner() {
               accessory={
                 <>
                   {friends && friends.total > 0 ? (
-                    <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, 'GeistMono_500Medium'), styles.count]}>
+                    <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold), styles.count]}>
                       {compactCount(friends.total)}
                     </Text>
                   ) : null}
@@ -449,7 +450,7 @@ function ProfileInner() {
             />
             <SettingsRow
               testID="crews-row"
-              icon={crewStack.length ? undefined : 'users'}
+              icon={crewStack.length ? undefined : 'users-round'}
               leading={
                 crewStack.length ? (
                   <View style={styles.emblems}>
@@ -467,7 +468,7 @@ function ProfileInner() {
               accessory={
                 <>
                   {crews.length > 0 ? (
-                    <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold, 'GeistMono_500Medium'), styles.count]}>
+                    <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('meta', bold), styles.count]}>
                       {crews.length}
                     </Text>
                   ) : null}
@@ -531,8 +532,8 @@ function ProfileInner() {
               {interests.length > 0 ? <ProfileInterests interests={interests} /> : null}
               {/* Not in the frame, but entered by you and shown to others: it stays visible on your own page, under About (owner decides). */}
               {/* Your job title moved here from under your name (A 01): entered by you, shown to others once you reveal. */}
-              {profile?.occupation ? <ProfileDetail label="WORK" value={profile.occupation} variant="ruled" /> : null}
-              {profile?.education ? <ProfileDetail label="EDUCATION" value={profile.education} variant="ruled" /> : null}
+              {profile?.occupation ? <Fact label="Work" value={profile.occupation} /> : null}
+              {profile?.education ? <Fact label="Education" value={profile.education} /> : null}
             </ProfileSection>
           </FadeInUp>
         ) : null}
@@ -548,7 +549,6 @@ function ProfileInner() {
 
   return (
     <View style={styles.screen}>
-      <Grain />
       {/* First in the tree for the focus order; it draws over the scroll by zIndex. */}
       {chrome}
       <Animated.ScrollView
@@ -559,7 +559,7 @@ function ProfileInner() {
         onScroll={onScroll}
         showsVerticalScrollIndicator={false}
         // The tab bar floats over the page's foot: the last section sat under it.
-        contentContainerStyle={[styles.content, { paddingTop: barBottom + SPACE.lg + SPACE.xxs, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + SPACE.xl }]}
+        contentContainerStyle={[styles.content, { paddingTop: barBottom + SPACE.sm, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + SPACE.xl }]}
       >
         {waiting ? (
           <MeSkeleton />
@@ -608,11 +608,12 @@ const GAP_ICON = {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLOR.ink },
-  // The screen gutter, with the frame's 28 between sections.
-  content: { paddingHorizontal: SPACE.gutter, gap: SECTION_GAP },
+  // The screen gutter, 16 between sections; Friends and Crews sit 8 under the buttons (mock-up 05).
+  content: { paddingHorizontal: SPACE.gutter, gap: SPACE.lg },
+  rows: { marginTop: -SPACE.sm },
   emblems: { flexDirection: 'row', alignItems: 'center' },
   emblemOver: { marginLeft: -CREW_OVERLAP },
-  count: { color: COLOR.textSecondary },
+  count: { color: COLOR.textSecondary, fontVariant: ['tabular-nums'] },
 })
 
 /*
