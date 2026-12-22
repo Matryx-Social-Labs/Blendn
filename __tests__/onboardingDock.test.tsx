@@ -15,6 +15,16 @@ beforeEach(() => {
 })
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: mockBottom, left: 0, right: 0 }) }))
 
+// Any glass or blur says so: a bare dock draws neither (control: the same dock with its bar).
+jest.mock('expo-glass-effect', () => {
+  const { View: V } = jest.requireActual('react-native')
+  return { GlassView: ({ children, ...props }: { children?: React.ReactNode }) => <V {...props}><V testID="glass" />{children}</V>, isGlassEffectAPIAvailable: () => true, isLiquidGlassAvailable: () => true }
+})
+jest.mock('expo-blur', () => {
+  const { View: V } = jest.requireActual('react-native')
+  return { BlurView: ({ children, ...props }: { children?: React.ReactNode }) => <V {...props}><V testID="glass" />{children}</V> }
+})
+
 const HEIGHT = 200
 const draw = async (keyboardUp: boolean) => {
   const register = jest.fn(() => () => {})
@@ -70,9 +80,11 @@ describe('the dock with no backing', () => {
     const style = await foot({ glass: false })
     expect(style.backgroundColor).toBeUndefined()
     expect(style.borderTopLeftRadius).toBeUndefined()
+    expect(screen.queryByTestId('glass')).toBeNull()
   })
 
-  it('control: a dock with its bar keeps the inset and 16', async () => {
+  it('control: a dock with its bar keeps the inset and 16, and draws its glass', async () => {
     expect((await foot({})).paddingBottom).toBe(50)
+    expect(screen.getAllByTestId('glass').length).toBeGreaterThan(0)
   })
 })

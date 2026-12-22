@@ -324,6 +324,43 @@ describe('a refusal’s sentence is brought clear of the dock (AX5 on iOS: it sc
     expect(toEnd).toHaveBeenCalledTimes(1)
   })
 
+  it('the birthday’s sentence is brought up too', async () => {
+    mockDraft = { name: 'Sam Mehta' }
+    await open()
+    await toBirthday()
+    toEnd.mockClear()
+    await dob('01', '01', String(year - 15))
+    await grow(780)
+    expect(toEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('a page that opens with its sentence (a resumed one-letter name) opens at its top, on the question', async () => {
+    mockDraft = { name: 'S' }
+    await open()
+    expect(screen.getByText('Use 2 to 100 letters.')).toBeTruthy()
+    expect(toEnd).not.toHaveBeenCalled()
+  })
+
+  it('content that shrinks moves nothing', async () => {
+    mockDraft = { name: 'S' }
+    await open()
+    await grow(660)
+    expect(toEnd).not.toHaveBeenCalled()
+  })
+
+  it('a keyboard dragged away to read further up leaves the page there; put away any other way, the sentence is shown', async () => {
+    mockDraft = { name: 'S' }
+    await open()
+    const scroll = screen.getByTestId('onboarding-scroll')
+    await send('keyboardDidShow')
+    await act(async () => fireEvent(scroll, 'scrollBeginDrag'))
+    await send('keyboardDidHide')
+    expect(toEnd).not.toHaveBeenCalled()
+    await send('keyboardDidShow')
+    await send('keyboardDidHide')
+    expect(toEnd).toHaveBeenCalledTimes(1)
+  })
+
   it('with nothing refused the page stays where the person left it (control)', async () => {
     await open()
     await send('keyboardWillShow')

@@ -11,6 +11,7 @@ import { H } from '../lib/haptics'
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 const mockCommit = jest.fn(async (_patch?: unknown) => true)
 let mockDraft: Record<string, unknown> = {}
+let mockSaving = false
 const mockPerm = jest.fn()
 const mockSelect = jest.fn()
 const mockUpload = jest.fn()
@@ -22,7 +23,7 @@ jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), re
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
 jest.mock('../lib/perf', () => ({ ScreenProfiler: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('../lib/useOnboarding', () => ({
-  useOnboarding: () => ({ draft: mockDraft, loaded: true, saving: false, commit: mockCommit, skip: jest.fn(), goBack: jest.fn() }),
+  useOnboarding: () => ({ draft: mockDraft, loaded: true, saving: mockSaving, commit: mockCommit, skip: jest.fn(), goBack: jest.fn() }),
 }))
 jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }))
 jest.mock('../components/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }))
@@ -78,6 +79,7 @@ const HIDDEN = { includeHiddenElements: true }
 beforeEach(() => {
   jest.clearAllMocks()
   mockDraft = {}
+  mockSaving = false
   mockReduce = false
   mockMapLive = true
   mockFocused = true
@@ -91,8 +93,8 @@ describe('location', () => {
     await render(<LocationScreen />)
     expect(screen.getByRole('header', { name: 'See what’s on near you' })).toBeTruthy()
     expect(await screen.findByTestId('location-map', { includeHiddenElements: true })).toBeTruthy()
-    expect(screen.queryByText(/bengaluru|NEAR YOU/, HIDDEN)).toBeNull()
-    expect(screen.queryByText(/Bengaluru/, HIDDEN)).toBeNull()
+    expect(screen.queryByText(/bengaluru/i, HIDDEN)).toBeNull()
+    expect(screen.queryByText(/NEAR YOU/, HIDDEN)).toBeNull()
     expect(screen.queryByTestId('precise-off-notice')).toBeNull()
     expect(screen.getByText('Maybe later')).toBeTruthy()
     noCreature()
@@ -247,6 +249,22 @@ describe('photos', () => {
     await screen.findByLabelText('Uploading photo')
     await fireEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
     expect(mockSelect).toHaveBeenCalledTimes(1)
+  })
+
+  it('while Continue or Skip saves, neither the well nor a small place opens the picker over the next step', async () => {
+    mockSaving = true
+    mockSelect.mockResolvedValue(picked)
+    await render(<MediaScreen />)
+    await fireEvent.press(screen.getByLabelText('Add your main photo'))
+    await fireEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
+    expect(mockSelect).not.toHaveBeenCalled()
+  })
+
+  it('a small place is no stop for a keyboard (it has no name; the well does the same), and its ripple keeps to its corners', async () => {
+    await render(<MediaScreen />)
+    const slot = screen.getByTestId('media-slot-hint-0', HIDDEN)
+    expect(slot.props.focusable).toBe(false)
+    expect(StyleSheet.flatten(slot.props.style).overflow).toBe('hidden')
   })
 
   it('an empty step is one large well, and its primary is Choose a photo: the picker, never a save of nothing', async () => {
@@ -492,6 +510,15 @@ describe('preferences', () => {
     expect(screen.getByTestId('onboarding-anonymous').props.accessibilityState).toMatchObject({ checked: false })
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
     expect(mockCommit).toHaveBeenCalledWith(expect.objectContaining({ reveal_by_default: true }))
+  })
+
+  it('a tap on the switch’s knob flips it too: the row takes it (the switch on its own did nothing)', async () => {
+    await render(<PreferencesScreen />)
+    const row = screen.getByTestId('onboarding-anonymous')
+    // One switch to a screen reader, the row.
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    await fireEvent.press(within(row).getAllByRole('switch', HIDDEN).at(-1)!)
+    expect(screen.getByTestId('onboarding-anonymous').props.accessibilityState).toMatchObject({ checked: false })
   })
 
   it('asks an adult no orientation (D-002: it was for dating), and sends none from a resumed draft', async () => {

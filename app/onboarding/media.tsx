@@ -150,7 +150,8 @@ function MediaScreenInner() {
   // One picker at a time: the primary and the well both open it, and a tile only appears once the pick comes back.
   const picking = useRef(false)
   const add = async () => {
-    if (!user?.id || uploading || tiles.length >= SLOTS || picking.current) return
+    // Not while Continue or Skip saves: the picker would open over the next step.
+    if (!user?.id || uploading || saving || tiles.length >= SLOTS || picking.current) return
     picking.current = true
     const picked = await selectPhoto({ main: tiles.length === 0 }).finally(() => {
       picking.current = false
@@ -296,6 +297,7 @@ function MediaScreenInner() {
                 disabled={uploading}
                 pressedScale={Platform.OS === 'android' ? 1 : PRESS.scale}
                 android_ripple={{ color: PRESSED_WASH.android }}
+                focusable={false}
                 style={[styles.hint, styles.dashed, { width: hintSlot, height: hintSlot }]}
               >
                 <Icon name="plus" size={ICON.inline} color={COLOR.textTertiary} />
@@ -322,7 +324,7 @@ const styles = StyleSheet.create({
   wellTitle: { color: COLOR.textPrimary, textAlign: 'center' },
   wellNote: { color: COLOR.textSecondary, textAlign: 'center' },
   hints: { width: '100%', flexDirection: 'row', gap: GAP },
-  hint: { borderRadius: RADIUS.mediaInCard, alignItems: 'center', justifyContent: 'center' },
+  hint: { borderRadius: RADIUS.mediaInCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   wellDisc: { width: WELL, height: WELL, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
 })
 

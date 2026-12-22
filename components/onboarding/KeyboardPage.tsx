@@ -93,6 +93,11 @@ export function KeyboardPage({
     setFade(moreBelow(measured.current.content, measured.current.scroll, measured.current.offset))
   }
   const scroll = useRef<KeyboardAwareScrollViewRef>(null)
+  // A keyboard dragged away is someone reading the page: it stays where they put it.
+  const dragged = useRef(false)
+  const onScrollBeginDrag = () => {
+    dragged.current = true
+  }
   // The Strong Password sheet closes without the hide the library listens for (RC drive 2 D-4): the page rests then.
   const keyboardGone = useKeyboardGone()
   /*
@@ -100,7 +105,10 @@ export function KeyboardPage({
    * library's own follow needs the focused input it tracks. Once the keyboard has landed, ask it to look again.
    */
   useEffect(() => {
-    const sub = KeyboardEvents.addListener('keyboardDidShow', () => scroll.current?.assureFocusedInputVisible?.())
+    const sub = KeyboardEvents.addListener('keyboardDidShow', () => {
+      dragged.current = false
+      scroll.current?.assureFocusedInputVisible?.()
+    })
     return () => sub.remove()
   }, [])
   const reducedMotion = useReducedMotion()
@@ -108,7 +116,9 @@ export function KeyboardPage({
   // As the keyboard hides, the library puts the scroll back where it was before the keyboard: the sentence is shown after that.
   useEffect(() => {
     if (!refusal) return
-    const sub = KeyboardEvents.addListener('keyboardDidHide', toEnd)
+    const sub = KeyboardEvents.addListener('keyboardDidHide', () => {
+      if (!dragged.current) toEnd()
+    })
     return () => sub.remove()
   }, [refusal, toEnd])
   const onLayout = (e: LayoutChangeEvent) => {
@@ -134,13 +144,15 @@ export function KeyboardPage({
           extraKeyboardSpace={EXTRA_SCROLL_ROOM - HINT_ROOM + hintRoom}
           scrollEventThrottle={16}
           {...scrollProps}
+          onScrollBeginDrag={onScrollBeginDrag}
           onScroll={(e) => {
             measure({ offset: e.nativeEvent.contentOffset.y })
             onScroll?.(e)
           }}
           onContentSizeChange={(w, h) => {
-            // Over the keyboard the library already keeps the field and its sentence in view.
-            if (refusal && !dockProps?.keyboardUp && h > measured.current.content) toEnd()
+            // Over the keyboard the library already keeps the field and its sentence in view. The first size is the page opening, not the sentence arriving.
+            const grew = measured.current.content > 0 && h > measured.current.content
+            if (refusal && !dockProps?.keyboardUp && grew) toEnd()
             measure({ content: h })
             onContentSizeChange?.(w, h)
           }}

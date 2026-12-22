@@ -1,7 +1,7 @@
 # TQ-C01 + TQ-C02 (SCRUM-221, SCRUM-222). A new person through sign-up and the
 # five onboarding steps (mock-ups 22 to 27), taking "Skip" where there is one
-# and "Maybe later" on location. Every step is found by testID: the titles hold
-# no-break spaces, which a text selector does not match.
+# and "Maybe later" on location. A step whose title holds a no-break space is
+# found by testID (a text selector does not match one), the others by what they say.
 #
 # Env: NEW_NAME, NEW_EMAIL (qa.<tag>.<n>@blendn.app — a person your session
 # owns), NEW_PASSWORD (a passphrase: the strength rule refuses common ones),

@@ -120,7 +120,10 @@ export default function PreferencesScreen() {
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.button} style={[font('button', bold), styles.anonymityText]}>
           Use a nickname at events
         </Text>
-        <Toggle value={anonymous} />
+        {/* Drawn only: the row takes the press and is the one switch, as a settings row's is. */}
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Toggle value={anonymous} />
+        </View>
       </ScalePress>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.anonymityHelp]}>
         {ANONYMITY_HELP}
