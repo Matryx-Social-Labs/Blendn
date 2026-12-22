@@ -235,7 +235,8 @@ export function TextField({
   const eye = minTarget()
 
   return (
-    <View testID={testID} style={[styles.field, disabled && { opacity: OPACITY.disabled }]}>
+    // Off because of what it was given: the sentence that says so is never dimmed.
+    <View testID={testID} style={[styles.field, disabled && !error && { opacity: OPACITY.disabled }]}>
       {label && labelAside ? (
         // An action at the row's end (Flow 1c: "Forgot password?"): FieldHeader's spread, stacked at the accessibility sizes.
         <FieldHeader label={label} counter={labelAside} testID={testID && `${testID}-label-row`} />

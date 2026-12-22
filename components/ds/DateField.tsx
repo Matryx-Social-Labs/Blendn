@@ -65,7 +65,8 @@ export function DateField({
   }
 
   return (
-    <View testID={testID} style={[styles.field, disabled && { opacity: OPACITY.disabled }]}>
+    // Off because of what it was given: the sentence that says so is never dimmed.
+    <View testID={testID} style={[styles.field, disabled && !error && { opacity: OPACITY.disabled }]}>
       <View style={styles.labelRow}>
         <FieldLabel text={label} bold={bold} contrast={contrast} />
       </View>
