@@ -7,7 +7,11 @@ jest.mock('../lib/apiClient', () => ({ apiClient: { queuedRequest: (...a: unknow
 
 import { HeldLink, heldEventLine, HELD_LINK_WHAT } from '../components/system/HeldLink'
 
-beforeEach(() => mockRequest.mockReset())
+beforeEach(() => {
+  mockRequest.mockReset()
+  // The event's own year: a date in another year says its year.
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-01T10:00:00Z'))
+})
 
 it('reads the public share without a session and names the event and its day', async () => {
   mockRequest.mockResolvedValue({ success: true, data: { available: true, event: { title: 'Neon Nights', startsAt: '2026-10-04T16:00:00.000Z', timezone: 'Asia/Kolkata' } } })
