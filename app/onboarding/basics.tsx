@@ -42,8 +42,8 @@ import { Swap } from '../../components/motion/Swap'
  */
 
 const BIRTHDAY = 'When’s your birthday?'
-/** Under the birthday question. Profiles show the age (`/profiles/:id`), never the date. */
-const DOB_SUBTITLE = 'Blend’n is 18+. People see your age, never your birthday.'
+/** Under the birthday question. Profiles show the age (`/profiles/:id`), never the date. It names no age limit: that would tell a child what to type (D-027). */
+const DOB_SUBTITLE = 'People see your age, never your birthday.'
 /** Under the name question: who sees which name (SCRUM-493), a line each. */
 const NAME_SEEN: readonly { icon: IconName; line: string }[] = [
   { icon: 'venetian-mask', line: 'In rooms you’re a made-up name.' },
