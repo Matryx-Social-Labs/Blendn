@@ -5,6 +5,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { withTiming } from 'react-native-reanimated'
 
 import { SeeAsOthersSheet } from '../components/profile/SeeAsOthersSheet'
 import { MeIdentity } from '../components/profile/MeSections'
@@ -14,6 +15,12 @@ import { withheldUnlessVisible } from '../lib/profileIdentity'
 import { atScale, resetScale } from './helpers/ax'
 
 const mockPreview = jest.fn()
+let mockReduceMotion = false
+jest.mock('../lib/motion', () => ({ ...jest.requireActual('../lib/motion'), useReducedMotion: () => mockReduceMotion }))
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated')
+  return { ...actual, __esModule: true, withTiming: jest.fn(actual.withTiming) }
+})
 jest.mock('../lib/apiClient', () => ({ apiClient: { getMePreview: () => mockPreview() } }))
 jest.mock('../lib/logger', () => ({ Logger: { debug: jest.fn(), warn: jest.fn(), error: jest.fn(), info: jest.fn() } }))
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
@@ -147,6 +154,35 @@ describe('the sheet', () => {
     expect(text('Karaoke')).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 13 })
     expect(flat('see-as-tag-0')).toMatchObject({ minHeight: 32, borderRadius: 12, borderWidth: 1, borderColor: COLOR.hairline, paddingHorizontal: 12 })
     for (const said of ['About, Terrible karaoke singer.', 'Work, Product designer']) expect(screen.getByLabelText(said)).toBeTruthy()
+  })
+
+  describe('its height between the two sides (mock-ups 35 and 36 move the sheet over 320 ms)', () => {
+    const measured = (height: number) => act(async () => fireEvent(screen.getByTestId('see-as-measure'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 354, height } } }))
+    const eases = () => (withTiming as jest.Mock).mock.calls.filter(([to]) => to === 420)
+    beforeEach(() => (withTiming as jest.Mock).mockClear())
+    afterEach(() => {
+      mockReduceMotion = false
+    })
+
+    it('takes its first height at once, then eases to the other side’s over 320 ms', async () => {
+      await open()
+      await measured(160)
+      expect(withTiming).not.toHaveBeenCalledWith(160, expect.anything())
+      await show()
+      await measured(420)
+      expect(eases()).toEqual([[420, expect.objectContaining({ duration: 320 })]])
+      expect(StyleSheet.flatten(screen.getByTestId('see-as-eased').props.style).overflow).toBe('hidden')
+    })
+
+    it('is a cut under Reduce Motion: no height is held, so the sheet is the new side’s in the same frame', async () => {
+      mockReduceMotion = true
+      await open()
+      await measured(160)
+      await show()
+      await measured(420)
+      expect(eases()).toEqual([])
+      expect(StyleSheet.flatten(screen.getByTestId('see-as-eased').props.style).height).toBeUndefined()
+    })
   })
 
   it('at the largest text the face sits above the name', async () => {

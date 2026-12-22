@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
 import { apiClient } from '../../lib/apiClient'
 import { COLOR, ICON, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE } from '../../lib/design/tokens'
 import { Logger } from '../../lib/logger'
 import { mePreviewFrom, type MePreview, type PreviewCard } from '../../lib/mePreview'
+import { DURATION, EASING, useReducedMotion } from '../../lib/motion'
 import { personFace } from '../../lib/personFace'
 import { metaLine } from '../../lib/roomLens'
 import { Avatar } from '../ds/Avatar'
@@ -108,19 +110,46 @@ export function SeeAsOthersSheet({ visible, onClose, onEdit }: SeeAsOthersSheetP
         ) : (
           <>
             <SegmentedControl items={SIDES} selected={side} onChange={setSide} testID="see-as-side" />
-            {!ready ? (
-              <PreviewSkeleton />
-            ) : side === 1 ? (
-              <Side card={ready.named} icon="eye" note={sparse ? SPARSE : SHOWN_NOTE} />
-            ) : ready.anonymous ? (
-              <Side card={ready.anonymous} icon="eye-off" note={NICKNAME_NOTE} />
-            ) : (
-              <StateScreen icon="eye-off" litWell title={NO_ROOM_TITLE} body={NO_ROOM_BODY} testID="see-as-no-room" />
-            )}
+            <EasedHeight>
+              {!ready ? (
+                <PreviewSkeleton />
+              ) : side === 1 ? (
+                <Side card={ready.named} icon="eye" note={sparse ? SPARSE : SHOWN_NOTE} />
+              ) : ready.anonymous ? (
+                <Side card={ready.anonymous} icon="eye-off" note={NICKNAME_NOTE} />
+              ) : (
+                <StateScreen icon="eye-off" litWell title={NO_ROOM_TITLE} body={NO_ROOM_BODY} testID="see-as-no-room" />
+              )}
+            </EasedHeight>
           </>
         )}
       </View>
     </Sheet>
+  )
+}
+
+/**
+ * As tall as what it holds, reached over 320 ms (mock-ups 35 and 36 move the sheet's top so): the sheet hugs its content, and jumped
+ * from one side's height to the other's. Reduce Motion: a cut, with no height held.
+ */
+function EasedHeight({ children }: { children: ReactNode }) {
+  const reduceMotion = useReducedMotion()
+  const height = useSharedValue<number | null>(null)
+  const onLayout = (e: LayoutChangeEvent) => {
+    const next = e.nativeEvent.layout.height
+    const first = height.get() === null
+    height.set(first || reduceMotion ? next : withTiming(next, { duration: DURATION.medium, easing: Easing.bezier(...EASING.sheet) }))
+  }
+  const held = useAnimatedStyle(() => {
+    const now = height.get()
+    return now === null ? {} : { height: now }
+  })
+  return (
+    <Animated.View testID="see-as-eased" style={[styles.eased, reduceMotion ? null : held]}>
+      <View testID="see-as-measure" onLayout={onLayout} style={styles.body}>
+        {children}
+      </View>
+    </Animated.View>
   )
 }
 
@@ -200,6 +229,7 @@ function PreviewSkeleton() {
 
 const styles = StyleSheet.create({
   body: { gap: SPACE.lg },
+  eased: { overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: SPACE.lg },
   headStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   headText: { flex: 1, minWidth: 0 },
