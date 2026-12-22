@@ -2,7 +2,7 @@
  * /onboarding/details (Flow 2 details 01 to 06, R4.1 2.2): the bio and its cap,
  * the prompts, the interests and theirs, the server-fed lists loading and failing, and the expertise under the field.
  */
-import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet } from 'react-native'
 
