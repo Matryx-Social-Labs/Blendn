@@ -169,6 +169,21 @@ it('pressing the dead Continue says why: the name’s sentence shows at once, wi
   expect(screen.queryByLabelText('Date of birth, day')).toBeNull()
 })
 
+it.each(['', '   '])('an empty name (%j) keeps Continue off, and pressing it says to enter one', async (blank) => {
+  mockDraft = { name: blank }
+  await render(<BasicsScreen />)
+  expect(primary().props.accessibilityState).toMatchObject({ disabled: true })
+  // Nothing typed yet is not a mistake: the sentence waits for the press.
+  expect(screen.queryByText('Enter your name.')).toBeNull()
+  await fireEvent.press(primary())
+  expect(screen.getByText('Enter your name.')).toBeTruthy()
+  expect(screen.queryByLabelText('Date of birth, day')).toBeNull()
+  expect(mockUpdate).not.toHaveBeenCalled()
+  await fireEvent.changeText(screen.getByTestId('onboarding-name-input'), 'Sam')
+  expect(screen.queryByText('Enter your name.')).toBeNull()
+  expect(primary().props.accessibilityState).toMatchObject({ disabled: false })
+})
+
 it('a one-letter name already there (a resume) shows its sentence on opening', async () => {
   mockDraft = { name: 'S' }
   await render(<BasicsScreen />)

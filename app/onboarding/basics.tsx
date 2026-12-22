@@ -43,6 +43,8 @@ const DOB_SUBTITLE = 'Blend’n is 18+. People see your age, never your birthday
 /** Under the name question: what rooms show of it (SCRUM-493). */
 const NAME_HINT = 'In rooms you’re a made-up name. If you show yours, people there see your first name. Your full name is for people you match or talk with.'
 const NOT_A_DATE = 'That is not a date we recognise.'
+/** Word for word what sign-up says to a blank name. */
+const NAME_MISSING = 'Enter your name.'
 
 function BasicsScreenInner() {
   const { draft, loaded, saving, commit, update } = useOnboarding('basics')
@@ -89,7 +91,7 @@ function BasicsScreenInner() {
     setPrefilled(true)
     setName(draft.name ?? user?.name ?? '')
     // A name already there (a resume, the account's) has been left: its sentence, if it needs one, shows at once.
-    setNameLeft(!!(draft.name ?? user?.name))
+    setNameLeft(!!(draft.name ?? user?.name)?.trim())
     setDob(splitDateOfBirth(draft.dateOfBirth))
   }
 
@@ -118,7 +120,9 @@ function BasicsScreenInner() {
   const patch = { name: name.trim(), dateOfBirth }
   // Never cut for the person: a paste past the server's cap stays on screen, says by how much, and Continue waits.
   const nameOverCap = serverLength(name) > PROFILE_LIMITS.name
-  const nameReady = !nameTooShort(name) && !nameOverCap
+  const nameProblem = !patch.name ? NAME_MISSING : nameTooShort(name) ? NAME_LENGTH_SENTENCE : undefined
+  const nameReady = !nameProblem && !nameOverCap
+  const nameError = nameOverCap ? overCapMessage(PROFILE_LIMITS.name) : nameLeft ? nameProblem : undefined
   const ready = canContinue('basics', patch) && !nameOverCap
   // Continue commits only when it could, and `commit` refuses a second save while one is running.
   const submit = () => {
@@ -186,7 +190,7 @@ function BasicsScreenInner() {
             placeholder="First and last name"
             value={name}
             onChangeText={setName}
-            error={nameOverCap ? overCapMessage(PROFILE_LIMITS.name) : nameLeft && nameTooShort(name) ? NAME_LENGTH_SENTENCE : undefined}
+            error={nameError}
             onBlur={() => setNameLeft(true)}
             limit={counterLimit(name, PROFILE_LIMITS.name)}
             measure={serverLength}
