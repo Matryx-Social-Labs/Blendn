@@ -119,8 +119,7 @@ export default function DetailsScreen() {
   return (
     <OnboardingScreen
       step="details"
-      title="What are "
-      titleAccent="you into?"
+      title="What are you into?"
       subtitle="Pick a few. It’s how you’ll find things in common."
       // Over the button, so it stays in reach under a long wall of chips.
       dockCaption={interestIds.length === 0 ? 'None picked yet' : atCap ? `${interestIds.length} picked, the most` : `${interestIds.length} picked`}
@@ -158,7 +157,7 @@ export default function DetailsScreen() {
         </View>
 
         {/*
-      After the interests (direction A: the screen's one question is "What are you into?"). The bio is optional and Edit
+      After the interests (the screen's one question is "What are you into?"). The bio is optional and Edit
       profile has it too; a person who stops at the chips has answered the question asked.
     */}
         <View style={styles.bio}>
@@ -207,11 +206,9 @@ export default function DetailsScreen() {
   )
 }
 
-/** The rail's end, clear to the page's ink. */
-
 const styles = StyleSheet.create({
   bio: { gap: SPACE.md },
   prompts: { gap: SPACE.sm, paddingRight: SPACE.xxxl },
   promptsFade: { position: 'absolute', top: 0, bottom: 0, right: 0, width: SPACE.xxxl },
-  interests: { gap: SPACE.lg },
+  interests: { gap: SPACE.xl },
 })

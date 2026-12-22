@@ -4,9 +4,10 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 
+import { COLOR, RADIUS } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 const mockFinish = jest.fn()
@@ -25,7 +26,6 @@ jest.mock('../components/onboarding/OnboardingScreen', () => {
   return {
     OnboardingScreen: ({
       title,
-      titleAccent,
       hero,
       onContinue,
       secondaryLabel,
@@ -33,7 +33,6 @@ jest.mock('../components/onboarding/OnboardingScreen', () => {
       children,
     }: {
       title: string
-      titleAccent?: string
       hero?: React.ReactNode
       onContinue: () => void
       secondaryLabel?: string
@@ -42,7 +41,7 @@ jest.mock('../components/onboarding/OnboardingScreen', () => {
     }) => (
       <View>
         {hero}
-        <Text testID="title">{`${title}${titleAccent ?? ''}`}</Text>
+        <Text testID="title">{title}</Text>
         {children}
         <Pressable accessibilityRole="button" accessibilityLabel="Start" onPress={onContinue}>
           <Text>Start</Text>
@@ -128,18 +127,20 @@ it('a refusal stays on the screen: no celebration, no replace, and no haptic fro
   expect(error).not.toHaveBeenCalled()
 })
 
-describe('the card (direction A payoff)', () => {
+describe('the card (mock-up 27)', () => {
   const HIDDEN = { includeHiddenElements: true }
-  it('is the person’s own: their photo, first name and age, one interest, tilted', async () => {
+  it('is the person’s own: their photo and their first name, straight, with no age and no interest', async () => {
     mockDraft = { name: 'Émilie Tremblay', dateOfBirth: `${new Date().getFullYear() - 27}-01-01`, photos: ['https://cdn/a.jpg'], interests: ['Exhibitions', 'Coffee'] }
     await render(<ReadyScreen />)
-    expect(screen.getByText('Émilie, 27')).toBeTruthy()
-    expect(screen.getByText('Exhibitions')).toBeTruthy()
-    expect(screen.queryByText('Coffee')).toBeNull()
+    expect(screen.getByText('Émilie')).toBeTruthy()
+    expect(screen.queryByText(/27/)).toBeNull()
+    expect(screen.queryByText('Exhibitions')).toBeNull()
+    expect(screen.getByTestId('ready-card').props.accessibilityLabel).toBe('Your card: Émilie')
     expect(screen.getByTestId('ready-card-photo', HIDDEN)).toBeTruthy()
     expect(screen.queryByTestId('ready-initial', HIDDEN)).toBeNull()
-    const card = StyleSheet.flatten(screen.getByTestId('ready-card').props.style) as { transform?: { rotate?: string }[] }
-    expect(card.transform?.some((t) => t.rotate && t.rotate !== '0deg')).toBe(true)
+    const card = StyleSheet.flatten(screen.getByTestId('ready-card').props.style)
+    expect(card).toMatchObject({ flexGrow: 1, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLOR.hairline })
+    expect(card.transform).toBeUndefined()
   })
 
   it('with no name in the draft it shows the account’s first name, and with no photo their initial, never a creature or "Your name"', async () => {
@@ -176,16 +177,16 @@ describe('the card (direction A payoff)', () => {
 })
 
 describe('the payoff (Flow 2, SCRUM-1002)', () => {
-  it('greets by first name only: "You’re in, Émilie."', async () => {
+  it('greets by first name only: "You’re in, Émilie"', async () => {
     mockDraft = { name: 'Émilie Tremblay', photos: [], interests: [] }
     await render(<ReadyScreen />)
-    expect(screen.getByTestId('title').props.children).toBe('You’re in, Émilie.')
+    expect(screen.getByTestId('title').props.children).toBe('You’re in, Émilie')
   })
 
-  it('without a name it still reads as a sentence (control for the comma)', async () => {
+  it('without a name it still reads (control for the comma)', async () => {
     mockDraft = { photos: [], interests: [] }
     await render(<ReadyScreen />)
-    expect(screen.getByTestId('title').props.children).toBe('You’re in.')
+    expect(screen.getByTestId('title').props.children).toBe('You’re in')
   })
 
   it('Edit my details finishes, then opens the one edit screen over the tabs, not step 1', async () => {

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { COLOR, RADIUS, SPACE } from '../../lib/design/tokens'
 
 /**
- * Five segments for five questions (direction A): the ones reached are lit white, the rest a hairline. Said, not printed:
+ * Five segments for five questions (mock-ups 22 to 26): the ones reached are white, the rest a 10% line. Said, not printed:
  * a screen reader hears "Step 2 of 5". No numeric value: both platforms read one as a percentage ("25 percent").
  */
 export function SegmentedProgress({ current, total, testID }: { current: number; total: number; testID?: string }) {
@@ -19,7 +19,7 @@ export function SegmentedProgress({ current, total, testID }: { current: number;
         <View
           key={i}
           testID={testID && `${testID}-segment-${i}`}
-          style={[styles.segment, { backgroundColor: i < current ? COLOR.textPrimary : COLOR.hairlineStrong }]}
+          style={[styles.segment, { backgroundColor: i < current ? COLOR.textPrimary : COLOR.hairline }]}
         />
       ))}
     </View>
@@ -28,5 +28,5 @@ export function SegmentedProgress({ current, total, testID }: { current: number;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: SPACE.xs },
-  segment: { flex: 1, height: SPACE.xxs, borderRadius: RADIUS.capsule },
+  segment: { flex: 1, height: SPACE.xs, borderRadius: RADIUS.capsule },
 })

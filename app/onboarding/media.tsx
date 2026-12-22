@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { font, PRESSED_WASH, useBoldText } from '../../components/ds/shared'
 import { useToast } from '../../components/Toast'
 import { OnboardingScreen } from '../../components/onboarding/OnboardingScreen'
-import { PhotoTile, PulledPhotoTile, MAIN_RATIO } from '../../components/onboarding/PhotoTile'
+import { PhotoTile, PulledPhotoTile } from '../../components/onboarding/PhotoTile'
 import { photoNote, readyPhotos, withMainFirst, withoutPulledDraftPhotos, type PhotoTile as Tile } from '../../components/onboarding/photoTiles'
 import { Icon } from '../../components/ui/Icon'
 import { COLOR, DURATION, ICON, MAX_FONT_SCALE, PRESS, RADIUS, SPACE, SPRING } from '../../lib/design/tokens'
@@ -67,10 +67,14 @@ import { useOnboarding } from '../../lib/useOnboarding'
  */
 
 const SLOTS = 6
-const GRID_GAP = SPACE.lg
-const WELL = 48
+const GAP = SPACE.sm
+/** The empty main place takes the page down to the dock, and never less than this: under it the page scrolls. */
+const MAIN_MIN = 232
+/** The plus's disc in the main place. */
+const WELL = 64
+/** The words keep this far from the main place's sides. */
+const WELL_PAD = SPACE.xl + SPACE.lg
 const HINTS_ACROSS = 5
-const HINT_GAP = SPACE.sm
 
 let tileKey = 0
 const nextKey = () => `tile-${++tileKey}`
@@ -82,9 +86,9 @@ function MediaScreenInner() {
   const reduceMotion = useReducedMotion()
   const bold = useBoldText()
   const window = useWindowDimensions()
-  const slot = Math.floor((window.width - SPACE.gutter * 2 - GRID_GAP) / 2)
+  const slot = Math.floor((window.width - SPACE.gutter * 2 - GAP) / 2)
   /** The small places still free past the add well: five across, so all six places read at a glance (audit A11). */
-  const hintSlot = Math.floor((window.width - SPACE.gutter * 2 - HINT_GAP * (HINTS_ACROSS - 1)) / HINTS_ACROSS)
+  const hintSlot = (window.width - SPACE.gutter * 2 - GAP * (HINTS_ACROSS - 1)) / HINTS_ACROSS
 
   const [tiles, setTiles] = useState<Tile[]>([])
   /** The photos moderation took down since they were added (`photo_states`, your own profile): empty tiles with a shield, until dismissed or replaced. */
@@ -169,7 +173,10 @@ function MediaScreenInner() {
     await upload(key, picked.uri)
   }
 
-  const choosing = tiles.length === 0 && !draft.photos?.length
+  const noPhotos = tiles.length === 0
+  const choosing = noPhotos && !draft.photos?.length
+  /** Nothing in the grid at all: the main place takes the page (mock-up 25). */
+  const empty = noPhotos && pulledShown.length === 0
   const remove = (key: string) => setTiles((current) => current.filter((tile) => tile.key !== key))
 
   /** Move a photo to the front. `photos[0]` is what everyone else sees. */
@@ -188,10 +195,10 @@ function MediaScreenInner() {
   return (
     <OnboardingScreen
       step="media"
-      title="Add "
-      titleAccent="a photo"
+      fill={empty}
+      title="Add a photo"
       subtitle="Until you choose to show who you are, people see it blurred."
-      // Empty, the primary is the picker (direction A): a Continue that saves nothing was a dead end dressed as progress.
+      // Empty, the primary is the picker (mock-up 25): a Continue that saves nothing was a dead end dressed as progress.
       // Back here with a saved photo removed, it stays Continue: that is how the removal is saved.
       ctaLabel={choosing ? 'Choose a photo' : 'Continue'}
       ctaBusy={saving}
@@ -208,15 +215,15 @@ function MediaScreenInner() {
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.note]}>Think we got it wrong? Write to {SUPPORT_EMAIL}.</Text>
         </View>
-      ) : (
+      ) : noPhotos ? null : (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.note]}>{photoNote(tiles.length)}</Text>
       )}
       {tiles[0]?.state === 'ready' ? <YouSeeTheySee uri={tiles[0].url} /> : null}
       {/* The reposition step a chosen photo goes through (6.3 #08); it draws nothing until one is asked. */}
       <RepositionHost />
 
-      {/* Every photo so far, plus one well to add the next. Six empty squares made the screen twice as tall as it needed to be. */}
-      <View style={styles.grid}>
+      {/* Every photo so far, one well to add the next, and the places left as small ones. */}
+      <View style={empty ? styles.emptyGrid : styles.grid}>
         {tiles.map((tile, index) => (
           <PhotoTile
             key={tile.key}
@@ -245,14 +252,15 @@ function MediaScreenInner() {
         ))}
 
         {tiles.length < SLOTS ? (
-          <Animated.View layout={glide} style={[styles.well, tiles.length === 0 ? [styles.wide, { height: Math.round(slot * MAIN_RATIO) }] : { width: slot, height: slot }]}>
+          <Animated.View testID="media-add-well" layout={glide} style={[styles.well, noPhotos ? styles.mainWell : [styles.dashed, { width: slot, height: slot }]]}>
             <ScalePress
               onPress={() => void add()}
               disabled={uploading}
               pressedScale={Platform.OS === 'android' ? 1 : PRESS.scale}
               android_ripple={{ color: PRESSED_WASH.android }}
               accessibilityRole="button"
-              accessibilityLabel={tiles.length === 0 ? 'Add your main photo' : 'Add a photo'}
+              accessibilityLabel={noPhotos ? 'Add your main photo' : 'Add a photo'}
+              accessibilityHint={noPhotos ? photoNote(0) : undefined}
               accessibilityState={{ disabled: uploading }}
               style={styles.wellPress}
             >
@@ -260,10 +268,15 @@ function MediaScreenInner() {
                 <Icon name="plus" size={ICON.nav} color={COLOR.textPrimary} />
               </View>
               {/* The first place is the main one (A11): it says so before anything is in it. */}
-              {tiles.length === 0 ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.muted]}>
-                  Main photo
-                </Text>
+              {noPhotos ? (
+                <View style={styles.wellWords}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE.button} style={[font('button', bold), styles.wellTitle]}>
+                    Main photo
+                  </Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.wellNote]}>
+                    {photoNote(0)}
+                  </Text>
+                </View>
               ) : null}
             </ScalePress>
           </Animated.View>
@@ -271,12 +284,22 @@ function MediaScreenInner() {
 
         {/*
          * The places left past the add well, small and quiet: the six are seen at once without six large wells making the
-         * step twice as tall. Decorative: the well above is the one way to add, and says so.
+         * step twice as tall. A tap on one adds a photo, as the well does; hidden from a screen reader, which has the well.
          */}
         {hints > 0 ? (
           <Animated.View layout={glide} style={styles.hints} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {Array.from({ length: hints }, (_, i) => (
-              <View key={i} testID={`media-slot-hint-${i}`} style={[styles.hint, { width: hintSlot, height: hintSlot }]} />
+              <ScalePress
+                key={i}
+                testID={`media-slot-hint-${i}`}
+                onPress={() => void add()}
+                disabled={uploading}
+                pressedScale={Platform.OS === 'android' ? 1 : PRESS.scale}
+                android_ripple={{ color: PRESSED_WASH.android }}
+                style={[styles.hint, styles.dashed, { width: hintSlot, height: hintSlot }]}
+              >
+                <Icon name="plus" size={ICON.inline} color={COLOR.textTertiary} />
+              </ScalePress>
             ))}
           </Animated.View>
         ) : null}
@@ -289,14 +312,18 @@ const styles = StyleSheet.create({
   note: { color: COLOR.textSecondary },
   noteStrong: { color: COLOR.textPrimary },
   mainPulled: { gap: SPACE.xs },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
-  muted: { color: COLOR.textSecondary },
-  wide: { width: '100%' },
-  well: { borderRadius: RADIUS.mediaInCard, backgroundColor: COLOR.surfaceSunken, borderWidth: 1, borderColor: COLOR.hairlineStrong, overflow: 'hidden' },
-  wellPress: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE.md },
-  hints: { width: '100%', flexDirection: 'row', gap: HINT_GAP },
-  hint: { borderRadius: RADIUS.thumb, backgroundColor: COLOR.surfaceSunken, borderWidth: StyleSheet.hairlineWidth, borderColor: COLOR.hairline },
-  wellDisc: { width: WELL, height: WELL, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surface, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  emptyGrid: { flexGrow: 1, gap: GAP },
+  well: { borderRadius: RADIUS.mediaInCard, overflow: 'hidden' },
+  mainWell: { flexGrow: 1, minWidth: '100%', minHeight: MAIN_MIN, borderRadius: RADIUS.card, backgroundColor: COLOR.surface },
+  dashed: { borderWidth: 1, borderStyle: 'dashed', borderColor: COLOR.hairlineStrong },
+  wellPress: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE.lg, paddingVertical: SPACE.xl },
+  wellWords: { gap: SPACE.xs, paddingHorizontal: WELL_PAD },
+  wellTitle: { color: COLOR.textPrimary, textAlign: 'center' },
+  wellNote: { color: COLOR.textSecondary, textAlign: 'center' },
+  hints: { width: '100%', flexDirection: 'row', gap: GAP },
+  hint: { borderRadius: RADIUS.mediaInCard, alignItems: 'center', justifyContent: 'center' },
+  wellDisc: { width: WELL, height: WELL, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
 })
 
 

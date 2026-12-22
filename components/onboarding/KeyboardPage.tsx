@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Platform, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type ScrollViewProps } from 'react-native'
 import { KeyboardAwareScrollView, KeyboardEvents, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
-import { useReducedMotion } from 'react-native-reanimated'
 
 import { Dock } from '../ds/Dock'
 import { SolidBarFade } from '../ui/GradientFill'
 import { COLOR, MAX_FONT_SCALE, SPACE } from '../../lib/design/tokens'
 import { useKeyboardGone } from '../../lib/keyboard'
+import { useReducedMotion } from '../../lib/motion'
 
 /** Room kept under the focused field for its hint (two or three lines of small print), over the dock, at the default size. */
 export const HINT_ROOM = 72
@@ -147,11 +147,10 @@ export function KeyboardPage({
         >
           {children}
         </KeyboardAwareScrollView>
-        {fade ? (
-          <SolidBarFade testID="keyboard-page-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} />
-        ) : null}
       </View>
-      <KeyboardStickyView testID="keyboard-page-dock-frame" enabled={!keyboardGone}>
+      {/* The dock has no panel (D-070): carried up over the form it still needs the page's ink behind it, and the fade over its edge. */}
+      <KeyboardStickyView testID="keyboard-page-dock-frame" enabled={!keyboardGone} style={styles.dockFrame}>
+        {fade ? <SolidBarFade testID="keyboard-page-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} /> : null}
         <Dock {...dockProps} onHeight={setDockHeight}>
           {dock}
         </Dock>
@@ -162,5 +161,6 @@ export function KeyboardPage({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: SPACE.xl },
+  dockFrame: { backgroundColor: COLOR.ink },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: '100%', height: SPACE.xl },
 })

@@ -2,12 +2,13 @@
  * /onboarding/basics (Flow 2 basics 01 to 07): the date as the design's field, the under-18 sentence with its exit, an
  * impossible date, the sign-out sheet, and Continue only when it could.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import React from 'react'
 
-import { BackHandler, ScrollView } from 'react-native'
+import { BackHandler, ScrollView, StyleSheet } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
+import { SIZE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 const mockCommit = jest.fn(async () => true)
@@ -56,6 +57,25 @@ it('opens on the name alone, the account’s name in and Continue live; no date 
   expect(screen.queryByLabelText('Man')).toBeNull()
   expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('Step 1 of 5')
   expect(primary().props.accessibilityState).toMatchObject({ disabled: false })
+})
+
+it('says who sees your name as three lines, each its own, over the field (mock-up 22), and not on the birthday screen', async () => {
+  await render(<BasicsScreen />)
+  const list = screen.getByTestId('onboarding-name-seen')
+  expect(within(list).getAllByText(/./).map((line) => line.props.children)).toEqual([
+    'In rooms you’re a made-up name.',
+    'If you show yours, people there see your first name.',
+    'Your full name is for people you match or talk with.',
+  ])
+  await toBirthday()
+  expect(screen.queryByTestId('onboarding-name-seen')).toBeNull()
+})
+
+it('the name field is the large one, with its label in sentence case', async () => {
+  await render(<BasicsScreen />)
+  expect(screen.getByText('Your name')).toBeTruthy()
+  expect(screen.queryByText('YOUR NAME')).toBeNull()
+  expect(StyleSheet.flatten(screen.getByTestId('onboarding-name-box').props.style).height).toBe(SIZE.inputLarge)
 })
 
 it('Continue on the name opens the birthday screen inside step 1: the name kept in the draft, nothing committed', async () => {
@@ -215,7 +235,7 @@ it('the docked primary plays H.primary on press-in, once, as every design-system
   expect(primarySpy).toHaveBeenCalledTimes(1)
 })
 
-it('the header is the glass bar, no back on the first screen, and the five segments under it', async () => {
+it('no back on the first screen, and the five segments under the header', async () => {
   await render(<BasicsScreen />)
   expect(screen.getByTestId('onboarding-header')).toBeTruthy()
   expect(screen.queryByTestId('onboarding-back')).toBeNull()
