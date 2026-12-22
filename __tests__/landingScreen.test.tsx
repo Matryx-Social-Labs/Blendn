@@ -185,6 +185,15 @@ describe('the ways in', () => {
     await fireEvent.press(email)
     expect(router.push).toHaveBeenCalledTimes(2)
   })
+
+  it('a clock set back between two taps does not lock email out', async () => {
+    await draw()
+    const email = screen.getByLabelText('Continue with email')
+    await fireEvent.press(email)
+    jest.setSystemTime(Date.now() - 60 * 60 * 1000)
+    await fireEvent.press(email)
+    expect(router.push).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('the success haptic on the server\'s yes (OUT-04)', () => {

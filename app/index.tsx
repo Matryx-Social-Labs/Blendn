@@ -464,7 +464,8 @@ function IndexInner() {
              * why they are there.
              */
             onPress={() => {
-              if (Date.now() - emailAt.current < DURATION.long) return
+              // abs: a phone clock set back would otherwise hold email off until it caught up.
+              if (Math.abs(Date.now() - emailAt.current) < DURATION.long) return
               emailAt.current = Date.now()
               router.push(notice ? { pathname: '/sign-in', params: { notice } } : '/sign-in')
             }}
