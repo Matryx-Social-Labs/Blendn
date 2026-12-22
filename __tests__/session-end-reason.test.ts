@@ -367,6 +367,16 @@ describe('the refresh names the reason in reasonCode, beside an errorCode that k
     expect(await endedBy(403, { error: 'Staff, reworded.', errorCode: 'FORBIDDEN', reasonCode: 'ACCOUNT_STAFF' })).toBe('staff')
   })
 
+  it('an account locked for being under 18 keeps the server’s sentence, which the landing shows as it is (SCRUM-1462)', async () => {
+    const LOCKED = 'Blend’n is for people 18 and over. If your date of birth is wrong, write to us.'
+    markSessionStarted()
+    await TokenStorage.setTokens('access-1', 'refresh-1')
+    refreshAnswers(403, { error: LOCKED, errorCode: 'FORBIDDEN', reasonCode: 'AGE_RESTRICTED' })
+    await apiClient.getSession()
+    await settle()
+    expect(await consumeSessionEnd()).toEqual({ reason: 'expired', sentence: LOCKED })
+  })
+
   it('a 401 PASSWORD_RESET (both fields) is a reset; SESSION_REVOKED_ELSEWHERE is elsewhere', async () => {
     const body = { error: 'Invalid or expired refresh token' }
     expect(await endedBy(401, { ...body, errorCode: 'PASSWORD_RESET', reasonCode: 'PASSWORD_RESET' })).toBe('reset')

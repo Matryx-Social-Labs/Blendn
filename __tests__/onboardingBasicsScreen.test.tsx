@@ -82,11 +82,19 @@ it('Continue on the name opens the birthday screen inside step 1: the name kept 
   await render(<BasicsScreen />)
   await toBirthday()
   expect(screen.getByRole('header', { name: 'When’s your birthday?' })).toBeTruthy()
-  expect(screen.getByText('Blend’n is 18+. People see your age, never your birthday.')).toBeTruthy()
+  expect(screen.getByText('People see your age, never your birthday.')).toBeTruthy()
   expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('Step 1 of 5')
   expect(mockUpdate).toHaveBeenCalledWith({ name: 'Sam Mehta' })
   expect(mockCommit).not.toHaveBeenCalled()
   expect(primary().props.accessibilityState).toMatchObject({ disabled: true })
+})
+
+it('the birthday screen names no age before a date is entered: a hint tells a child what to type (D-027)', async () => {
+  await render(<BasicsScreen />)
+  await toBirthday()
+  expect(screen.queryByText(/18/)).toBeNull()
+  expect(screen.queryByLabelText(/18/)).toBeNull()
+  expect(screen.queryByPlaceholderText(/18/)).toBeNull()
 })
 
 it('Android back on the birthday screen returns to the name while the screen is focused', async () => {
