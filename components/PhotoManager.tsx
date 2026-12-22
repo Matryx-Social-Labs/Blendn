@@ -20,8 +20,7 @@ import { SUPPORT_EMAIL } from '../lib/support'
 import { showSheet } from '../lib/sheet'
 
 const GAP = SPACE.sm
-/** The three skeleton tiles of the loading frame (Flow 6 edit 11). */
-/** The slots shown before a third photo: the main and the two beside it (board A 03). */
+/** The slots shown before a third photo, and the loading frame's skeleton tiles: the main and the two beside it. */
 const FIRST_SLOTS = 3
 
 interface PhotoManagerProps {
@@ -404,7 +403,7 @@ export default function PhotoManager({ userId, maxPhotos = 6, onDragging }: Phot
   const taken = photos.length + (pending ? 1 : 0)
   // The pulled notices fill the slots after the photos, and give way to a photo added: they never push the grid past its six.
   const pulledShown = pulled.slice(0, Math.max(0, maxPhotos - taken))
-  // The main and the two beside it until a third photo is in; then the row of three under them (board A 03).
+  // The main and the two beside it until a third photo is in; then the row of three under them (mock-up 09).
   const shown = taken + pulledShown.length >= FIRST_SLOTS ? maxPhotos : Math.min(FIRST_SLOTS, maxPhotos)
   const emptySlots = Array.from({ length: Math.max(0, shown - taken - pulledShown.length) }, (_, k) => taken + pulledShown.length + k)
 
@@ -500,7 +499,7 @@ export default function PhotoManager({ userId, maxPhotos = 6, onDragging }: Phot
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.note]}>Think we got it wrong? Write to {SUPPORT_EMAIL}.</Text>
         </View>
       ) : (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.note]}>Hold and drag to reorder. Shown once you reveal.</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.note]}>Hold and drag to reorder. Shown once you reveal</Text>
       )}
     </View>
   )

@@ -3,29 +3,28 @@
  * Plain functions marked as worklets so the gesture reads them on the UI thread and a test reads them as functions.
  */
 
-/** The grid's inside width and its gap: board A 03's layout is derived from them (`slotRect`). */
+/** The grid's inside width and its gap: mock-up 09's layout is derived from them (`slotRect`). */
 export type GridSpec = { width: number; gap: number }
 
-/** Board A 03's top block: the main photo and the two slots beside it are 240 pt tall at any width. */
+/** Mock-up 09's top block: the main photo and the two slots beside it are 240 pt tall at any width. */
 export const PHOTO_TOP = 240
+/** The row under it. */
+const PHOTO_ROW = 96
 
 /**
- * Slot `slot`'s box (Me + settings A 03, owner approved 2026-11-18): the main photo 2fr wide over two rows, slots 2 and 3
- * at 1fr beside it, and 4–6 under them, the first two halving the main's width so every edge lines up. S = (width − gap) / 3
- * wide; a row is (PHOTO_TOP − gap) / 2 tall.
+ * Slot `slot`'s box (mock-up 09, D-070): the main photo 2fr wide over two rows, slots 2 and 3 at 1fr beside it, and 4–6
+ * under them as three equal cells. Beside the main a cell is (width − gap) / 3 wide and (PHOTO_TOP − gap) / 2 tall.
  */
 export function slotRect(slot: number, grid: GridSpec) {
   'worklet'
   const { gap } = grid
-  const s = (grid.width - gap) / 3
+  const side = (grid.width - gap) / 3
   const row = (PHOTO_TOP - gap) / 2
-  const main = 2 * s
-  const half = (main - gap) / 2
+  const main = 2 * side
   if (slot === 0) return { x: 0, y: 0, w: main, h: PHOTO_TOP }
-  if (slot <= 2) return { x: main + gap, y: (slot - 1) * (row + gap), w: s, h: row }
-  const y = PHOTO_TOP + gap
-  if (slot === 5) return { x: main + gap, y, w: s, h: row }
-  return { x: (slot - 3) * (half + gap), y, w: half, h: row }
+  if (slot <= 2) return { x: main + gap, y: (slot - 1) * (row + gap), w: side, h: row }
+  const cell = (grid.width - 2 * gap) / 3
+  return { x: (slot - 3) * (cell + gap), y: PHOTO_TOP + gap, w: cell, h: PHOTO_ROW }
 }
 
 /** The top-left of slot `slot`. */
@@ -38,7 +37,7 @@ export function slotXY(slot: number, grid: GridSpec) {
 /** How tall the grid is with `slots` slots showing: the top block, plus a row once a fourth shows. */
 export function gridHeight(slots: number, grid: GridSpec) {
   'worklet'
-  return slots > 3 ? PHOTO_TOP + grid.gap + (PHOTO_TOP - grid.gap) / 2 : PHOTO_TOP
+  return slots > 3 ? PHOTO_TOP + grid.gap + PHOTO_ROW : PHOTO_TOP
 }
 
 /** The slot under the point (cx, cy) of the tile being dragged: the photo slot holding it, else the one whose centre is nearest. */

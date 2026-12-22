@@ -52,7 +52,7 @@ describe('the grid at rest (edit 01)', () => {
     await screen.findByLabelText('Photo 3 of 3')
     expect(screen.queryByText(/saved as you go/)).toBeNull()
     expect(screen.getByText('Main')).toBeTruthy()
-    expect(screen.getByText(/Hold and drag to reorder. Shown once you reveal./)).toBeTruthy()
+    expect(screen.getByText('Hold and drag to reorder. Shown once you reveal')).toBeTruthy()
     // One Add in the reading order; the other empty slots are for a finger.
     expect(screen.getAllByLabelText('Add photo')).toHaveLength(1)
   })
@@ -174,7 +174,7 @@ describe('a photo moderation took down (edit 05)', () => {
     await render(<PhotoManager userId="u" />)
     await screen.findByLabelText('Photo 3 of 3')
     expect(screen.queryByTestId('tile-pulled')).toBeNull()
-    expect(screen.getByText(/Hold and drag to reorder. Shown once you reveal./)).toBeTruthy()
+    expect(screen.getByText('Hold and drag to reorder. Shown once you reveal')).toBeTruthy()
   })
 
   it('lets the person replace it: the tile adds a different photo, and its notice goes once that photo is on the profile', async () => {
@@ -300,8 +300,8 @@ describe('a photo moderation took down (edit 05)', () => {
   })
 })
 
-/* Board A 03 (owner approved 2026-11-18): the main 2fr over two rows, two slots beside it; the row of three only from three photos. */
-describe('the board’s layout', () => {
+/* Mock-up 09 (D-070): the main 2fr over two rows, two slots beside it; the row of three only from three photos. */
+describe('the mock-up’s layout', () => {
   const rect = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
 
   it('one photo: the main and two slots beside it, nothing under them', async () => {
@@ -319,9 +319,11 @@ describe('the board’s layout', () => {
     expect(main.height).toBe(240)
   })
 
-  it('control: three photos open the row under them, up to six slots', async () => {
+  it('control: three photos open the row under them, up to six slots, all one size and 96 tall', async () => {
     await render(<PhotoManager userId="u" />)
     await screen.findByLabelText('Photo 3 of 3')
-    expect(screen.getByTestId('photo-slot-5')).toBeTruthy()
+    const [a, b, c] = [3, 4, 5].map((slot) => rect(`photo-slot-${slot}`))
+    expect([a.width, b.width]).toEqual([c.width, c.width])
+    expect(c.height).toBe(96)
   })
 })
