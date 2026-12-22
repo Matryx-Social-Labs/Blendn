@@ -51,9 +51,7 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Typecheck against baseline
-        # Passes on the known errors, fails on any new one. See
-        # scripts/typecheck.sh for why this is not a bare `tsc --noEmit`.
+      - name: Typecheck
         run: ./scripts/typecheck.sh
 
       - name: Lint
