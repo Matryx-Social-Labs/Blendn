@@ -5,6 +5,13 @@ appId: com.matryxsociallabs.blendn
 tags:
   - tq-c03
 ---
+# clearState does not touch the iOS Keychain, where the session lives: without
+# this the app opens signed in as whoever ran last, and there is no form to fill.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - clearKeychain
 - launchApp:
     clearState: true
 - runFlow:
