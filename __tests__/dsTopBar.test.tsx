@@ -137,6 +137,23 @@ describe('<TopBar> header patterns', () => {
     expect(flat('top-right').marginRight).toBeUndefined()
   })
 
+  // 17b: they were centred on the 44 / 48 circle, 2 low on iOS and 4 on Android.
+  it.each(['ios', 'android'] as const)('B, %s: the condensed title and the pager are centred on the 40 row', async (os) => {
+    on(os)
+    await draw({ large: true, state: 'condensed', progress: '2 of 5' })
+    expect(flat('top-row').minHeight).toBe(40)
+    expect(flat('top-condensed')).toMatchObject({ top: flat('top').paddingTop, height: 40 })
+    expect(StyleSheet.flatten(screen.getByTestId('top-progress').parent!.props.style)).toMatchObject({ top: flat('top').paddingTop, height: 40 })
+  })
+
+  it.each([['ios', 44], ['android', 48]] as const)('A, %s: they stay centred on the %i circle (control)', async (os, circle) => {
+    on(os)
+    await draw({ state: 'condensed', progress: '2 of 5' })
+    expect(flat('top-row').minHeight).toBe(circle)
+    expect(flat('top-condensed')).toMatchObject({ top: flat('top').paddingTop, height: circle })
+    expect(StyleSheet.flatten(screen.getByTestId('top-progress').parent!.props.style)).toMatchObject({ top: flat('top').paddingTop, height: circle })
+  })
+
   it('B condensed: the large title gives way to the centred one, as A does', async () => {
     await draw({ large: true, state: 'condensed' })
     expect(screen.queryByTestId('top-large')).toBeNull()

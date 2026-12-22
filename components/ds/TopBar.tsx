@@ -70,6 +70,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const circle = android ? SIZE.circleButtonAndroid : SIZE.circleButton
+  const rowHeight = largeTitle ? SIZE.circleButtonSm : circle
   const condensed = state === 'condensed'
   // The circle row starts at the safe-area top, as every frame draws it (`lib/barGeometry`).
   const top = barTop(insets.top)
@@ -109,7 +110,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
           {contrast ? <View testID={testID && `${testID}-bar-contrast`} style={styles.contrast} /> : null}
         </View>
       ) : null}
-      <View testID={testID && `${testID}-row`} style={[styles.row, { minHeight: largeTitle ? SIZE.circleButtonSm : circle }, large && styles.rowTop]}>
+      <View testID={testID && `${testID}-row`} style={[styles.row, { minHeight: rowHeight }, large && styles.rowTop]}>
         {largeTitle ? (
           <View testID={testID && `${testID}-back-box`} style={styles.bareBack}>
             <IconButton tier="bare" size="sm" icon={backIcon} accessibilityLabel={backLabel} onPress={onBack} testID={testID && `${testID}-back`} />
@@ -142,7 +143,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
         </View>
       ) : null}
       {progress ? (
-        <View pointerEvents="none" style={[styles.condensed, styles.pagerRow, { top, height: circle, left: inset, right: inset }]}>
+        <View pointerEvents="none" style={[styles.condensed, styles.pagerRow, { top, height: rowHeight, left: inset, right: inset }]}>
           <Text
             testID={testID && `${testID}-progress`}
             accessibilityLabel={`Step ${progress}`}
@@ -154,7 +155,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
         </View>
       ) : null}
       {condensed && title ? (
-        <View testID={testID && `${testID}-condensed`} pointerEvents="none" style={[styles.condensed, { top, height: circle, left: inset, right: inset }]}>
+        <View testID={testID && `${testID}-condensed`} pointerEvents="none" style={[styles.condensed, { top, height: rowHeight, left: inset, right: inset }]}>
           <Text
             accessibilityRole="header"
             style={[font('bodyStrong', bold, FONT_FAMILY.brand[500]), styles.ink, styles.centre]}
