@@ -115,13 +115,15 @@ export function usePushPreference() {
           removePushTokenFromProfile().catch(() => {})
         }
       } catch {
-        putPref({ userId, enabled: previous })
+        // Nothing read yet to go back to: read it, or the switch says "Checking your setting…" with no way out.
+        putPref({ userId, enabled: previous, at: previous === null ? 0 : pref.at })
+        if (previous === null) void load()
         showToast('Couldn’t save “Push notifications”. Try again.', 'error', { haptic: 'error' })
       } finally {
         setSaving(false)
       }
     },
-    [userId, enabled, showToast, refreshOs]
+    [userId, enabled, load, showToast, refreshOs]
   )
 
   // The switch has not heard from both: what it shows is still a guess, so it holds still.

@@ -457,6 +457,49 @@ describe('mock-up 08', () => {
     expect(initializePushNotifications).not.toHaveBeenCalled()
   })
 
+  // The save rolled back to an account nobody had read, and that counted as fresh for 30 s: "Checking your setting…" had no way out.
+  describe('Turn on pressed before the account has been read, and the save fails', () => {
+    const profile = { success: true, data: { profile: { push_enabled: true } } }
+    /** The account's first read lands while the save is out, so it is dropped; the save then fails, and `next` answers any read after it. */
+    const failTurnOn = async (next: () => Promise<unknown>) => {
+      let land: (value: unknown) => void = () => {}
+      let finish: (value: unknown) => void = () => {}
+      api.getProfile.mockReturnValue(new Promise((resolve) => (land = resolve)) as never)
+      api.updateProfile.mockReturnValue(new Promise((resolve) => (finish = resolve)) as never)
+      permissions.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
+      await render(<Screen />)
+      await act(async () => fireEvent.press(await screen.findByTestId('notification-settings-os-action')))
+      await act(async () => land(profile))
+      api.getProfile.mockImplementation(next as never)
+      await act(async () => finish({ success: false }))
+      expect(mockShowToast).toHaveBeenCalledWith('Couldn’t save “Push notifications”. Try again.', 'error', { haptic: 'error' })
+    }
+
+    it('reads the account again, and the switch works', async () => {
+      await failTurnOn(() => Promise.resolve(profile))
+      expect(screen.getByRole('switch', { name: 'Push notifications' }).props.accessibilityState).toMatchObject({ checked: false, disabled: false })
+      await act(async () => fireEvent.press(screen.getByRole('switch', { name: 'Push notifications' })))
+      expect(api.updateProfile).toHaveBeenCalledTimes(2)
+    })
+
+    it('that read failing too leaves the row to tap', async () => {
+      await failTurnOn(() => Promise.reject(new Error('offline')))
+      api.getProfile.mockResolvedValue(profile as never)
+      await act(async () => fireEvent.press(screen.getByTestId('settings-pushEnabled-retry')))
+      expect(screen.getByRole('switch', { name: 'Push notifications' }).props.accessibilityState.disabled).toBe(false)
+    })
+
+    it('with the account read, a failed save goes back to it and reads nothing (control)', async () => {
+      api.updateProfile.mockResolvedValue({ success: false } as never)
+      await render(<Screen />)
+      const master = await screen.findByRole('switch', { name: 'Push notifications' })
+      api.getProfile.mockClear()
+      await act(async () => fireEvent.press(master))
+      expect(screen.getByRole('switch', { name: 'Push notifications' }).props.accessibilityState).toMatchObject({ checked: true, disabled: false })
+      expect(api.getProfile).not.toHaveBeenCalled()
+    })
+  })
+
   it('Turn on is busy while it saves, and a second press sends nothing', async () => {
     permissions.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
     let finish: (value: never) => void = () => {}
