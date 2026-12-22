@@ -1,4 +1,4 @@
-import { SIZE, SPACE } from './design/tokens'
+import { SIZE, SPACE, TYPE } from './design/tokens'
 
 /**
  * Where a pushed screen's top chrome sits, from the frames (guidelines/components/inputs.js `topBar`, flows 1, 3, 4, 6, 7):
@@ -26,6 +26,13 @@ export const barTop = (insetTop: number): number => insetTop + BAR_TOP_GAP
 
 /** The bar's height at rest: the row's top, the circle, and the 10 pt under it. */
 export const barHeight = (insetTop: number, android: boolean): number => barTop(insetTop) + barCircle(android) + BAR_BOTTOM
+
+/**
+ * The large header's height at rest (`<TopBar large>`, mock-ups 06–10): the bare chevron's 40 on both platforms, 8, the title's
+ * one line, and the same 10 under it.
+ */
+export const largeBarHeight = (insetTop: number): number =>
+  barTop(insetTop) + SIZE.circleButtonSm + SPACE.sm + TYPE.title.lineHeight + BAR_BOTTOM
 
 /** Where the circles end (the Me page's column, the hero's pips are measured from here). */
 export const barCircleBottom = (insetTop: number, android: boolean): number => barTop(insetTop) + barCircle(android)
