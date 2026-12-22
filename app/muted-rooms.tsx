@@ -16,6 +16,8 @@ import { useTopBarOverlay } from '../lib/useTopBarState'
 import { useSkeletonCrossfade } from '../components/motion/useSkeletonCrossfade'
 
 const SKELETON_ROWS = [0, 1, 2]
+/** Under a failed state, unless the server wrote its own sentence. */
+const TRY_AGAIN = 'Check your connection and try again.'
 /** Said when the scan stopped at its cap with more behind it. */
 const CAPPED_NOTE = `Showing rooms from your ${MUTED_SCAN_PAGES * MUTED_PAGE_SIZE} most recent.`
 
@@ -64,10 +66,13 @@ function MutedRoomsContent() {
       ))}
     </View>
   ) : muted.failed ? (
+    // Where the page's own state stands (D-107), so the page does not jump and Try again is in reach.
     <StateScreen
+      variant="screen"
+      inList
       icon="cloud-off"
       title="Your rooms didn’t load"
-      body="Check your connection and try again."
+      body={muted.said ?? TRY_AGAIN}
       actions={[{ label: 'Try again', onPress: muted.refresh }]}
       testID="muted-rooms-failed"
     />
@@ -76,9 +81,11 @@ function MutedRoomsContent() {
   ) : muted.partial ? (
     // Nothing found, but not everything was read: "No muted rooms" would be a guess.
     <StateScreen
+      variant="screen"
+      inList
       icon="cloud-off"
       title="Some rooms didn’t load"
-      body="Check your connection and try again."
+      body={muted.said ?? TRY_AGAIN}
       actions={[{ label: 'Try again', onPress: muted.refresh }]}
       testID="muted-rooms-partial-empty"
     />
@@ -94,7 +101,8 @@ function MutedRoomsContent() {
       testID="muted-rooms-empty"
     />
   )
-  const none = standing || (muted.rooms.length === 0 && !muted.loading && !muted.failed && !muted.scanning && !muted.partial)
+  /** The page is one state, empty or failed, which has its own foot. */
+  const atFoot = standing || (muted.rooms.length === 0 && !muted.loading && !muted.scanning)
 
   // Never a quietly short list: a page that did not come says so, with a way to read again.
   const foot =
@@ -117,7 +125,7 @@ function MutedRoomsContent() {
         renderItem={(info) => <Animated.View entering={arrive}>{renderRoom(info)}</Animated.View>}
         ListEmptyComponent={empty}
         ListFooterComponent={foot}
-        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: none ? 0 : insets.bottom + SPACE.xl }, muted.rooms.length === 0 && styles.emptyContent]}
+        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: atFoot ? 0 : insets.bottom + SPACE.xl }, muted.rooms.length === 0 && styles.emptyContent]}
         scrollIndicatorInsets={{ top: bar.indicatorTop }}
         showsVerticalScrollIndicator={false}
         initialNumToRender={12}

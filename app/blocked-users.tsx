@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { AccessibilityInfo, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ds/Button'
@@ -19,6 +19,7 @@ import { BLOCKED_SEARCH_FROM, BLOCKED_SEARCH_MAX, blockedCountLine, fetchBlocked
 import { unblockUser, type BlockedUser } from '../lib/safetyUtils'
 import { showSheet } from '../lib/sheet'
 import { useTopBarState } from '../lib/useTopBarState'
+import { userMessage } from '../lib/userMessage'
 import { emptyAfterRowOut, rowOut, rowReflow } from '../components/motion/presence'
 import { useReducedMotion } from '../lib/motion'
 import { useSkeletonCrossfade } from '../components/motion/useSkeletonCrossfade'
@@ -26,6 +27,8 @@ import { useSkeletonCrossfade } from '../components/motion/useSkeletonCrossfade'
 /** Empty pages with a cursor after them, followed on in one go before the foot waits for the next end-reach. */
 const PEOPLE_LINE = 'They can’t see you or message you. They aren’t told.'
 const MAX_EMPTY_HOPS = 5
+const FAILED_TITLE = 'Blocked didn’t load'
+const TRY_AGAIN = 'Check your connection and try again.'
 /** A search asks the server once typing pauses this long. */
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -48,7 +51,8 @@ function BlockedUsersContent() {
   const [loading, setLoading] = useState(true)
   const arrive = useSkeletonCrossfade(loading)
   const [refreshing, setRefreshing] = useState(false)
-  const [failed, setFailed] = useState(false)
+  /** What the last read's failure says: the server's own sentence when it wrote one. Null: it came. */
+  const [failed, setFailed] = useState<string | null>(null)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreFailed, setMoreFailed] = useState(false)
@@ -65,6 +69,12 @@ function BlockedUsersContent() {
   const reduceMotion = useReducedMotion()
   /** The read in force: a refresh or a page that lands after a newer read began is dropped. */
   const read = useRef(0)
+
+  const didNotLoad = (said: string) => {
+    // The state says itself when it arrives. Still there after Try again, in the same words, it would say nothing.
+    if (failed === said && blockedUsers.length === 0) AccessibilityInfo.announceForAccessibilityWithOptions(`${FAILED_TITLE}. ${said}`, { queue: true })
+    setFailed(said)
+  }
 
   /*
    * The page's own read, not `getBlockedUsers` from safetyUtils: that one
@@ -86,16 +96,16 @@ function BlockedUsersContent() {
           setNextCursor(result.page.nextCursor)
           setLoadingMore(false)
           setMoreFailed(false)
-          setFailed(false)
+          setFailed(null)
         } else {
           Logger.warn('profile', 'Could not load blocked users', { error: result.error })
-          setFailed(true)
+          didNotLoad(userMessage(result, TRY_AGAIN))
         }
       })
       .catch((error) => {
         if (read.current !== mine) return
         Logger.error('profile', 'Error loading blocked users', { error })
-        setFailed(true)
+        didNotLoad(TRY_AGAIN)
       })
       .finally(() => {
         if (read.current === mine) setLoading(false)
@@ -201,15 +211,18 @@ function BlockedUsersContent() {
     )
   }
 
-  /** Nobody, and no crew: the page is its empty state, which has its own foot. */
-  const none = blockedUsers.length === 0 && crewCount === 0 && !failed && !searched
+  /** The page is one state with its own foot: nobody and no crew, or a read that did not come (D-107). A search's states stay under its field, clear of the keyboard. */
+  const atFoot = blockedUsers.length === 0 && !searched && (!!failed || crewCount === 0)
 
   const renderEmptyState = () =>
     failed ? (
       <StateScreen
+        variant={atFoot ? 'screen' : 'inline'}
+        inList={atFoot}
+        testID="blocked-failed"
         icon="cloud-off"
-        title="Blocked didn’t load"
-        body="Check your connection and try again."
+        title={FAILED_TITLE}
+        body={failed}
         actions={[{ label: 'Try again', onPress: () => void onRefresh(), loading: refreshing }]}
       />
     ) : (
@@ -289,12 +302,12 @@ function BlockedUsersContent() {
           keyExtractor={(item) => item.blocked_id}
           renderItem={renderBlockedUser}
           // The foot is the list's own padding: a wrapper that insets the screen cuts the scroll on a line above the home indicator.
-          contentContainerStyle={[blockedUsers.length === 0 && crewCount === 0 ? styles.emptyList : styles.listContent, { paddingBottom: none && !footer ? 0 : insets.bottom + SPACE.xl }]}
+          contentContainerStyle={[styles.listContent, blockedUsers.length === 0 && styles.grow, { paddingBottom: atFoot && !footer ? 0 : insets.bottom + SPACE.xl }]}
           // After the last unblock it waits for the row's fade (emptyAfterRowOut).
           ListEmptyComponent={
             // With crews blocked and nobody else, the People group is simply not there (B-A: an empty group is hidden). Not read, or not
             // loaded, the crews may be there: "Nobody blocked" waits for them.
-            crewCount !== 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut} style={none && styles.grow}>{renderEmptyState()}</Animated.View>
+            crewCount !== 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut} style={atFoot && styles.grow}>{renderEmptyState()}</Animated.View>
           }
           onEndReached={onEndReached}
           onEndReachedThreshold={0.5}
@@ -317,7 +330,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   listContent: { paddingHorizontal: SPACE.gutter, paddingVertical: SPACE.sm },
   grow: { flexGrow: 1 },
-  emptyList: { flexGrow: 1, paddingHorizontal: SPACE.gutter },
   moreFailed: { alignItems: 'center', paddingVertical: SPACE.lg },
   head: { gap: SPACE.md, paddingBottom: SPACE.sm },
   lede: { color: COLOR.textSecondary },
