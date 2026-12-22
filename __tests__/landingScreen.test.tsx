@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import React from 'react'
 import { AppState, Platform, StyleSheet } from 'react-native'
 
-import { MAX_FONT_SCALE, TYPE } from '../lib/design/tokens'
+import { DURATION, MAX_FONT_SCALE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -173,6 +173,17 @@ describe('the ways in', () => {
     await draw()
     await fireEvent.press(screen.getByLabelText('Continue with email'))
     expect(router.push).toHaveBeenCalledWith('/sign-in')
+  })
+
+  it('two quick taps on email open the form once (control: a later tap opens it again)', async () => {
+    await draw()
+    const email = screen.getByLabelText('Continue with email')
+    await fireEvent.press(email)
+    await fireEvent.press(email)
+    expect(router.push).toHaveBeenCalledTimes(1)
+    jest.advanceTimersByTime(DURATION.long)
+    await fireEvent.press(email)
+    expect(router.push).toHaveBeenCalledTimes(2)
   })
 })
 

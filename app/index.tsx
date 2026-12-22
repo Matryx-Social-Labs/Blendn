@@ -135,6 +135,8 @@ function IndexInner() {
   const [tries, setTries] = useState(0)
   /** Try again on the unreachable screen: a second failure is answered once (the first was the primary's press-in). */
   const retrying = useRef(false)
+  /** When email was last pressed: a second tap before the form has risen opened it twice, one on the other. */
+  const emailAt = useRef(0)
   /** One try at a time, by hand or by itself: a second while one runs is dropped, not stacked. */
   const attempt = async () => {
     if (retrying.current) return null
@@ -461,9 +463,11 @@ function IndexInner() {
              * picks email lands on a form that otherwise says nothing about
              * why they are there.
              */
-            onPress={() =>
+            onPress={() => {
+              if (Date.now() - emailAt.current < DURATION.long) return
+              emailAt.current = Date.now()
               router.push(notice ? { pathname: '/sign-in', params: { notice } } : '/sign-in')
-            }
+            }}
             disabled={!!signingIn}
             pressedScale={Platform.OS === 'android' ? 1 : PRESS.scale}
             android_ripple={{ color: PRESSED_WASH.android }}
