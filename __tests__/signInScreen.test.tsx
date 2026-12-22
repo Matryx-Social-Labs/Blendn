@@ -321,9 +321,11 @@ describe('the focused field over the keyboard', () => {
 
   beforeEach(async () => {
     scrollTo = jest.spyOn(ScrollView.prototype as unknown as ScrollView, 'scrollTo').mockImplementation(() => {})
-    measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: { props?: { testID?: string } } } }, _to: unknown, found: (x: number, y: number, w: number, h: number) => void) {
+    // The tops are the stack's, so only the stack may be measured from: the switch, its wrap, its piece, then the stack.
+    const stackLayout = () => screen.getByTestId('sign-in-mode').parent!.parent!.parent!.props.onLayout
+    measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: { props?: { testID?: string } } } }, to: { props: { onLayout?: unknown } }, found: (x: number, y: number, w: number, h: number) => void) {
       const piece = PIECES[this.props.children?.props?.testID ?? '']
-      if (piece) found(0, piece.top, 342, piece.height)
+      if (piece && to.props.onLayout && to.props.onLayout === stackLayout()) found(0, piece.top, 342, piece.height)
     } as never)
     await render(<SignIn />)
     await createAccount()
