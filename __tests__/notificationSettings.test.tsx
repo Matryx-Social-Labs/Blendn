@@ -31,6 +31,7 @@ import { SheetHost } from '../components/SheetHost'
 import { apiClient } from '../lib/apiClient'
 import { openChannelSettings } from '../lib/channelSettings'
 import { parsePrefs } from '../lib/notificationPrefs'
+import { initializePushNotifications, removePushTokenFromProfile } from '../lib/notifications'
 import { closeSheet } from '../lib/sheet'
 import { View } from 'react-native'
 import { forgetPushPermission } from '../lib/pushStatus'
@@ -426,6 +427,9 @@ describe('mock-up 08', () => {
     expect(master.props.accessibilityState.checked).toBe(false)
     await act(async () => fireEvent.press(master))
     expect(api.updateProfile.mock.calls).toEqual([['u_me', { push_enabled: true }]])
+    // The phone is asked and registers; nothing is taken away. (A simulator and an emulator have no push token to show this.)
+    await waitFor(() => expect(initializePushNotifications).toHaveBeenCalledTimes(1))
+    expect(removePushTokenFromProfile).not.toHaveBeenCalled()
   })
 
   // Negative control: the switch showed on, a guess, and a tap saved `push_enabled: false` a moment before it would have read off.
@@ -448,6 +452,9 @@ describe('mock-up 08', () => {
     expect(master.props.accessibilityState).toMatchObject({ checked: true, disabled: false })
     await act(async () => fireEvent.press(master))
     expect(api.updateProfile.mock.calls).toEqual([['u_me', { push_enabled: false }]])
+    // Off takes this phone's token with it, and asks for nothing.
+    expect(removePushTokenFromProfile).toHaveBeenCalledTimes(1)
+    expect(initializePushNotifications).not.toHaveBeenCalled()
   })
 
   it('Turn on is busy while it saves, and a second press sends nothing', async () => {
