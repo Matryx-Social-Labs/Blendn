@@ -35,7 +35,9 @@ One sheet with two sides: by nickname, and once you have shown who you are. The
 server builds both cards (`GET /me/preview`) and `lib/mePreview.ts` passes both
 through `withheldUnlessVisible`, the rule a stranger's profile is drawn by
 (`lib/profileIdentity.ts`, below), so the sheet shows nothing a room would
-withhold. Its height eases over 320 ms between the sides, and is a cut under
+withhold. Each side draws a card and not the whole page, so the line under it
+says what else a person sees, and what a room adds (D-088).
+Its height eases over 320 ms between the sides, and is a cut under
 Reduce Motion.
 
 `__tests__/noOrphanComponents.test.ts` still does its job here — it exists

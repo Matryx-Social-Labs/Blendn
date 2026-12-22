@@ -24,8 +24,9 @@ const SIDES = ['Nickname', 'Shown'] as const
 const FACE = 72
 
 const NICKNAME_NOTE =
-  'People in a room see this until you show who you are, plus what you answer and have in common there. This name is from your last room; each room gives you its own.'
-const SHOWN_NOTE = 'People you show yourself to see this. Each room also adds what you answer there.'
+  'People in a room see this name until you show who you are, with what you answer there and what you have in common. In bigger rooms they may also see your field of work and a badge. This name is from your last room; each room gives you its own.'
+const SHOWN_NOTE =
+  'People you show yourself to see this and the rest of your profile. In a room they also see what you answer there and the events you’ve both been to.'
 const NO_ROOM_TITLE = 'You get a room name when you check in'
 const NO_ROOM_BODY = 'Until you show who you are, people there see that name.'
 const SPARSE = 'Your photo, bio, interests and work show here once you add them.'

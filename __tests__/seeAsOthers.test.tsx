@@ -117,7 +117,7 @@ describe('the sheet', () => {
     await open(ok(leaky))
     expect(screen.getByText('Velvet Otter')).toBeTruthy()
     expect(screen.getByTestId('see-as-card-meta', { includeHiddenElements: true }).props.children).toBe('Nickname only')
-    expect(screen.queryByText(/Marc-André|karaoke|Product designer|27|About|Interests|Work/i)).toBeNull()
+    expect(screen.queryByText(/Marc-André|karaoke|Product designer|27|^(About|Interests|Work)$/i)).toBeNull()
     expect(screen.queryByTestId('see-as-card-face-photo', { includeHiddenElements: true })).toBeNull()
     // The same fields, on the side they belong to, are drawn (control).
     await show()
@@ -130,6 +130,19 @@ describe('the sheet', () => {
     await show()
     for (const t of ['Marc-André', 'Shown to you · 27', 'Terrible karaoke singer.', 'Karaoke', 'Product designer']) expect(screen.getByText(t)).toBeTruthy()
     expect(screen.queryByText('Velvet Otter')).toBeNull()
+  })
+
+  it('both sides hold the longest strings whole, each over its own line (D-088)', async () => {
+    const nickname = 'The Extraordinarily Contemplative Hippopotamus'
+    const name = 'Venkatanarasimharajuvaripeta'
+    const city = 'Thiruvananthapuram Cantonment, Kerala'
+    await open(ok({ ...payload, pseudonym: nickname, anonymous: { ...payload.anonymous, pseudonym: nickname }, named: { ...payload.named, name, location: city } }))
+    const whole = (words: string) => expect(screen.getByText(words, { includeHiddenElements: true }).props.numberOfLines).toBeUndefined()
+    whole(nickname)
+    whole('People in a room see this name until you show who you are, with what you answer there and what you have in common. In bigger rooms they may also see your field of work and a badge. This name is from your last room; each room gives you its own.')
+    await show()
+    whole(name)
+    whole('People you show yourself to see this and the rest of your profile. In a room they also see what you answer there and the events you’ve both been to.')
   })
 
   it('is drawn as mock-ups 35 and 36 draw it', async () => {
