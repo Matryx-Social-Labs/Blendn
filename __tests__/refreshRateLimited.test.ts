@@ -39,12 +39,13 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
 const limited = (wait: Record<string, unknown>, headers: Record<string, string> = {}) => () =>
   json(429, { success: false, error: 'Too many requests', errorCode: 'RATE_LIMITED', ...wait }, headers)
 const renewed = () => json(200, { success: true, data: { accessToken: 'a2', refreshToken: 'r2' } })
+const unwell = () => json(503, { success: false, error: 'Service unavailable' })
 const refused = () => json(401, { success: false, error: 'Invalid or expired refresh token', errorCode: 'UNAUTHORIZED' })
 
 /** The refresh token each refresh was asked with, in order. */
 let asked: string[]
 /** Accepts only the renewed access token. The refreshes are answered in order, the last answer for good. */
-function server(...answers: (() => Response)[]) {
+function server(...answers: (() => Response | Promise<Response>)[]) {
   asked = []
   global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input).endsWith('/api/mobile/auth/refresh')) {
@@ -59,6 +60,10 @@ function server(...answers: (() => Response)[]) {
 }
 
 const pass = (ms: number) => jest.advanceTimersByTimeAsync(ms)
+/** The same in small steps: each retry is set only once the answer before it has been read. */
+const passInSteps = async (seconds: number) => {
+  for (let i = 0; i < seconds * 10; i += 1) await pass(100)
+}
 /** Nothing is asked just before the wait is over; just after it, the app has asked by itself. */
 async function expectAskedAgainAfter(seconds: number) {
   await pass(seconds * 1000 - 100)
@@ -84,6 +89,36 @@ afterEach(() => {
   unsubscribe()
   jest.clearAllTimers()
   jest.useRealTimers()
+})
+
+// First in the file: before SCRUM-1672 the count of retries went from one test into the next, and these start from none.
+describe('the retries a failed refresh leaves', () => {
+  it('a request that fails while the last retry is pending does not cancel it', async () => {
+    server(unwell)
+    await apiClient.getSession()
+    await passInSteps(8)
+    expect(asked).toHaveLength(3)
+
+    await apiClient.refreshSession()
+    expect(asked).toHaveLength(4)
+    await passInSteps(10)
+
+    expect(asked).toHaveLength(5)
+  })
+
+  it('a new session starts with its retries unspent', async () => {
+    server(unwell)
+    await apiClient.getSession()
+    await passInSteps(8)
+    expect(asked).toEqual(['r1', 'r1', 'r1'])
+    nextSession()
+    await TokenStorage.setTokens('b1', 'r9')
+
+    await apiClient.refreshSession()
+    await passInSteps(3)
+
+    expect(asked.slice(3)).toEqual(['r9', 'r9'])
+  })
 })
 
 describe('a refresh the server limits is "later", not "no" (SCRUM-1672)', () => {
@@ -192,8 +227,36 @@ describe('what a limited refresh does not change', () => {
 
     expect(result.success).toBe(true)
     expect(asked).toEqual(['r1', 'r9'])
-    // Nor does the last session's retry fire into this one.
-    await pass(700_000)
-    expect(asked).toHaveLength(2)
+  })
+
+  it('nor by a 429 that was still on its way when the last session ended', async () => {
+    let land!: () => void
+    const late = () => new Promise<Response>((resolve) => { land = () => resolve(limited({ retryAfter: 600 })()) })
+    server(late, renewed)
+    const old = apiClient.refreshSessionOutcome()
+    await pass(20)
+    nextSession()
+    await TokenStorage.setTokens('b1', 'r9')
+    land()
+    expect(await old).toBe('failed')
+
+    // No retry of the old session's asks with the new one's token.
+    await passInSteps(3)
+    expect(asked).toEqual(['r1'])
+    // And the new one may ask at once: no wait, no cooldown.
+    expect(await apiClient.refreshSessionOutcome()).toBe('ok')
+    expect(asked).toEqual(['r1', 'r9'])
+  })
+
+  it('the last session’s retry does not ask with the new session’s token', async () => {
+    server(limited({ retryAfter: 30 }), renewed)
+    await apiClient.getSession()
+    await pass(20)
+    nextSession()
+    await TokenStorage.setTokens('b1', 'r9')
+
+    await pass(60_000)
+
+    expect(asked).toEqual(['r1'])
   })
 })
