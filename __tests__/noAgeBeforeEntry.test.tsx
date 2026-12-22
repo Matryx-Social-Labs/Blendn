@@ -1,13 +1,12 @@
 /*
  * The two places a new person gives their age, sign-up's Age and onboarding's birthday (SCRUM-1462, D-027): neither
- * names 18 before an age under it is entered, because a rule read first tells a child what to type. The refusal does.
+ * names 18 before an age under it is submitted, because a rule read first tells a child what to type. The refusal does.
  */
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
 
 import { ADULTS_ONLY } from '../lib/onboarding'
 
-jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react')
   return {
@@ -48,10 +47,10 @@ const signUp = {
     await userEvent.press(screen.getByTestId('sign-in-primary'))
     expect(screen.getByText('Enter your age.')).toBeTruthy()
   },
-  enterSeventeen: async () => {
+  typeSeventeen: async () => {
     await fireEvent.changeText(screen.getByTestId('sign-in-age-input'), '17')
-    await userEvent.press(screen.getByTestId('sign-in-primary'))
   },
+  button: 'sign-in-primary',
 }
 const birthday = {
   open: async () => {
@@ -59,21 +58,25 @@ const birthday = {
     await userEvent.press(screen.getByTestId('onboarding-primary'))
     expect(screen.getByLabelText('Date of birth, day')).toBeTruthy()
   },
-  enterSeventeen: async () => {
+  typeSeventeen: async () => {
     await fireEvent.changeText(screen.getByLabelText('Date of birth, day'), '01')
     await fireEvent.changeText(screen.getByLabelText('Date of birth, month'), '01')
     await fireEvent.changeText(screen.getByLabelText('Date of birth, year'), String(new Date().getFullYear() - 17))
   },
+  button: 'onboarding-primary',
 }
 
 it.each([
   ['sign-up’s Age, also when it is sent empty', signUp],
   ['the birthday page', birthday],
-])('%s names no 18 before an age under it is entered, and gives the reason after', async (_where, entry) => {
+])('%s names no 18 before an age under it is submitted, and gives the reason after', async (_where, entry) => {
+  const naming18 = () => words().filter((said) => said.includes('18'))
   await entry.open()
-  expect(words().filter((said) => said.includes('18'))).toEqual([])
+  expect(naming18()).toEqual([])
+  await entry.typeSeventeen()
+  expect(naming18()).toEqual([])
 
-  await entry.enterSeventeen()
+  await userEvent.press(screen.getByTestId(entry.button))
   expect(words().join('\n')).toContain(ADULTS_ONLY)
   expect(mockSignUp).not.toHaveBeenCalled()
   expect(mockCommit).not.toHaveBeenCalled()
