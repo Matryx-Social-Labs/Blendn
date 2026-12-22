@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BackHandler, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
+import { BackHandler, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { KeyboardEvents, useKeyboardContext } from 'react-native-keyboard-controller'
 import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -31,16 +31,12 @@ const STACK_MS = DURATION.base
 
 type Box = { top: number; bottom: number }
 const goBack = () => router.back()
-const Items = createContext<((name: string, box: Box) => void) | null>(null)
+const Items = createContext<((name: string, piece: View | null) => void) | null>(null)
 
 /** A piece of the sheet's stack the scroll can bring into view by name (a field), or keep clear of (`switch`). */
 export function SheetItem({ name, children }: { name: string; children: ReactNode }) {
   const report = useContext(Items)
-  return (
-    <View onLayout={(e: LayoutChangeEvent) => report?.(name, { top: e.nativeEvent.layout.y, bottom: e.nativeEvent.layout.y + e.nativeEvent.layout.height })}>
-      {children}
-    </View>
-  )
+  return <View ref={(piece) => report?.(name, piece)}>{children}</View>
 }
 
 export function EmailSheet({ title, children, dock, reveal, drivesLanding = false, testID }: {
@@ -122,16 +118,26 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
   })
 
   // The stack's pieces, by name, for the scroll; the scroll's own size.
-  const boxes = useRef(new Map<string, Box>())
+  const pieces = useRef(new Map<string, View | null>())
+  const stack = useRef<View>(null)
   const view = useRef({ visible: 0, content: 0 })
   const scroll = useRef<ScrollView>(null)
+  /**
+   * Where a piece is in the stack, measured when it is asked for: a layout event gives its place in its own wrapper, and
+   * sign-up's Name and Age share one, so neither was ever scrolled to. The answer comes before `measureLayout` returns.
+   */
+  const boxOf = (name: string): Box | undefined => {
+    let box: Box | undefined
+    if (stack.current) pieces.current.get(name)?.measureLayout(stack.current, (_x, top, _w, h) => (box = { top, bottom: top + h }))
+    return box
+  }
   const show = (name?: string | null) => {
-    const box = name ? boxes.current.get(name) : undefined
+    const box = name ? boxOf(name) : undefined
     if (!box) return
     // With the keys up the title has stepped aside (its block is 0); at rest it is there.
     const titleBlock = Keyboard.isVisible() ? 0 : titleH.get() + (titleH.get() > 0 ? SHEET.titleGap : 0)
     const field = inContent(box, titleBlock)
-    const floor = inContent(boxes.current.get('switch') ?? { top: 0, bottom: 0 }, titleBlock).bottom + SHEET.gap
+    const floor = inContent(boxOf('switch') ?? { top: 0, bottom: 0 }, titleBlock).bottom + SHEET.gap
     scroll.current?.scrollTo({ y: revealOffset(field, view.current.visible, view.current.content, floor), animated: !reduceMotion })
   }
   // On a new focus, and once the keyboard has landed (the sheet's room is known then); when it goes, back to the top,
@@ -180,7 +186,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
               onLayout={(e) => (view.current.visible = e.nativeEvent.layout.height)}
               onContentSizeChange={(_w, h) => (view.current.content = h)}
             >
-              <Items.Provider value={(name, box) => boxes.current.set(name, box)}>
+              <Items.Provider value={(name, piece) => pieces.current.set(name, piece)}>
                 {title ? (
                   <Animated.View style={[styles.clip, titleStyle]}>
                     {/*
@@ -193,6 +199,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
                   </Animated.View>
                 ) : null}
                 <View
+                  ref={stack}
                   onLayout={(e) => {
                     const h = e.nativeEvent.layout.height
                     // The first size is taken as it is; a change after (sign-up's fields) eases, and the sheet with it.

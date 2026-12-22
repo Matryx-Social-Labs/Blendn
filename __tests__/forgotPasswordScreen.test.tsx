@@ -3,7 +3,7 @@
  * server's failure and the wait as a tinted card, the one H.success on the server's yes, the Check your inbox page with its
  * draining Resend, the toasts, and the refusals' one H.error each.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Linking } from 'react-native'
 
@@ -205,11 +205,11 @@ describe('Check your inbox', () => {
     expect(focus).toHaveBeenCalledTimes(1)
     expect(focus).toHaveBeenLastCalledWith(...on('Check your inbox'))
     await wait(30)
-    await fireEvent.press(screen.getByTestId('forgot-resend'))
+    await userEvent.press(screen.getByTestId('forgot-resend'))
     await settle()
     expect(mockForgot).toHaveBeenCalledTimes(2)
     expect(focus).toHaveBeenCalledTimes(1)
-    await fireEvent.press(screen.getByTestId('forgot-different'))
+    await userEvent.press(screen.getByTestId('forgot-different'))
     await settle()
     expect(focus).toHaveBeenCalledTimes(2)
     expect(focus).toHaveBeenLastCalledWith(...on('Forgot your password?'))

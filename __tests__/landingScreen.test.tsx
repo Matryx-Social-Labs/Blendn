@@ -4,7 +4,7 @@
  * chooser has none), and the session-ended notice. Laid out as mock-up 01: the map on top, the lockup and its line on the
  * left over the buttons, on the page itself.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native'
 import React from 'react'
 import { AppState, Platform, StyleSheet } from 'react-native'
 
@@ -183,20 +183,20 @@ describe('the ways in', () => {
   it('two quick taps on email open the form once (control: a later tap opens it again)', async () => {
     await draw()
     const email = screen.getByLabelText('Continue with email')
-    await fireEvent.press(email)
-    await fireEvent.press(email)
+    await userEvent.press(email)
+    await userEvent.press(email)
     expect(router.push).toHaveBeenCalledTimes(1)
     jest.advanceTimersByTime(DURATION.long)
-    await fireEvent.press(email)
+    await userEvent.press(email)
     expect(router.push).toHaveBeenCalledTimes(2)
   })
 
   it('a clock set back between two taps does not lock email out', async () => {
     await draw()
     const email = screen.getByLabelText('Continue with email')
-    await fireEvent.press(email)
+    await userEvent.press(email)
     jest.setSystemTime(Date.now() - 60 * 60 * 1000)
-    await fireEvent.press(email)
+    await userEvent.press(email)
     expect(router.push).toHaveBeenCalledTimes(2)
   })
 })
@@ -209,7 +209,7 @@ describe('the success haptic on the server\'s yes (OUT-04)', () => {
     mockGoogle.mockResolvedValue({ data: { idToken: 't' } })
     mockSignInWithGoogle.mockResolvedValue({ success: true, isNewUser: false })
     await draw()
-    await fireEvent.press(google())
+    await userEvent.press(google())
     expect(success).toHaveBeenCalledTimes(1)
 
     jest.clearAllMocks()

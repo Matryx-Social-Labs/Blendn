@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
 import { COLOR } from '../lib/design/tokens'
@@ -299,6 +299,57 @@ describe('forgot and the keyboard', () => {
     // The way out of a forgotten password is not under the keyboard: it is on the Password row, in the sheet on the keys.
     expect(screen.getByTestId('sign-in-forgot')).toBeTruthy()
     expect(screen.getByTestId('sign-in-primary')).toBeTruthy()
+  })
+})
+
+describe('the focused field over the keyboard', () => {
+  /*
+   * The sign-up stack on a 390 pt iPhone with the keys up, as driven on 2026-12-22: where each piece is in the stack
+   * (`top`), and the y of its own layout event (`own`), which is from the wrapper Name and Age share, not from the stack.
+   */
+  const PIECES: Record<string, { top: number; own: number; height: number }> = {
+    'sign-in-mode': { top: 0, own: 0, height: 48 },
+    'sign-in-email': { top: 64, own: 64, height: 84 },
+    'sign-in-password': { top: 164, own: 164, height: 112 },
+    'sign-in-name': { top: 292, own: 0, height: 84 },
+    'sign-in-age': { top: 392, own: 100, height: 112 },
+  }
+  const VISIBLE = 316
+  const CONTENT = 528
+  let scrollTo: jest.SpyInstance
+  let measure: jest.SpyInstance
+
+  beforeEach(async () => {
+    scrollTo = jest.spyOn(ScrollView.prototype as unknown as ScrollView, 'scrollTo').mockImplementation(() => {})
+    // The tops are the stack's, so only the stack may be measured from: the switch, its wrap, its piece, then the stack.
+    const stackLayout = () => screen.getByTestId('sign-in-mode').parent!.parent!.parent!.props.onLayout
+    measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: { props?: { testID?: string } } } }, to: { props: { onLayout?: unknown } }, found: (x: number, y: number, w: number, h: number) => void) {
+      const piece = PIECES[this.props.children?.props?.testID ?? '']
+      if (piece && to.props.onLayout && to.props.onLayout === stackLayout()) found(0, piece.top, 342, piece.height)
+    } as never)
+    await render(<SignIn />)
+    await createAccount()
+    for (const [id, { own, height }] of Object.entries(PIECES)) {
+      await fireEvent(screen.getByTestId(id).parent!, 'layout', { nativeEvent: { layout: { x: 0, y: own, width: 342, height } } })
+    }
+    await fireEvent(screen.getByTestId('sign-in-scroll'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: VISIBLE } } })
+    await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT)
+    scrollTo.mockClear()
+  })
+  afterEach(() => {
+    scrollTo.mockRestore()
+    measure.mockRestore()
+  })
+
+  it.each([
+    ['age', CONTENT - VISIBLE],
+    // Clear of the switch: 24 over the stack, the switch's 48 and the gap of 16.
+    ['name', 88],
+    ['password', 0],
+    ['email', 0],
+  ])('%s is scrolled into the room left (%i pt)', async (field, y) => {
+    await fireEvent(screen.getByTestId(`sign-in-${field}-input`), 'focus')
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y }))
   })
 })
 
