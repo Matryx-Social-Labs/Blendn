@@ -33,7 +33,7 @@ const HAIRLINE = 0.5
  *
  * Read as "Badge: Shows up". On Me a tap shows one line of what it means
  * (`onPress`, the caller's line; Flow 14 · 14.5); no haptic either way. The
- * words cap at 1.3× inside the pill; Bold Text steps them up; Increase
+ * words cap at 1.3× and the pill grows with them; Bold Text steps them up; Increase
  * Contrast takes the 50% hairline. The pill reaches the target through slop.
  */
 export function AchievementBadge({ kind, onPress, testID }: { kind: AchievementKind; onPress?: () => void; testID?: string }) {
@@ -61,7 +61,7 @@ export function AchievementBadge({ kind, onPress, testID }: { kind: AchievementK
 
 const styles = StyleSheet.create({
   pill: {
-    height: PILL,
+    minHeight: PILL,
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
