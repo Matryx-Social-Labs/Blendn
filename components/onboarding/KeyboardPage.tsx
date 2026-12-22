@@ -13,7 +13,7 @@ export const HINT_ROOM = 72
 
 /**
  * The hint's room at this text size: the hint is meta print, so it grows with the font scale up to meta's cap. A fixed 72
- * left sign-up's age hint under the dock at AX ("You need to be 18 or over to join." lost its last line, rc7 D9).
+ * left sign-up's age hint of the time under the dock at AX (it lost its last line, rc7 D9).
  */
 export const hintRoomFor = (fontScale: number) => Math.round(HINT_ROOM * Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE.meta))
 
