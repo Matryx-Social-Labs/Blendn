@@ -2145,6 +2145,8 @@ class ApiClientClass {
           headers: { 'Content-Type': 'application/json', ...CHANNEL_SET_HEADER },
           body: JSON.stringify({ refreshToken }),
         })
+        // At launch the socket judges the new token before any other answer has told the time (SCRUM-1678).
+        noteServerDate(response.headers?.get?.('date'))
 
         if (!response.ok) {
           // 5xx is the server being unwell, not the token being bad.
