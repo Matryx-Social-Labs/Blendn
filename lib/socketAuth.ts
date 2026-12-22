@@ -92,8 +92,8 @@ export interface AuthPayload {
  * was invisible until someone left the app open for twenty minutes.
  *
  * A failed refresh still sends whatever token exists rather than sending
- * nothing. The server rejects it and socket.io retries, which is a recoverable
- * state; sending `null` is an immediate, indistinguishable auth failure.
+ * nothing. The server refuses it and `socketClient` asks for one more renewal;
+ * sending `null` is an immediate, indistinguishable auth failure.
  */
 export async function buildAuthPayload(deps: {
   getToken: () => Promise<string | null>
