@@ -249,7 +249,7 @@ function SectionHeaders() {
     ['long', { title: 'People you might have missed tonight', count: 14, action: { label: 'See all', onPress: noop } }],
   ] as const
   return (
-    <Section title="SectionHeader" note="heading 20 · “· N” in Geist Mono · the action 500 14 white (R3) · label: the quiet 14 list label · silent">
+    <Section title="SectionHeader" note="heading 20 · the count alone, Satoshi 14 tertiary, 8 after · the action 500 14 secondary · label: the quiet 14 list label · silent">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-section-${state}`}>
           <SectionHeader {...props} />
