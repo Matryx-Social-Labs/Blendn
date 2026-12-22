@@ -2,7 +2,7 @@
  * You're all set (audit U-H4): on the server's yes the one celebration plays, and it plays the success haptic itself as its
  * mark completes, so the haptic is never the only cue. On a refusal nothing plays here (the toast plays the one error).
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
@@ -192,7 +192,7 @@ describe('the payoff (Flow 2, SCRUM-1002)', () => {
   it('Edit my details finishes, then opens the one edit screen over the tabs, not step 1', async () => {
     mockFinish.mockResolvedValue(true)
     await render(<ReadyScreen />)
-    await act(async () => fireEvent.press(screen.getByLabelText('Edit my details')))
+    await userEvent.press(screen.getByLabelText('Edit my details'))
     expect(mockFinish).toHaveBeenCalledTimes(1)
     expect(router.replace).toHaveBeenCalledWith('/(tabs)/events')
     expect(router.push).toHaveBeenCalledWith('/edit-profile')

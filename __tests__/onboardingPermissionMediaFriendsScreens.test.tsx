@@ -2,7 +2,7 @@
  * Location, Photos, Bring your friends, Preferences (Flow 2): the precise-location notice, the Settings sheet, a photo's
  * progress and its Retry, the friends primary that never dies, and the anonymity switch.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet } from 'react-native'
 
@@ -237,7 +237,7 @@ describe('photos', () => {
     mockSelect.mockResolvedValue({ ok: false, cancelled: true })
     await render(<MediaScreen />)
     expect(screen.queryByTestId('media-slot-hint-3')).toBeNull()
-    await fireEvent.press(screen.getByTestId('media-slot-hint-3', HIDDEN))
+    await userEvent.press(screen.getByTestId('media-slot-hint-3', HIDDEN))
     expect(mockSelect).toHaveBeenCalledTimes(1)
   })
 
@@ -245,9 +245,9 @@ describe('photos', () => {
     mockSelect.mockResolvedValue(picked)
     mockUpload.mockImplementation(() => new Promise(() => {}))
     await render(<MediaScreen />)
-    void fireEvent.press(screen.getByLabelText('Add your main photo'))
+    void userEvent.press(screen.getByLabelText('Add your main photo'))
     await screen.findByLabelText('Uploading photo')
-    await fireEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
+    await userEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
     expect(mockSelect).toHaveBeenCalledTimes(1)
   })
 
@@ -255,8 +255,8 @@ describe('photos', () => {
     mockSaving = true
     mockSelect.mockResolvedValue(picked)
     await render(<MediaScreen />)
-    await fireEvent.press(screen.getByLabelText('Add your main photo'))
-    await fireEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
+    await userEvent.press(screen.getByLabelText('Add your main photo'))
+    await userEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
     expect(mockSelect).not.toHaveBeenCalled()
   })
 
@@ -506,7 +506,7 @@ describe('preferences', () => {
     expect(screen.getByText('Use a nickname at events')).toBeTruthy()
     // Printed under the switch, not only a screen-reader hint: what the switch does is the SCRUM-493 promise.
     expect(screen.getByText('Join rooms under a made-up name. Off, we’ll offer to show your name and photo when you check in.')).toBeTruthy()
-    await fireEvent.press(row)
+    await userEvent.press(row)
     expect(screen.getByTestId('onboarding-anonymous').props.accessibilityState).toMatchObject({ checked: false })
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
     expect(mockCommit).toHaveBeenCalledWith(expect.objectContaining({ reveal_by_default: true }))
@@ -517,7 +517,7 @@ describe('preferences', () => {
     const row = screen.getByTestId('onboarding-anonymous')
     // One switch to a screen reader, the row.
     expect(screen.getAllByRole('switch')).toHaveLength(1)
-    await fireEvent.press(within(row).getAllByRole('switch', HIDDEN).at(-1)!)
+    await userEvent.press(within(row).getAllByRole('switch', HIDDEN).at(-1)!)
     expect(screen.getByTestId('onboarding-anonymous').props.accessibilityState).toMatchObject({ checked: false })
   })
 
@@ -595,12 +595,12 @@ describe('preferences', () => {
   it('Just here means not looking: it clears the tiles, and a tile clears it (the server refuses the mix, SCRUM-518)', async () => {
     mockDraft = { dateOfBirth: '1990-01-01' }
     await render(<PreferencesScreen />)
-    await fireEvent.press(tile('friendship'))
-    await fireEvent.press(tile('just_here'))
+    await userEvent.press(tile('friendship'))
+    await userEvent.press(tile('just_here'))
     expect(picked('friendship')).toBe(false)
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
     expect(sentOnContinue(mockDraft).intent_default).toEqual(['just_here'])
-    await fireEvent.press(tile('networking'))
+    await userEvent.press(tile('networking'))
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
     expect(sentOnContinue(mockDraft).intent_default).toEqual(['networking'])
   })

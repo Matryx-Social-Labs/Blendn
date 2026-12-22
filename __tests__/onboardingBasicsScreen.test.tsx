@@ -2,7 +2,7 @@
  * /onboarding/basics (Flow 2 basics 01 to 07): the date as the design's field, the under-18 sentence with its exit, an
  * impossible date, the sign-out sheet, and Continue only when it could.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native'
 import React from 'react'
 
 import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet } from 'react-native'
@@ -133,7 +133,7 @@ it('a screen reader is taken to the new question as the page changes in place, b
     expect(focus).toHaveBeenLastCalledWith(expect.objectContaining({ props: expect.objectContaining({ testID: 'onboarding-title', children: 'When’s your birthday?' }) }), 'focus')
     // The heading read by focus is the whole message: an announcement beside it would say it twice.
     expect(say).not.toHaveBeenCalled()
-    await fireEvent.press(screen.getByTestId('onboarding-back'))
+    await userEvent.press(screen.getByTestId('onboarding-back'))
     await settle()
     expect(focus).toHaveBeenCalledTimes(2)
   } finally {
@@ -221,7 +221,7 @@ it.each(['', '   '])('an empty name (%j) keeps Continue off, and pressing it say
   expect(primary().props.accessibilityState).toMatchObject({ disabled: true })
   // Nothing typed yet is not a mistake: the sentence waits for the press.
   expect(screen.queryByText('Enter your name.')).toBeNull()
-  await fireEvent.press(primary())
+  await userEvent.press(primary())
   expect(screen.getByText('Enter your name.')).toBeTruthy()
   expect(screen.queryByLabelText('Date of birth, day')).toBeNull()
   expect(mockUpdate).not.toHaveBeenCalled()
@@ -245,7 +245,7 @@ it('nothing is said while the boxes are half full', async () => {
 
 it('Not you? Sign out asks first, and only the sheet’s Sign out ends the session', async () => {
   await render(<BasicsScreen />)
-  await fireEvent.press(screen.getByTestId('onboarding-header-action'))
+  await userEvent.press(screen.getByTestId('onboarding-header-action'))
   expect(screen.getByText('Sign out?')).toBeTruthy()
   expect(mockSignOut).not.toHaveBeenCalled()
   await fireEvent.press(screen.getByLabelText('Sign out'))
@@ -333,7 +333,7 @@ describe('a refusal’s sentence is brought clear of the dock (AX5 on iOS: it sc
   it('with the keyboard down, the page goes to its end once the sentence has its room (control: opening it does not)', async () => {
     await open()
     expect(toEnd).not.toHaveBeenCalled()
-    await fireEvent.press(primary())
+    await userEvent.press(primary())
     await grow(740)
     expect(toEnd).toHaveBeenCalledTimes(1)
   })
@@ -341,7 +341,7 @@ describe('a refusal’s sentence is brought clear of the dock (AX5 on iOS: it sc
   it('with the keyboard up it waits, and goes to the end when the keyboard has gone', async () => {
     await open()
     await send('keyboardWillShow')
-    await fireEvent.press(primary())
+    await userEvent.press(primary())
     await grow(740)
     expect(toEnd).not.toHaveBeenCalled()
     await send('keyboardWillHide')
