@@ -69,10 +69,16 @@ function BlockedUsersContent() {
   const reduceMotion = useReducedMotion()
   /** The read in force: a refresh or a page that lands after a newer read began is dropped. */
   const read = useRef(0)
+  // Once the page is left, an answer still on its way is dropped too, so it is not said over the next screen.
+  useEffect(() => () => {
+    read.current += 1
+  }, [])
 
   const didNotLoad = (said: string) => {
+    // Over people on screen nothing is drawn: kept, it would come up as the page's own state after the last unblock.
+    if (blockedUsers.length > 0) return
     // The state says itself when it arrives. Still there after Try again, in the same words, it would say nothing.
-    if (failed === said && blockedUsers.length === 0) AccessibilityInfo.announceForAccessibilityWithOptions(`${FAILED_TITLE}. ${said}`, { queue: true })
+    if (failed === said) AccessibilityInfo.announceForAccessibilityWithOptions(`${FAILED_TITLE}. ${said}`, { queue: true })
     setFailed(said)
   }
 
