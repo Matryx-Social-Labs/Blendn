@@ -10,7 +10,7 @@ const VALUE = { lineHeight: 22 }
 export function FactLabel({ children }: { children: string }) {
   const bold = useBoldText()
   return (
-    <Text maxFontSizeMultiplier={MAX_FONT_SCALE.caption} style={[font('caption', bold), styles.label]}>
+    <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('caption', bold), styles.label]}>
       {children}
     </Text>
   )

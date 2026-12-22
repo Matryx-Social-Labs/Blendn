@@ -130,7 +130,7 @@ export function SeeAsOthersSheet({ visible, onClose, onEdit }: SeeAsOthersSheetP
 
 /**
  * As tall as what it holds, reached over 320 ms (mock-ups 35 and 36 move the sheet's top so): the sheet hugs its content, and jumped
- * from one side's height to the other's. Reduce Motion: a cut, with no height held.
+ * from one side's height to the other's. Reduce Motion: a cut, the height left to the content.
  */
 function EasedHeight({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion()
@@ -142,10 +142,11 @@ function EasedHeight({ children }: { children: ReactNode }) {
   }
   const held = useAnimatedStyle(() => {
     const now = height.get()
-    return now === null ? {} : { height: now }
+    // `auto`, not a style taken off: Reanimated keeps the last height of one that is.
+    return now === null ? {} : { height: reduceMotion ? ('auto' as const) : now }
   })
   return (
-    <Animated.View testID="see-as-eased" style={[styles.eased, reduceMotion ? null : held]}>
+    <Animated.View testID="see-as-eased" style={[styles.eased, held]}>
       <View testID="see-as-measure" onLayout={onLayout} style={styles.body}>
         {children}
       </View>

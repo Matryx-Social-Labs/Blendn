@@ -3,14 +3,15 @@
  * guessed on the phone. Read-only: no Wave, Message or Block / Report. The anonymous side never carries the named side's
  * fields (negative control: a card built from `named` on both sides fails "shows nothing of you").
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
 import { withTiming } from 'react-native-reanimated'
 
 import { SeeAsOthersSheet } from '../components/profile/SeeAsOthersSheet'
 import { MeIdentity } from '../components/profile/MeSections'
 import { mePreviewFrom } from '../lib/mePreview'
-import { COLOR, FONT_FAMILY } from '../lib/design/tokens'
+import { COLOR, FONT_FAMILY, MAX_FONT_SCALE } from '../lib/design/tokens'
 import { withheldUnlessVisible } from '../lib/profileIdentity'
 import { atScale, resetScale } from './helpers/ax'
 
@@ -85,6 +86,8 @@ describe('mePreviewFrom', () => {
     const read = mePreviewFrom(leaky)
     expect(read?.anonymous).toEqual(withheldUnlessVisible({ ...NAMED, name: 'Velvet Otter', identityVisible: false }))
     expect(JSON.stringify(read?.anonymous)).not.toMatch(/27|karaoke|Product designer|cdn/i)
+    // Before you show who you are is hidden by definition, even where the flag itself is wrong.
+    expect(mePreviewFrom({ ...leaky, anonymous: { ...leaky.anonymous, identityVisible: true } })?.anonymous).toEqual(read?.anonymous)
     // Nor does the Shown side take its own word for it: only the server's `identityVisible` shows a person.
     expect(JSON.stringify(mePreviewFrom({ ...payload, named: { ...payload.named, identityVisible: undefined } })?.named)).not.toMatch(/27|karaoke|Product designer|cdn/i)
   })
@@ -149,6 +152,8 @@ describe('the sheet', () => {
     expect(glyph.props.bbWidth).toBe(20)
 
     await show()
+    // As large as the reader asks, up to twice, as these labels were.
+    expect(screen.getByText('About', { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.meta)
     expect(text('About')).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 12, lineHeight: 16, color: COLOR.textTertiary })
     expect(text('Terrible karaoke singer.')).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 15, lineHeight: 22 })
     expect(text('Karaoke')).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 13 })
@@ -158,6 +163,7 @@ describe('the sheet', () => {
 
   describe('its height between the two sides (mock-ups 35 and 36 move the sheet over 320 ms)', () => {
     const measured = (height: number) => act(async () => fireEvent(screen.getByTestId('see-as-measure'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 354, height } } }))
+    const drawn = () => (Reanimated as unknown as { getAnimatedStyle: (n: unknown) => { height?: number | 'auto' } }).getAnimatedStyle(screen.getByTestId('see-as-eased')).height
     const eases = () => (withTiming as jest.Mock).mock.calls.filter(([to]) => to === 420)
     beforeEach(() => (withTiming as jest.Mock).mockClear())
     afterEach(() => {
@@ -168,6 +174,7 @@ describe('the sheet', () => {
       await open()
       await measured(160)
       expect(withTiming).not.toHaveBeenCalledWith(160, expect.anything())
+      expect(drawn()).toBe(160)
       await show()
       await measured(420)
       expect(eases()).toEqual([[420, expect.objectContaining({ duration: 320 })]])
@@ -181,7 +188,16 @@ describe('the sheet', () => {
       await show()
       await measured(420)
       expect(eases()).toEqual([])
-      expect(StyleSheet.flatten(screen.getByTestId('see-as-eased').props.style).height).toBeUndefined()
+      expect(drawn()).toBe('auto')
+    })
+
+    it('lets go of its height when Reduce Motion comes on with the sheet open, so the taller side is not cut', async () => {
+      await open()
+      await measured(160)
+      expect(drawn()).toBe(160)
+      mockReduceMotion = true
+      await show()
+      await waitFor(() => expect(drawn()).toBe('auto'))
     })
   })
 

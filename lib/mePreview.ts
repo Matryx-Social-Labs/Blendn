@@ -48,5 +48,5 @@ export function mePreviewFrom(data: unknown): MePreview | null {
   if (!raw || !named || !name || !raw.anonymous) return null
   // `pseudonym`, never the anonymous card's `name`: that is the flat "Attendee" before a first room.
   const pseudonym = text(raw.pseudonym)
-  return { anonymous: pseudonym ? cardFrom(raw.anonymous, pseudonym) : null, named: cardFrom(named, name) }
+  return { anonymous: pseudonym ? cardFrom({ ...raw.anonymous, identityVisible: false }, pseudonym) : null, named: cardFrom(named, name) }
 }
