@@ -34,6 +34,7 @@ import { appBuildNumber, appVersionNumber } from './appVersion'
 import { isUpdateRefusal, markUpdateRequired } from './updateRequired'
 import { markSessionExpired, markSessionStarted } from './sessionEvents'
 import { onCriticalPath } from './criticalPath'
+import { DEFAULT_WAIT_S } from './rateLimited'
 import { noteServerDate, serverNow } from './serverClock'
 import { msUntilExpiry, REFRESH_SKEW_MS } from './socketAuth'
 import { getPushTokenRef, setPushTokenRef } from './pushTokenRef'
@@ -348,6 +349,8 @@ export const nextSession = (): number => {
   // The last session's refresh guards are not this one's: a new sign-in is never told 'failed' for the old one's silence.
   lastProactiveRefreshAt = 0
   lastRefreshFailedAt = 0
+  refreshNotBefore = 0
+  if (refreshRetryTimer) clearTimeout(refreshRetryTimer)
   return ++sessionEpoch
 }
 /** Which session is signed in now: work started in one compares it before writing into the next (a late check-in, SCRUM-1189). */
@@ -1611,6 +1614,10 @@ let lastProactiveRefreshAt = 0
  */
 const FAILED_REFRESH_COOLDOWN_MS = REFRESH_DEADLINE_MS
 let lastRefreshFailedAt = 0
+/** No refresh is asked for before this moment: the server limited the last one (429, SCRUM-1672). 0 when it did not. */
+let refreshNotBefore = 0
+/** The longest wait taken from a 429: 15 minutes, an access token's life; a huge number would overflow the timer into no wait. */
+const MAX_REFRESH_WAIT_S = 15 * 60
 /**
  * The refresh token the server last refused (401/403). It is dead: a launch that
  * refreshed it ahead of `/auth/session` asked again from that request's 401 and
@@ -2111,6 +2118,8 @@ class ApiClientClass {
     if (refreshPromise) {
       return refreshPromise
     }
+    // The server's wait holds whoever asks: a request's 401, the launch, each socket reconnect.
+    if (Date.now() < refreshNotBefore) return 'failed'
 
     // Store promise BEFORE any await so concurrent callers see it immediately.
     const started = Date.now()
@@ -2139,6 +2148,14 @@ class ApiClientClass {
         if (!response.ok) {
           // 5xx is the server being unwell, not the token being bad.
           if (response.status >= 500) return 'failed'
+          // A limit is "later", not "no": both tokens stay, and the retry below waits as long as the server says.
+          if (response.status === 429) {
+            const { retryAfter } = await this.parseResponse(response, raw, '/api/mobile/auth/refresh')
+            // 60 s when it names no wait: what every other limited read in the app waits.
+            const wait = retryAfter && retryAfter > 0 ? retryAfter : DEFAULT_WAIT_S
+            refreshNotBefore = Date.now() + Math.min(wait, MAX_REFRESH_WAIT_S) * 1000
+            return 'failed'
+          }
           // A 403 is the server saying why — suspended, or a staff account
           // in the attendee app. Keep the sentence for the entry screen.
           if (response.status === 403) {
@@ -2218,6 +2235,8 @@ class ApiClientClass {
     })
     p.then((outcome) => {
       lastRefreshFailedAt = outcome === 'failed' ? Date.now() : 0
+      // Any answer makes the pending retry stale: a request that asked first would have it rotate the new token for nothing.
+      if (refreshRetryTimer) clearTimeout(refreshRetryTimer)
       if (outcome !== 'failed') {
         refreshRetryAttempt = 0
         return
@@ -2228,12 +2247,13 @@ class ApiClientClass {
         return
       }
       refreshRetryAttempt += 1
-      if (refreshRetryTimer) clearTimeout(refreshRetryTimer)
-      Logger.info('api', `Refresh did not complete; retrying in ${delay}ms`)
+      // A second past the server's wait: a clock corrected by a little must not have this one retry held back too.
+      const wait = Math.max(delay, refreshNotBefore - Date.now() + 1000)
+      Logger.info('api', `Refresh did not complete; retrying in ${wait}ms`)
       refreshRetryTimer = setTimeout(() => {
         refreshRetryTimer = null
         void this.refreshTokens()
-      }, delay)
+      }, wait)
     })
 
     return p
