@@ -13,7 +13,7 @@ import { GridFace } from '../../components/ds/GridFace'
 import { HoldToConfirm } from '../../components/ds/HoldToConfirm'
 import { MeetNextCard } from '../../components/ds/MeetNextCard'
 import { PersonCard, PersonCardContent, type PersonCardContentProps, type PersonCardPerson, type PersonState } from '../../components/ds/PersonCard'
-import { GroundProvider } from '../../components/ds/shared'
+import { font, GroundProvider } from '../../components/ds/shared'
 import { RevealBar } from '../../components/ds/RevealBar'
 import { RollingNumber } from '../../components/ds/RollingNumber'
 import { SectionHeader } from '../../components/ds/SectionHeader'
@@ -42,7 +42,7 @@ export default function DsP2Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={styles.display}>P2 · events and people</Text>
+        <Text style={[font('display', false), styles.display]}>P2 · events and people</Text>
         <Amenities />
         <EventCards />
         <Tonight />
@@ -66,7 +66,7 @@ export default function DsP2Preview() {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{title}</Text>
+      <Text style={[font('heading', false), styles.heading]}>{title}</Text>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <View style={styles.cells}>{children}</View>
     </View>
@@ -660,9 +660,9 @@ const ROAD = SPACE.xs
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLOR.ink },
   scroll: { paddingHorizontal: SPACE.gutter, gap: SPACE.xxl },
-  display: { ...TYPE.display, color: COLOR.textPrimary },
+  display: { color: COLOR.textPrimary },
   section: { gap: SPACE.md },
-  heading: { ...TYPE.heading, color: COLOR.textPrimary },
+  heading: { color: COLOR.textPrimary },
   note: { ...TYPE.meta, color: COLOR.textSecondary },
   cells: { gap: SPACE.lg },
   cell: { gap: SPACE.sm, maxWidth: CELL_WIDTH },

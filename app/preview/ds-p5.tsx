@@ -12,6 +12,7 @@ import { MomentReady } from '../../components/ds/MomentReady'
 import { MomentRecap, type MomentRecapProps } from '../../components/ds/MomentRecap'
 import type { MomentFace } from '../../components/ds/MomentStage'
 import { Orbs, type OrbSet, type OrbTime } from '../../components/ds/Orbs'
+import { font } from '../../components/ds/shared'
 import { Title } from '../../components/ds/Title'
 import { COLOR, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
 
@@ -98,7 +99,7 @@ export default function DsP5Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={styles.display}>P5 · sets and moments</Text>
+        <Text style={[font('display', false), styles.display]}>P5 · sets and moments</Text>
 
         <Section title="Moments" note="Each plays once from its button; tap anywhere to skip. Say hi, Keep looking, Open the Mix and Later close it.">
           {PLAYS.map((play) => (
@@ -208,7 +209,7 @@ function PourInPass() {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{title}</Text>
+      <Text style={[font('heading', false), styles.heading]}>{title}</Text>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <View style={styles.cells}>{children}</View>
     </View>
@@ -232,9 +233,9 @@ const RECAP_HEIGHT = 720
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLOR.ink },
   scroll: { paddingHorizontal: SPACE.gutter, gap: SPACE.xxl },
-  display: { ...TYPE.display, color: COLOR.textPrimary },
+  display: { color: COLOR.textPrimary },
   section: { gap: SPACE.md },
-  heading: { ...TYPE.heading, color: COLOR.textPrimary },
+  heading: { color: COLOR.textPrimary },
   note: { ...TYPE.meta, color: COLOR.textSecondary },
   cells: { gap: SPACE.lg },
   cell: { gap: SPACE.sm, maxWidth: CELL_WIDTH },

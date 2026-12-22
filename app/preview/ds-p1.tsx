@@ -13,7 +13,7 @@ import { RadioCard } from '../../components/ds/RadioCard'
 import { SearchField } from '../../components/ds/SearchField'
 import { SegmentedControl } from '../../components/ds/SegmentedControl'
 import { SettingsGroup, SettingsRow } from '../../components/ds/SettingsRow'
-import { type Ground, GroundProvider } from '../../components/ds/shared'
+import { font, type Ground, GroundProvider } from '../../components/ds/shared'
 import { Stepper } from '../../components/ds/Stepper'
 import { TabBar, type Tab } from '../../components/ds/TabBar'
 import { TextArea, TextField } from '../../components/ds/TextField'
@@ -41,7 +41,7 @@ export default function DsP1Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={styles.display}>P1 · inputs</Text>
+        <Text style={[font('display', false), styles.display]}>P1 · inputs</Text>
         <TextFields />
         <TextAreas />
         <DateFields />
@@ -64,7 +64,7 @@ export default function DsP1Preview() {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{title}</Text>
+      <Text style={[font('heading', false), styles.heading]}>{title}</Text>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <View style={styles.cells}>{children}</View>
     </View>
@@ -575,9 +575,9 @@ const TOP_STAGE = 96
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLOR.ink },
   scroll: { paddingHorizontal: SPACE.gutter, gap: SPACE.xxl },
-  display: { ...TYPE.display, color: COLOR.textPrimary },
+  display: { color: COLOR.textPrimary },
   section: { gap: SPACE.md },
-  heading: { ...TYPE.heading, color: COLOR.textPrimary },
+  heading: { color: COLOR.textPrimary },
   note: { ...TYPE.meta, color: COLOR.textSecondary },
   body: { ...TYPE.bodyStrong, color: COLOR.textPrimary },
   counter: { ...TYPE.label, color: COLOR.textSecondary, textAlign: 'center' },

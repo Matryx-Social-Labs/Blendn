@@ -49,7 +49,7 @@ it('the Banter title: its line fills the 48 dp circle row, never more', async ()
   expect(title.line).toBeCloseTo(SIZE.circleButtonAndroid)
 })
 
-it('the profile’s name, and its age in mono on the same line: the later span sets the line, so both ask for the same one', async () => {
+it('the profile’s name, and its age in mono on the same line: both ask for the same one', async () => {
   await render(<ProfileHeroStage testID="hero" width={390} photos={[]} name="Priya" age={26} seed="Quiet Heron" />)
   const name = drawn(screen.getByRole('header', { name: 'Priya, 26' }))
   expect(proportion(name)).toBeCloseTo(role('display'))

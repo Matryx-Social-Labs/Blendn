@@ -15,6 +15,7 @@ import { PollBubble, type PollBubbleProps } from '../../components/ds/PollBubble
 import { ReactionBar, ReactionPill } from '../../components/ds/ReactionBar'
 import { ReceiptMark } from '../../components/ds/ReceiptMark'
 import { ReplyPreview } from '../../components/ds/ReplyPreview'
+import { font } from '../../components/ds/shared'
 import { SwipeRow, type SwipeAction } from '../../components/ds/SwipeRow'
 import { SystemLine, SystemNotice } from '../../components/ds/SystemNotice'
 import { TypingIndicator } from '../../components/ds/TypingIndicator'
@@ -43,7 +44,7 @@ export default function DsP3Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={styles.display}>P3 · chat and gestures</Text>
+        <Text style={[font('display', false), styles.display]}>P3 · chat and gestures</Text>
         <LiveRoom />
         <Bubbles />
         <Reactions />
@@ -64,7 +65,7 @@ export default function DsP3Preview() {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{title}</Text>
+      <Text style={[font('heading', false), styles.heading]}>{title}</Text>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <View style={styles.cells}>{children}</View>
     </View>
@@ -569,9 +570,9 @@ const CELL_WIDTH = 360
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLOR.ink },
   scroll: { paddingHorizontal: SPACE.gutter, gap: SPACE.xxl },
-  display: { ...TYPE.display, color: COLOR.textPrimary },
+  display: { color: COLOR.textPrimary },
   section: { gap: SPACE.md },
-  heading: { ...TYPE.heading, color: COLOR.textPrimary },
+  heading: { color: COLOR.textPrimary },
   note: { ...TYPE.meta, color: COLOR.textSecondary },
   cells: { gap: SPACE.lg },
   cell: { gap: SPACE.sm, maxWidth: CELL_WIDTH },

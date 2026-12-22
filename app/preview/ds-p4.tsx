@@ -17,6 +17,7 @@ import { OfferCard } from '../../components/ds/OfferCard'
 import { RevealSheet, RevealSide, type RevealPerson } from '../../components/ds/RevealSheet'
 import { SessionSheet, type SessionTime } from '../../components/ds/SessionSheet'
 import { ShareSheet, type ShareTarget } from '../../components/ds/ShareSheet'
+import { font } from '../../components/ds/shared'
 import { Sheet } from '../../components/ds/Sheet'
 import { StoryCard } from '../../components/ds/StoryCard'
 import { Toast } from '../../components/ds/Toast'
@@ -45,7 +46,7 @@ export default function DsP4Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={styles.display}>P4 · the rest</Text>
+        <Text style={[font('display', false), styles.display]}>P4 · the rest</Text>
         <Notifications />
         <Banners onShow={(props) => setBanner({ props, key: Date.now() })} />
         <Ticks />
@@ -70,7 +71,7 @@ export default function DsP4Preview() {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{title}</Text>
+      <Text style={[font('heading', false), styles.heading]}>{title}</Text>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <View style={styles.cells}>{children}</View>
     </View>
@@ -655,9 +656,9 @@ const STORY_W = 270
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLOR.ink },
   scroll: { paddingHorizontal: SPACE.gutter, gap: SPACE.xxl },
-  display: { ...TYPE.display, color: COLOR.textPrimary },
+  display: { color: COLOR.textPrimary },
   section: { gap: SPACE.md },
-  heading: { ...TYPE.heading, color: COLOR.textPrimary },
+  heading: { color: COLOR.textPrimary },
   headingSmall: { ...TYPE.bodyStrong, color: COLOR.textPrimary, flex: 1 },
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   note: { ...TYPE.meta, color: COLOR.textSecondary },

@@ -31,7 +31,7 @@ function TipsContent() {
   const bar = useTopBarOverlay()
   const { fontScale } = useWindowDimensions()
   // The dot's centre is the first line's, at any text size.
-  const dotTop = drawnSize(TYPE.heading.lineHeight, fontScale, MAX_FONT_SCALE.heading) / 2 - NAME_LIFT - DOT / 2
+  const dotTop = (drawnSize(TYPE.heading.fontSize, fontScale, MAX_FONT_SCALE.heading) * TYPE.heading.lineHeight) / TYPE.heading.fontSize / 2 - NAME_LIFT - DOT / 2
   return (
     <View style={styles.container}>
       <ScrollView
