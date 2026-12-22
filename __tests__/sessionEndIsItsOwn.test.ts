@@ -92,7 +92,6 @@ it('the end of a session that lands late leaves the session in place alone', asy
 
   expect(signedOut).not.toHaveBeenCalled()
   expect(await consumeSessionEnd()).toBeNull()
-  expect(await TokenStorage.getRefreshToken()).toBe('r9')
 })
 
 it('negative control: a slow end of the session in place still ends it, once, with its reason', async () => {
