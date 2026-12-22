@@ -13,7 +13,7 @@ import { font } from '../../components/ds/shared'
 import { Sheet, type SheetProps } from '../../components/ds/Sheet'
 import { StateScreen } from '../../components/ds/StateScreen'
 import { Toast, type ToastKind } from '../../components/ds/Toast'
-import { COLOR, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
 
 /**
  * Every P0 system component in every state it draws, on demand
@@ -43,7 +43,7 @@ export default function DsP0Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={[font('display', false), styles.display]}>P0 · system</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P0 · system</Text>
         <Buttons />
         <IconButtons />
         <Loaders />

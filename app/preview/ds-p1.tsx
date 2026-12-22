@@ -20,7 +20,7 @@ import { TextArea, TextField } from '../../components/ds/TextField'
 import { Toggle } from '../../components/ds/Toggle'
 import { TopBar } from '../../components/ds/TopBar'
 import { Icon } from '../../components/ui/Icon'
-import { COLOR, MATERIAL, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
+import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
 import type { RoomButtonTarget } from '../../lib/roomButton'
 
 /**
@@ -41,7 +41,7 @@ export default function DsP1Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={[font('display', false), styles.display]}>P1 · inputs</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P1 · inputs</Text>
         <TextFields />
         <TextAreas />
         <DateFields />

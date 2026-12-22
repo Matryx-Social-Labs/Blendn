@@ -14,7 +14,7 @@ import type { MomentFace } from '../../components/ds/MomentStage'
 import { Orbs, type OrbSet, type OrbTime } from '../../components/ds/Orbs'
 import { font } from '../../components/ds/shared'
 import { Title } from '../../components/ds/Title'
-import { COLOR, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
 
 /**
  * P5, sets and moments (ROUND3 B4; guidelines/components/Moment*.html,
@@ -99,7 +99,7 @@ export default function DsP5Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={[font('display', false), styles.display]}>P5 · sets and moments</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P5 · sets and moments</Text>
 
         <Section title="Moments" note="Each plays once from its button; tap anywhere to skip. Say hi, Keep looking, Open the Mix and Later close it.">
           {PLAYS.map((play) => (

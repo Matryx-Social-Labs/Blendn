@@ -21,7 +21,7 @@ import { TimeRing } from '../../components/ds/TimeRing'
 import { TonightCard, type DeckEvent } from '../../components/ds/TonightCard'
 import { DoorCode, VenuePass } from '../../components/ds/VenuePass'
 import { Material } from '../../components/ui/Material'
-import { COLOR, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
 
 /**
  * Every P2 component in every state it draws, on demand (ROUND3 B4;
@@ -42,7 +42,7 @@ export default function DsP2Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={[font('display', false), styles.display]}>P2 · events and people</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P2 · events and people</Text>
         <Amenities />
         <EventCards />
         <Tonight />

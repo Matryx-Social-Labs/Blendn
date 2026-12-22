@@ -21,7 +21,7 @@ import { SystemLine, SystemNotice } from '../../components/ds/SystemNotice'
 import { TypingIndicator } from '../../components/ds/TypingIndicator'
 import { DayPill, UnreadDivider } from '../../components/ds/UnreadDivider'
 import type { ChatReaction } from '../../lib/chatReactions'
-import { COLOR, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
 
 /**
  * Every P3 chat and gesture component in every state it draws, on demand
@@ -44,7 +44,7 @@ export default function DsP3Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={[font('display', false), styles.display]}>P3 · chat and gestures</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P3 · chat and gestures</Text>
         <LiveRoom />
         <Bubbles />
         <Reactions />

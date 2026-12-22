@@ -21,7 +21,7 @@ import { font } from '../../components/ds/shared'
 import { Sheet } from '../../components/ds/Sheet'
 import { StoryCard } from '../../components/ds/StoryCard'
 import { Toast } from '../../components/ds/Toast'
-import { COLOR, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, RADIUS, SPACE, TYPE } from '../../lib/design/tokens'
 
 /**
  * Every P4 component in every state it draws (ROUND3 B4, "the rest of
@@ -46,7 +46,7 @@ export default function DsP4Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={[font('display', false), styles.display]}>P4 · the rest</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P4 · the rest</Text>
         <Notifications />
         <Banners onShow={(props) => setBanner({ props, key: Date.now() })} />
         <Ticks />
