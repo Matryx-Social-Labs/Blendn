@@ -128,7 +128,7 @@ describe('the irreversible row is hard to hit by accident', () => {
      */
     const src = SETTINGS()
     // No "Danger zone" label (naming review): the outline says it.
-    expect(src).toContain('<SettingsGroup danger>')
+    expect(src).toContain('<SettingsGroup danger ruledAbove>')
     // The row's title is `Deleting account…` while it runs, so it is found by its test id; Sign out comes before it.
     expect(src.indexOf('testID="settings-delete"')).toBeGreaterThan(src.indexOf('testID="settings-sign-out-everywhere"'))
     // Nothing follows it but the end of the list.
@@ -141,12 +141,12 @@ describe('the irreversible row is hard to hit by accident', () => {
     expect(src.match(/<SettingsRow[^>]*\bdestructive\b/g)).toHaveLength(1)
   })
 
-  it('separates every group from the next by a gap, not one card', () => {
-    // Six groups in one bordered card read as one block; each is its own SettingsGroup in a gapped column.
+  it('separates every group from the next: each is its own SettingsGroup, its label the room between them (mock-up 07)', () => {
+    // Six groups in one bordered card read as one block. The untitled ones stand apart instead: the ways out, and Delete's `danger`.
     const src = SETTINGS()
     // Seven since Blend'n+'s own group went with it (launch gate 5).
     expect(src.match(/<SettingsGroup\b/g)?.length).toBeGreaterThanOrEqual(7)
-    expect(src).toMatch(/content: \{[^}]*gap: DS_SPACE\.xl/)
+    expect(src).toMatch(/style=\{styles\.apart\}>\s*<SettingsGroup ruledAbove/)
   })
 })
 

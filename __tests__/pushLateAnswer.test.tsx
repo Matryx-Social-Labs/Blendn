@@ -81,10 +81,12 @@ it('Settings: a phone that has not answered is unknown, never "off" with a Turn 
   // Real time here: the hook renders through act, whose flush waits on timers. One PERMISSION_READ_MS of it.
   jest.useRealTimers()
   const { result } = await renderHook(() => useOsPush())
+  expect(result.current).toMatchObject({ known: false, pending: true })
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, PERMISSION_READ_MS + 100))
   })
-  expect(result.current.known).toBe(false)
+  // Given up on: still unknown, and `pending` is over, so a switch that waited on it is let go.
+  expect(result.current).toMatchObject({ known: false, pending: false })
   // It answers: Settings learns it on the next read.
   await act(async () => mockAnswer?.(GRANTED))
   mockNow = GRANTED
@@ -92,4 +94,8 @@ it('Settings: a phone that has not answered is unknown, never "off" with a Turn 
     await result.current.refresh()
   })
   expect(result.current).toMatchObject({ known: true, os: 'granted' })
+  // The session has its answer: the next screen shows it from its first frame.
+  const frames: unknown[] = []
+  await renderHook(() => frames.push(useOsPush()))
+  expect(frames[0]).toMatchObject({ os: 'granted', known: true, pending: false })
 }, PERMISSION_READ_MS * 3)

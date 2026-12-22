@@ -36,9 +36,9 @@ export function parsePrefs(raw: unknown): NotificationPrefs | null {
 }
 
 /** The same fact, as the push settings sentence says it. */
-export const PREFS_FOOT = 'These stop the push only; the bell still fills.'
+export const PREFS_FOOT = 'These stop the push only; the bell still fills'
 /** Said only while the Waves row is there. */
-export const WAVES_FOOT = 'Turning Waves off also stops its bell row.'
+export const WAVES_FOOT = 'Turning Waves off also stops its bell row'
 
 export const notificationPrefsApi = {
   get(): Promise<ApiResponse<unknown>> {

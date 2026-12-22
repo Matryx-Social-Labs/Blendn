@@ -5,7 +5,7 @@
 jest.mock('../components/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }))
 jest.mock('../lib/logger', () => ({ Logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } }))
 jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }))
-jest.mock('../lib/pushStatus', () => ({ useOsPush: () => ({ os: 'granted', known: true, refresh: jest.fn() }) }))
+jest.mock('../lib/pushStatus', () => ({ useOsPush: () => ({ os: 'granted', known: true, pending: false, refresh: jest.fn() }) }))
 jest.mock('../lib/pushDecline', () => ({ clearPushDeclined: jest.fn(async () => {}) }))
 jest.mock('../lib/notifications', () => ({
   initializePushNotifications: jest.fn(async () => null),

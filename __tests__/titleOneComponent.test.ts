@@ -4,7 +4,8 @@
  * its line and leaves every other title as the role says; a title styled by hand again would split again.
  *
  * Caught: `font(…'title'…)`, `TYPE.title` (a spread or a lookup) and PAGE_TITLE outside `components/ds/Title.tsx` and
- * `shared.ts` (which defines it). `PAGE_TITLE.lineHeight` stays allowed: a skeleton line's height is not a title.
+ * `shared.ts` (which defines it). `PAGE_TITLE.lineHeight` and `TYPE.title.lineHeight` stay
+ * allowed: the height of a skeleton line, or of the large header's one line (`lib/barGeometry`), is not a title.
  * ponytail: a regex scan; a role named through a variable (`font(role, …)`) escapes it.
  */
 import fs from 'fs'
@@ -26,7 +27,7 @@ export function handRolledTitles(src: string): string[] {
   return src
     .split('\n')
     .filter((line) => !/^\s*(\*|\/\/|import\b)/.test(line))
-    .filter((line) => /\bfont\([^)]*'title'/.test(line) || /\bTYPE(\.title\b|\[\s*'title'\s*\])/.test(line) || /\bPAGE_TITLE\b(?!\.lineHeight)/.test(line))
+    .filter((line) => /\bfont\([^)]*'title'/.test(line) || /\bTYPE(\.title\b(?!\.lineHeight)|\[\s*'title'\s*\])/.test(line) || /\bPAGE_TITLE\b(?!\.lineHeight)/.test(line))
     .map((line) => line.trim())
 }
 
@@ -37,6 +38,8 @@ describe('the title role is drawn by <Title> alone (SCRUM-1041)', () => {
     expect(handRolledTitles(`  title: { ...TYPE.title, color: COLOR.textPrimary },`)).toHaveLength(1)
     expect(handRolledTitles(`  name: { ...PAGE_TITLE, color },`)).toHaveLength(1)
     expect(handRolledTitles(`const TITLE_LINE = PAGE_TITLE.lineHeight`)).toEqual([])
+    expect(handRolledTitles(`  barTop(insetTop) + TYPE.title.lineHeight + BAR_BOTTOM`)).toEqual([])
+    expect(handRolledTitles(`  name: { ...TYPE.title, lineHeight: TYPE.title.lineHeight },`)).toHaveLength(1)
     expect(handRolledTitles(`<Title variant={hero ? 'title' : 'bodyStrong'} style={styles.ink}>`)).toEqual([])
   })
 

@@ -19,7 +19,8 @@ export const OFFERS_PUSH_OFF = 'Off while push is off'
 /** The consent words: what is asked (a notification), for what (an offer), from whom (a place), and that it stays private. */
 export const OFFERS_HINT = 'Get a notification when a place you keep going back to sends you an offer. They never learn who gets them.'
 
-export function OffersFromPlacesRow({ pushOff }: { pushOff: boolean }) {
+/** The account's offers switch. The screen draws the row only while `active`: a row that draws nothing still gets its group's line. */
+export function useOffersFromPlaces() {
   const { showToast } = useToast()
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [active, setActive] = useState(false)
@@ -47,17 +48,20 @@ export function OffersFromPlacesRow({ pushOff }: { pushOff: boolean }) {
       setSaving(false)
     }
   }
-  if (!active) return null
+  return { active, enabled, saving, flip }
+}
+
+export function OffersFromPlacesRow({ offers, pushOff }: { offers: ReturnType<typeof useOffersFromPlaces>; pushOff: boolean }) {
   return (
     <SettingsRow
       icon="gift"
       title="Offers from places"
       hint={pushOff ? OFFERS_PUSH_OFF : OFFERS_HINT}
       trail="switch"
-      value={!pushOff && enabled === true}
-      onValueChange={() => void flip()}
-      busy={saving}
-      disabled={pushOff || enabled === null}
+      value={!pushOff && offers.enabled === true}
+      onValueChange={() => void offers.flip()}
+      busy={offers.saving}
+      disabled={pushOff || offers.enabled === null}
       testID="settings-offers"
     />
   )

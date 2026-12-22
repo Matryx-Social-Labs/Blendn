@@ -6,7 +6,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, Dimensions, StyleSheet, Text } from 'react-native'
 
 import { RowsCard } from '../components/crews/RowsCard'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
@@ -234,6 +234,39 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
     expect(2 + ICON.control + 2 + flat('r').gap).toBe(36)
   })
 
+  // 01b item 19: mock-ups 08 (the phone's row) and 10 rule above the first row; 07 does not.
+  describe('ruledAbove', () => {
+    const above = () => screen.queryByTestId('g-line-above', { includeHiddenElements: true })
+    const ruled = (props: Partial<React.ComponentProps<typeof SettingsGroup>>) => (
+      <SettingsGroup testID="g" {...props}>
+        <SettingsRow title="Sounds" trail="external" onPress={jest.fn()} testID="r" />
+      </SettingsGroup>
+    )
+
+    it('draws the row divider’s line above the first row, over its first point, so the row stays its own height', async () => {
+      await render(ruled({ ruledAbove: true }))
+      await act(async () => {})
+      expect(StyleSheet.flatten(above()!.props.style)).toMatchObject({ height: 1, marginTop: 0, marginBottom: -1, backgroundColor: COLOR.divider })
+      expect(screen.getAllByTestId('g-divider', { includeHiddenElements: true })).toHaveLength(1)
+    })
+
+    it('is off unless asked for, and only a flat group draws it: a list and a card have their own edge (control)', async () => {
+      await render(ruled({}))
+      expect(above()).toBeNull()
+      await render(ruled({ ruledAbove: true, look: 'list' }))
+      expect(above()).toBeNull()
+      await render(ruled({ ruledAbove: true, look: 'card' }))
+      expect(above()).toBeNull()
+    })
+
+    it('Increase Contrast: at 50%, as the dividers', async () => {
+      jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+      await render(ruled({ ruledAbove: true }))
+      await act(async () => {})
+      expect(StyleSheet.flatten(above()!.props.style).backgroundColor).toBe(MATERIAL.hairlineIncreaseContrast)
+    })
+  })
+
   it('tall: 72 pt rows (mock 08 "Tell me about", all of mock 10); the default stays 64 (control)', async () => {
     await render(
       <SettingsGroup title="Tell me about" tall testID="g">
@@ -244,6 +277,143 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
     expect(flat('r').minHeight).toBe(72)
     await render(group())
     expect(flat('r').minHeight).toBe(64)
+  })
+
+  // 01b item 13, measured against mock-ups 07, 08, 10, 19 and 20. The heights are the default text size's: past it a row grows.
+  describe('a grouped row is as tall as the mock-up draws it', () => {
+    const line = () => StyleSheet.flatten(screen.getAllByTestId('g-divider', { includeHiddenElements: true })[0].props.style)
+    const textBox = () => StyleSheet.flatten(screen.getByTestId('r-text').props.style)
+    const arrowInset = () => StyleSheet.flatten(screen.queryByTestId('r-arrow', { includeHiddenElements: true })?.props.style)?.marginHorizontal
+    const atScale = (fontScale: number) => {
+      const window = { ...Dimensions.get('window'), fontScale }
+      Dimensions.set({ window, screen: window })
+    }
+    const before = Dimensions.get('window')
+    afterEach(() => Dimensions.set({ window: before, screen: before }))
+    const row = (look: 'flat' | 'list' | 'card', tall = false) => (
+      <SettingsGroup look={look} tall={tall} testID="g">
+        <SettingsRow icon="bell" title="Waves" hint="When someone waves" trail="chevron" onPress={jest.fn()} testID="r" />
+        <SettingsRow icon="bell" title="Matches" trail="chevron" onPress={jest.fn()} />
+      </SettingsGroup>
+    )
+
+    it.each(['flat', 'list', 'card'] as const)('%s: the divider is the row’s own last point, not one more under it', async (look) => {
+      await render(row(look))
+      await act(async () => {})
+      expect(line()).toMatchObject({ height: 1, marginTop: -1 })
+    })
+
+    it.each(['flat', 'list', 'card'] as const)('%s: the hint sits straight under the title', async (look) => {
+      await render(row(look))
+      await act(async () => {})
+      expect(textBox().gap).toBe(0)
+    })
+
+    it('a tall row holds a two-line hint in its 72: 4 above and below the 24 and two 20s', async () => {
+      atScale(1)
+      await render(row('flat', true))
+      await act(async () => {})
+      const { minHeight, paddingVertical } = flat('r')
+      expect({ minHeight, paddingVertical }).toEqual({ minHeight: 72, paddingVertical: 4 })
+      expect(2 * paddingVertical + TYPE.bodyStrong.lineHeight + 2 * TYPE.meta.lineHeight).toBe(72)
+    })
+
+    /** How tall the row comes out around `content` (jest has no layout), and what is left under it once the line is drawn. */
+    const drawn = (content: number) => {
+      const { minHeight, padding, paddingVertical = padding, paddingTop = paddingVertical, paddingBottom = paddingVertical } = flat('r')
+      return { tall: Math.max(minHeight, paddingTop + content + paddingBottom), under: paddingBottom + line().marginTop }
+    }
+    const lines = (hint: number) => TYPE.bodyStrong.lineHeight + hint * TYPE.meta.lineHeight
+
+    it.each([
+      ['a two-line hint (Show online status)', lines(2), 81],
+      ['a three-line hint (Friends can see I’m here)', lines(3), 101],
+      ['a 48 pt face (the account row)', 48, 65],
+      ['a one-line hint', lines(1), 64],
+      ['a title alone', lines(0), 64],
+    ])('flat: %s is as tall as mock-up 07 draws it, the line after the 8 and not over it', async (_, content, tall) => {
+      atScale(1)
+      await render(row('flat'))
+      await act(async () => {})
+      expect(drawn(content)).toEqual({ tall, under: 8 })
+    })
+
+    it.each([lines(1), lines(2)])('tall: holds its 72 around %d pt (control)', async (content) => {
+      atScale(1)
+      await render(row('flat', true))
+      await act(async () => {})
+      expect(drawn(content).tall).toBe(72)
+    })
+
+    it.each([['list', 56], ['card', 48]] as const)('%s: keeps %d, with the same above and below (control)', async (look, tall) => {
+      atScale(1)
+      await render(row(look))
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: tall, paddingVertical: 8 })
+      expect(flat('r').paddingBottom).toBeUndefined()
+    })
+
+    it('a row outside a group keeps 16 all round (control)', async () => {
+      await render(<SettingsRow icon="bell" title="Waves" testID="r" />)
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: 56, padding: 16 })
+      expect(flat('r').paddingBottom).toBeUndefined()
+    })
+
+    it('a row of a group that is not tall keeps its 8 at the default size (control)', async () => {
+      atScale(1)
+      await render(row('flat'))
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: 64, paddingVertical: 8 })
+    })
+
+    it('Delete’s group stands 24 from what is above it, and no other does', async () => {
+      const group = (danger: boolean) => (
+        <SettingsGroup danger={danger} testID="g">
+          <SettingsRow title="Delete account" onPress={jest.fn()} />
+        </SettingsGroup>
+      )
+      await render(group(true))
+      expect(flat('g').marginTop).toBe(24)
+      await render(group(false))
+      expect(flat('g')?.marginTop).toBeUndefined()
+    })
+
+    it('at the accessibility sizes a tall row grows past 72 and takes the 8 of every flat row', async () => {
+      atScale(3)
+      await render(row('flat', true))
+      await act(async () => {})
+      expect(flat('r')).toMatchObject({ minHeight: 72, paddingVertical: 8 })
+      expect(flat('r').height).toBeUndefined()
+    })
+
+    it.each(['chevron', 'external'] as const)('flat: the %s ends 2 pt inside the gutter', async (trail) => {
+      await render(
+        <SettingsGroup>
+          <SettingsRow title="Blocked" trail={trail} onPress={jest.fn()} testID="r" />
+        </SettingsGroup>
+      )
+      await act(async () => {})
+      expect(arrowInset()).toBe(2)
+    })
+
+    it.each(['list', 'card'] as const)('%s: the trail glyph ends on the edge, as mock-ups 19 and 20 draw it', async (look) => {
+      await render(row(look))
+      await act(async () => {})
+      expect(arrowInset()).toBeUndefined()
+    })
+
+    it.each([
+      ['on its own', (r: React.ReactElement) => r],
+      ['in a crew’s RowsCard', (r: React.ReactElement) => <RowsCard>{r}</RowsCard>],
+    ])('a row %s does not change: 2 between title and hint, 16 in, the chevron on its edge (control)', async (_, wrap) => {
+      await render(wrap(<SettingsRow icon="bell" title="Waves" hint="When someone waves" trail="chevron" onPress={jest.fn()} testID="r" />))
+      await act(async () => {})
+      expect(textBox().gap).toBe(2)
+      expect(flat('r')).toMatchObject({ minHeight: 56, padding: 16 })
+      expect(flat('r').paddingVertical).toBeUndefined()
+      expect(arrowInset()).toBeUndefined()
+    })
   })
 
   describe('look="list" (mock 19, About)', () => {
