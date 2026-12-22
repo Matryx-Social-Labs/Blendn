@@ -4,7 +4,7 @@
  * pass by name alone.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -54,7 +54,7 @@ jest.mock('../lib/networkStatus', () => ({
   subscribeNetworkState: () => () => {},
 }))
 
-import SettingsScreen from '../app/settings'
+import SettingsScreen, { ONLINE_STATUS_HINT } from '../app/settings'
 import { SheetHost } from '../components/SheetHost'
 import { apiClient } from '../lib/apiClient'
 import { H } from '../lib/haptics'
@@ -258,5 +258,67 @@ describe('offline and the load error', () => {
     await render(<Screen />)
     expect(await screen.findByTestId('settings-load-error')).toBeTruthy()
     expect(screen.queryByText('Offline. Showing what you had.')).toBeNull()
+  })
+})
+
+// D-070, mock-up 07 (data: unslop-spec). Negative control: dev's compact bar, 24 pt gaps, 40 pt face and centred Geist Mono version.
+describe('mock-up 07', () => {
+  const hidden = { includeHiddenElements: true }
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, hidden).props.style)
+  const content = () => StyleSheet.flatten(screen.getByTestId('settings-scroll').props.contentContainerStyle)
+
+  it('the large title, the page 12 under it, and nothing between the groups but their labels', async () => {
+    await render(<Screen />)
+    expect(await screen.findByTestId('settings-top-large')).toBeTruthy()
+    // No inset in this file: 2, the 40 row, 8, the 36 title, then 12.
+    expect(content().paddingTop).toBe(2 + 40 + 8 + 36 + 12)
+    expect(content().gap ?? 0).toBe(0)
+  })
+
+  it('the banner slot takes no room while empty, and 12 under a banner', async () => {
+    const view = await render(<Screen />)
+    await screen.findByTestId('settings-account')
+    expect(flat('settings-banners')?.paddingBottom).toBeUndefined()
+    await view.unmount()
+    mockOffline.mockReturnValue(true)
+    await render(<Screen />)
+    await screen.findByTestId('settings-offline')
+    expect(flat('settings-banners').paddingBottom).toBe(12)
+  })
+
+  it('your face is 48', async () => {
+    await render(<Screen />)
+    await screen.findByTestId('settings-account')
+    expect(flat('settings-account-face')).toMatchObject({ width: 48, height: 48 })
+  })
+
+  it('the ways out stand 16 apart with a line above them', async () => {
+    await render(<Screen />)
+    await screen.findByTestId('settings-sign-out')
+    expect(screen.getByTestId('settings-ways-out-line-above', hidden)).toBeTruthy()
+    expect(flat('settings-apart').marginTop).toBe(16)
+  })
+
+  it('a hint is a label, not a sentence: no final period', () => {
+    expect(ONLINE_STATUS_HINT).toEqual({
+      on: 'On: people at the same event see you listed there',
+      off: 'Off: you’re counted at events but not listed to other people there',
+    })
+  })
+
+  it('the version is a note on the gutter', async () => {
+    await render(<Screen />)
+    const version = StyleSheet.flatten((await screen.findByTestId('settings-version')).props.style)
+    expect(version).toMatchObject({ fontSize: 13, lineHeight: 20, marginTop: 12 })
+    expect(version.fontFamily).toMatch(/^Satoshi/)
+    expect(version.textAlign).toBeUndefined()
+  })
+
+  it('the list dissolves into the ink over the last 64, and its end scrolls clear of that', async () => {
+    await render(<Screen />)
+    await screen.findByTestId('settings-account')
+    expect(flat('settings-fade')).toMatchObject({ position: 'absolute', bottom: 0, height: 64 })
+    expect(screen.getByTestId('settings-fade', hidden).props.pointerEvents).toBe('none')
+    expect(content().paddingBottom).toBe(80)
   })
 })
