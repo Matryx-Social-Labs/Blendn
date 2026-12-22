@@ -103,17 +103,18 @@ export function MeIdentity({
         <Button kind={photo ? 'primary' : 'secondary'} size="md" icon="pencil" label="Edit profile" pressHaptic={false} onPress={onEdit} testID="me-edit" style={stacked ? undefined : styles.half} />
         <Button kind="secondary" size="md" icon="eye" label={PREVIEW_LABEL} onPress={onPreview} testID="me-preview" style={stacked ? undefined : styles.half} />
         {/* The label as the button sets it, laid out hidden: its width decides whether the pair fits side by side. */}
-        <Text
-          testID="me-preview-measure"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          numberOfLines={1}
-          maxFontSizeMultiplier={CONTROL_FONT_CAP}
-          onLayout={(e) => setPreviewLabelWidth(e.nativeEvent.layout.width)}
-          style={[font('control', bold), styles.measure]}
-        >
-          {PREVIEW_LABEL}
-        </Text>
+        {/* In a View that takes no touch: Android gives a tap to a clear Text on top, and this one lies over Edit profile. */}
+        <View testID="me-preview-measure-box" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measure}>
+          <Text
+            testID="me-preview-measure"
+            numberOfLines={1}
+            maxFontSizeMultiplier={CONTROL_FONT_CAP}
+            onLayout={(e) => setPreviewLabelWidth(e.nativeEvent.layout.width)}
+            style={font('control', bold)}
+          >
+            {PREVIEW_LABEL}
+          </Text>
+        </View>
       </View>
     </View>
   )

@@ -265,6 +265,12 @@ describe('mock-up 05', () => {
     // 354 of column: half is 173, less 32 of padding, the 16 glyph and its 8 gap: 117 for the words.
     await label(117)
     expect(flat('me-actions').flexDirection).toBe('row')
+    // The label it measures lies over Edit profile and must take no tap there; Android gives one to a clear Text (a `pointerEvents` on the Text itself is ignored).
+    expect(screen.getByTestId('me-preview-measure-box', { includeHiddenElements: true }).props.pointerEvents).toBe('none')
+    // It grows as the button's own label does.
+    const cap = (n: { props: { maxFontSizeMultiplier?: number } }) => n.props.maxFontSizeMultiplier
+    const [words, copy] = screen.getAllByText('See as others do', { includeHiddenElements: true })
+    expect(cap(words)).toBe(cap(copy))
     await label(117.5)
     expect(flat('me-actions').flexDirection).toBe('column')
     // A stacked button spans the column at its own height: `flex: 1` in a column would flatten it.
