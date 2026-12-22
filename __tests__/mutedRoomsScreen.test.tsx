@@ -3,7 +3,7 @@
  * own. Read from the Banter's own `GET /chat/groups`, page by page; scale from none to hundreds.
  */
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('../lib/logger', () => ({ Logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
@@ -178,6 +178,18 @@ describe('Muted rooms screen', () => {
       await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
       expect(await screen.findByText('Check your connection and try again.')).toBeTruthy()
       expect(screen.queryByText(spoken.error)).toBeNull()
+    })
+
+    it('is said on arrival, and again when Try again fails the same way', async () => {
+      const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+      const times = () => say.mock.calls.filter(([text]) => text === 'Your rooms didn’t load. Check your connection and try again.').length
+      getChatGroups.mockResolvedValue({ success: false, error: 'offline' })
+      await render(<MutedRoomsScreen />)
+      await screen.findByText('Your rooms didn’t load')
+      expect(times()).toBe(1)
+      await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+      await waitFor(() => expect(times()).toBe(2))
+      say.mockRestore()
     })
 
     it('and for a page missing', async () => {

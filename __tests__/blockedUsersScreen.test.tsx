@@ -19,6 +19,7 @@ jest.mock('../lib/sheet', () => ({ ...jest.requireActual('../lib/sheet'), showSh
 
 import { AccessibilityInfo } from 'react-native'
 import BlockedUsers from '../app/blocked-users'
+import { unblockUser } from '../lib/safetyUtils'
 
 const mockAnnounce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
 
@@ -149,6 +150,14 @@ describe('D-107: a failed read stands at the foot, where the empty page does', (
     atFoot()
   })
 
+  it('with blocked crews above it', async () => {
+    mockHiddenCrews.mockResolvedValue(crewsAnswer(1))
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    expect(await screen.findByText('Crew 0')).toBeTruthy()
+    atFoot()
+  })
+
   it('shows the server’s own sentence when it wrote one', async () => {
     mockFetch.mockResolvedValue({ ok: false, error: 'Too many requests. Try again in a minute.', errorCode: 'RATE_LIMITED' })
     await render(<BlockedUsers />)
@@ -166,6 +175,38 @@ describe('D-107: a failed read stands at the foot, where the empty page does', (
     expect(times()).toBe(1)
     await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
     expect(times()).toBe(2)
+    say.mockRestore()
+  })
+
+  it('says nothing once the page is left with Try again on its way', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    mockFetch.mockResolvedValueOnce({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    let answer: (value: unknown) => void = () => {}
+    mockFetch.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    await userEvent.press(again)
+    say.mockClear()
+    await screen.unmount()
+    await act(async () => answer({ ok: false, error: 'offline' }))
+    expect(say).not.toHaveBeenCalled()
+    say.mockRestore()
+  })
+
+  it('over people on screen, leaves nothing behind: not said, and not the page after the last unblock', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    mockFetch.mockResolvedValueOnce(ok([user(1)])).mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Person 1')
+    const pull = () => act(async () => screen.getByTestId('blocked-users-list').props.refreshControl.props.onRefresh())
+    await pull()
+    await pull()
+    expect(say).not.toHaveBeenCalled()
+    jest.mocked(unblockUser).mockResolvedValueOnce({ success: true, message: 'User unblocked' })
+    await userEvent.press(screen.getByRole('button', { name: /^Unblock/ }))
+    await act(async () => mockShowSheet.mock.calls[0][0].actions[0].run())
+    expect(await screen.findByText('Nobody blocked')).toBeTruthy()
+    expect(screen.queryByText('Blocked didn’t load')).toBeNull()
     say.mockRestore()
   })
 })
