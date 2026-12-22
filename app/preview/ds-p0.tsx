@@ -305,6 +305,14 @@ function Settings() {
           <SettingsRow icon="users" title="Member since" hint="2026" />
         </SettingsGroup>
       </Cell>
+      <Cell label="list with a hint, and single (19, 20)" testID="ds-settings-group-hung">
+        <SettingsGroup look="list">
+          <SettingsRow icon="scale" title="Grievances" hint="The officer’s name, the company and where to write to them" trail="external" onPress={() => {}} />
+        </SettingsGroup>
+        <SettingsGroup look="single">
+          <SettingsRow icon="circle-question-mark" title="Help center" hint="Answers to the common questions" trail="external" onPress={() => {}} />
+        </SettingsGroup>
+      </Cell>
       <Cell label="danger zone · flat, red (34)" testID="ds-settings-group-danger">
         <SettingsGroup title="Danger zone" danger>
           <SettingsRow icon="trash" title="Delete account" trail="chevron" destructive onPress={() => {}} />

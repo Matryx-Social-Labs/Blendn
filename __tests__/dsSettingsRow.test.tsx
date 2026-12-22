@@ -303,7 +303,7 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(line()).toMatchObject({ height: 1, marginTop: -1 })
     })
 
-    it.each(['flat', 'list', 'card'] as const)('%s: the hint sits straight under the title', async (look) => {
+    it.each(['flat', 'card'] as const)('%s: the hint sits straight under the title', async (look) => {
       await render(row(look))
       await act(async () => {})
       expect(textBox().gap).toBe(0)
@@ -417,6 +417,63 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       const lines = screen.getAllByTestId('g-divider', { includeHiddenElements: true })
       expect(lines).toHaveLength(1)
       expect(StyleSheet.flatten(lines[0].props.style)).toMatchObject({ height: 1, backgroundColor: COLOR.hairline })
+    })
+  })
+
+  // 01b item 23: the two looks as mock-ups 19 and 20 draw them, and the lone row under 20's button.
+  describe('rows as mock-ups 19 and 20 draw them', () => {
+    const LOOKS = ['flat', 'list', 'card', 'single'] as const
+    const row = (look: (typeof LOOKS)[number], hint?: string) => (
+      <SettingsGroup look={look} testID="g">
+        <SettingsRow icon="scale" title="Grievances" hint={hint} trail="external" onPress={jest.fn()} testID="r" />
+      </SettingsGroup>
+    )
+    const strokes = (size: number) => screen.root!.queryAll((n) => n.props.width === size && !!n.props.stroke).map((n) => n.props.stroke)
+    const draw = async (el: React.ReactElement) => {
+      await render(el)
+      await act(async () => {})
+    }
+
+    it.each([
+      ['list', 400, COLOR.textSecondary, ICON.inline, COLOR.textTertiary],
+      ['card', 400, COLOR.textTertiary, ICON.control, COLOR.textSecondary],
+      ['single', 500, COLOR.textTertiary, ICON.inline, COLOR.textTertiary],
+      ['flat', 500, COLOR.textSecondary, ICON.control, COLOR.textSecondary],
+    ] as const)('%s: the title at %i, its glyph and its arrow (flat is the control)', async (look, weight, glyph, arrow, arrowInk) => {
+      await draw(row(look))
+      expect(StyleSheet.flatten(screen.getByText('Grievances').props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[weight], fontSize: 16, lineHeight: 24 })
+      expect(strokes(ICON.control)[0]).toBe(glyph)
+      expect(strokes(arrow).at(-1)).toBe(arrowInk)
+    })
+
+    it('list: a row with a hint has 16 above and below and 4 between its lines, its glyph and arrow level with the title', async () => {
+      await draw(row('list', 'Grievance officer'))
+      expect(flat('r')).toMatchObject({ paddingVertical: 16, alignItems: 'flex-start', gap: 16 })
+      expect(flat('r-text').gap).toBe(4)
+      for (const id of ['r-glyph', 'r-arrow']) expect(StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)).toMatchObject({ justifyContent: 'center' })
+    })
+
+    it('list: a row without one stays 56, centred (control)', async () => {
+      await draw(row('list'))
+      expect(flat('r')).toMatchObject({ minHeight: 56, paddingVertical: 8, alignItems: 'center' })
+    })
+
+    it('single: 78 with its two lines, no side padding, 12 to the text', async () => {
+      await draw(row('single', 'Answers'))
+      expect(flat('g-card')).toMatchObject({ borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLOR.hairline })
+      expect(flat('r')).toMatchObject({ paddingVertical: 16, paddingHorizontal: 0, gap: 12, alignItems: 'center' })
+      expect(flat('r-text').gap).toBe(0)
+      expect(screen.queryByTestId('g-divider', { includeHiddenElements: true })).toBeNull()
+    })
+
+    it.each([
+      ['on its own', (r: React.ReactElement) => r],
+      ['in a flat group', (r: React.ReactElement) => <SettingsGroup>{r}</SettingsGroup>],
+    ])('a row %s with a hint does not change: centred, the title at 500 (control)', async (_, wrap) => {
+      await draw(wrap(<SettingsRow icon="scale" title="Grievances" hint="Grievance officer" trail="external" onPress={jest.fn()} testID="r" />))
+      expect(flat('r').alignItems).toBe('center')
+      expect(StyleSheet.flatten(screen.getByText('Grievances').props.style).fontFamily).toBe(FONT_FAMILY.brand[500])
+      expect(strokes(ICON.control)).toEqual(expect.arrayContaining([COLOR.textSecondary]))
     })
   })
 

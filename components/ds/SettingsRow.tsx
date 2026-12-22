@@ -1,9 +1,9 @@
 import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { Icon, type IconName } from '../ui/Icon'
-import { COLOR, ICON, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
+import { COLOR, ICON, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { OPACITY } from '../../lib/theme'
 import { Spinner } from './Loader'
@@ -69,9 +69,10 @@ SwitchCardContext.displayName = 'SwitchCard'
 /**
  * How a SettingsGroup draws its rows (D-070, decided per advisor). `flat` (mock-ups 07, 08, 10): on the page, the gutter their
  * inset, 64 tall (72 `tall`), the glyph 2 in either side. `list` (19): 56 tall, the glyph on the edge, a 16 pt trail glyph.
- * `card` (20): 48 tall, 16 in, inside a 10% outline.
+ * `card` (20): 48 tall, 16 in, inside a 10% outline. `single` (20's Help center): one row between two 10% lines, 16 above and
+ * below, 12 to the text, a 16 pt trail glyph. In `list` and `card` the title is 400.
  */
-export type SettingsLook = 'flat' | 'list' | 'card'
+export type SettingsLook = 'flat' | 'list' | 'card' | 'single'
 const GroupedContext = createContext<{ look: SettingsLook; tall: boolean } | null>(null)
 
 const rowProps = (row: unknown) => (isValidElement(row) ? (row.props as Partial<SettingsRowProps>) : null)
@@ -141,7 +142,14 @@ export function SettingsRow({
   // Text and an accessory share a row that wraps: past the text's measure the accessory goes under it (`useMinMeasure`).
   const beside = !!accessory && !stacked
   const ink = destructive ? COLOR.destructive : COLOR.textPrimary
-  const listTrail = grouped?.look === 'list'
+  const look = grouped?.look
+  const smallTrail = look === 'list' || look === 'single'
+  const titleRole = look === 'list' || look === 'card' ? 'body' : 'bodyStrong'
+  const quietGlyph = look === 'card' || look === 'single'
+  // A list row with a hint (mock-up 19's Grievances): its glyph and arrow stand level with the title, in a box its line's height.
+  const hung = look === 'list' && !!hint
+  const { fontScale } = useWindowDimensions()
+  const level = hung && { height: TYPE.body.lineHeight * Math.min(fontScale, MAX_FONT_SCALE.body), justifyContent: 'center' as const }
   const press = isSwitch
     ? () => {
         H.toggle(!value)
@@ -150,8 +158,8 @@ export function SettingsRow({
     : onPress
   const external = trail === 'external' ? `, ${opens}` : ''
   const words = (
-    <View testID={testID && `${testID}-text`} style={[stacked ? styles.textStacked : beside ? [styles.textBeside, measure] : styles.text, grouped && styles.textGrouped]}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('bodyStrong', bold), { color: ink }]}>
+    <View testID={testID && `${testID}-text`} style={[stacked ? styles.textStacked : beside ? [styles.textBeside, measure] : styles.text, grouped && styles.textGrouped, hung && styles.textHung]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE[titleRole]} style={[font(titleRole, bold), { color: ink }]}>
         {title}
       </Text>
       {hint ? (
@@ -186,6 +194,7 @@ export function SettingsRow({
       style={({ pressed }) => [
         styles.row,
         grouped && LOOK_ROW[grouped.look],
+        hung && styles.rowHung,
         grouped?.tall && styles.rowTall,
         // The 72 is the default size's: past it the row grows, and at the accessibility sizes keeps the flat row's 8.
         grouped?.tall && !large && styles.rowTallSnug,
@@ -198,8 +207,8 @@ export function SettingsRow({
     >
       {leading ??
         (icon ? (
-          <View testID={testID && `${testID}-glyph`} style={grouped?.look === 'flat' && styles.glyphFlat}>
-            <Icon name={icon} size={ICON.control} color={destructive ? COLOR.destructive : COLOR.textSecondary} />
+          <View testID={testID && `${testID}-glyph`} style={[look === 'flat' && styles.glyphFlat, level]}>
+            <Icon name={icon} size={ICON.control} color={destructive ? COLOR.destructive : quietGlyph ? COLOR.textTertiary : COLOR.textSecondary} />
           </View>
         ) : null)}
       {beside ? (
@@ -222,11 +231,11 @@ export function SettingsRow({
         </View>
       ) : null}
       {trail === 'chevron' || trail === 'external' ? (
-        <View testID={testID && `${testID}-arrow`} style={grouped?.look === 'flat' && styles.glyphFlat}>
+        <View testID={testID && `${testID}-arrow`} style={[look === 'flat' && styles.glyphFlat, level]}>
           <Icon
             name={trail === 'chevron' ? 'chevron-right' : 'external-link'}
-            size={listTrail ? ICON.inline : ICON.control}
-            color={contrast ? COLOR.textPrimary : listTrail ? COLOR.textTertiary : COLOR.textSecondary}
+            size={smallTrail ? ICON.inline : ICON.control}
+            color={contrast ? COLOR.textPrimary : smallTrail ? COLOR.textTertiary : COLOR.textSecondary}
           />
         </View>
       ) : null}
@@ -242,7 +251,7 @@ export function SettingsRow({
  * Settings rows under a section label (D-070), in sentence case as written: `sectionLabel` 14/20 at 500. `flat` (mock-up 07):
  * no card, the rows on the page with the screen's gutter as their inset, a full-width 0.08 divider under each. `list` (19): a
  * 10% line above and below and 10% dividers between the rows, inset to the text. `card` (20): a 10% outline at radius 16,
- * 10% dividers between the rows. The Danger zone (mock-up 34, decided per advisor): flat rows, the label and glyph in red, no
+ * 10% dividers between the rows. `single` (20): a 10% line above and below its one row. The Danger zone (mock-up 34, decided per advisor): flat rows, the label and glyph in red, no
  * outline. Increase Contrast: the lines at 50%, the label white.
  */
 export function SettingsGroup({
@@ -330,6 +339,10 @@ const styles = StyleSheet.create({
   rowList: { minHeight: SIZE.row, paddingVertical: SPACE.sm, paddingHorizontal: 0, gap: SPACE.lg },
   // Card (mock-up 20): 48 tall, 16 in, 12 to the text.
   rowCard: { minHeight: SIZE.control, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.lg, gap: SPACE.md },
+  // A list row with a hint (mock-up 19's Grievances): 16 above and below, everything from its first line.
+  rowHung: { alignItems: 'flex-start', paddingVertical: SPACE.lg },
+  // Single (mock-up 20's Help center): 78 with its two lines of text and the rules above and below.
+  rowSingle: { minHeight: SIZE.row, paddingVertical: SPACE.lg, paddingHorizontal: 0, gap: SPACE.md },
   // 2 either side of a 20 pt glyph, the leading one and the arrow (mock-up 07 flow.css:16-17): the text at gutter + 36.
   glyphFlat: { marginHorizontal: SPACE.xxs },
   /** Stacked: a column at the card's width, everything from its leading edge. */
@@ -339,6 +352,7 @@ const styles = StyleSheet.create({
   textStacked: { alignSelf: 'stretch', gap: SPACE.xxs },
   // In a group the hint sits straight under the title (mock-ups 07, 08, 10).
   textGrouped: { gap: 0 },
+  textHung: { gap: SPACE.xs },
   trail: { flexDirection: 'row', alignItems: 'center', gap: SPACE.lg },
   accessory: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, flexShrink: 1 },
   /** The text and its accessory: a row that wraps, so the accessory goes under the text rather than squeeze it (RC drive 3, "Make / a / crew"). */
@@ -359,5 +373,5 @@ const styles = StyleSheet.create({
   groupCard: { borderWidth: 1, borderColor: COLOR.hairline, borderRadius: RADIUS.card, overflow: 'hidden' },
 })
 
-const LOOK_ROW = { flat: styles.rowFlat, list: styles.rowList, card: styles.rowCard } as const
-const LOOK_GROUP = { list: styles.groupList, card: styles.groupCard } as const
+const LOOK_ROW = { flat: styles.rowFlat, list: styles.rowList, card: styles.rowCard, single: styles.rowSingle } as const
+const LOOK_GROUP = { list: styles.groupList, card: styles.groupCard, single: styles.groupList } as const
