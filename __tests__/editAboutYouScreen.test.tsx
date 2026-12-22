@@ -47,6 +47,7 @@ import { router } from 'expo-router'
 import EditAboutYouScreen, { LANGUAGES_SHOWN } from '../app/edit-about-you'
 import { apiClient, ProfileCache } from '../lib/apiClient'
 import { resetModalTurns } from '../lib/modalTurn'
+import { atScale, resetScale } from './helpers/ax'
 
 const api = apiClient as unknown as Record<string, jest.Mock>
 
@@ -214,6 +215,55 @@ describe('fields as rows that open sheets (Me + settings A 04)', () => {
     await done('home-state')
     await save()
     expect(rowHint('home-state', 'Not saved: you’ve changed this three times today. Try again tomorrow.')).toBeTruthy()
+  })
+})
+
+describe('as mock-up 10 draws it (D-070)', () => {
+  beforeEach(() => atScale(1))
+  afterEach(resetScale)
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
+  const page = () => StyleSheet.flatten(screen.getByTestId('about-you-scroll').props.contentContainerStyle)
+
+  it('the title is large, the line about it 8 under, and the rows 16 under that', async () => {
+    await open()
+    expect(StyleSheet.flatten(within(screen.getByTestId('about-you-top-large')).getByText('Shown when you share one').props.style)).toMatchObject({ fontSize: 28, lineHeight: 36 })
+    expect(flat('about-you-bar')).toMatchObject({ position: 'absolute', top: 0 })
+    // No status bar in this suite: 2, the arrow's 40, 8, the title's 36, and 8.
+    expect(page().paddingTop).toBe(94)
+    expect(StyleSheet.flatten(screen.getByText(/^On cards only when/).props.style)).toMatchObject({ fontSize: 14, lineHeight: 20, marginBottom: 16 })
+    // "On your card" carries its own 24 over it, so nothing else stands between the groups.
+    expect(page().gap ?? 0).toBe(0)
+  })
+
+  it('a title that grew takes the page down with it', async () => {
+    await open()
+    await act(async () => {
+      fireEvent(screen.getByTestId('about-you-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 402, height: 190 } } })
+    })
+    expect(page().paddingTop).toBe(188)
+  })
+
+  it('every row is 72 tall; the first group is ruled over its first row, "On your card" is not', async () => {
+    await open()
+    for (const row of ['languages', 'home-state', 'sign', 'this-or-that']) expect(flat(`about-you-row-${row}`).minHeight).toBe(72)
+    for (const row of ['sign', 'badges', 'shows-up']) expect(flat(`about-you-show-${row}`).minHeight).toBe(72)
+    expect(screen.getByTestId('about-you-rows-line-above', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.queryByTestId('about-you-on-card-line-above', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('Save stands on the page at its foot, with no bar behind it', async () => {
+    await open()
+    expect(within(screen.getByTestId('about-you-dock')).getByTestId('about-you-save')).toBeTruthy()
+    expect(flat('about-you-dock').backgroundColor).toBeUndefined()
+    // A phone with no home indicator, as this suite's.
+    expect(flat('about-you-dock').paddingBottom).toBe(24)
+  })
+
+  it('what it says when it could not load is centred in the page under the bar, not behind it', async () => {
+    api.getProfileOptions.mockResolvedValueOnce({ success: false, error: 'offline' })
+    await render(<EditAboutYouScreen />)
+    await waitFor(() => expect(screen.getByText('Couldn’t load this')).toBeTruthy())
+    expect(flat('about-you-state').paddingTop).toBe(98)
   })
 })
 
@@ -742,14 +792,20 @@ describe('a partly saved profile (the sweep §4): the sentence goes under the fi
     expect(screen.queryByText(LIMIT)).toBeNull()
   })
 
-  it('scrolls the first refused field into view', async () => {
+  it('scrolls the first refused field into view, clear of the pinned bar', async () => {
     refuse('RATE_LIMITED')
     await open()
     const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo').mockImplementation(() => {})
+    await act(async () => {
+      fireEvent(screen.getByTestId('about-you-rows-frame'), 'layout', { nativeEvent: { layout: { x: 0, y: 150, width: 354, height: 288 } } })
+    })
     await openRow('home-state')
     await tap('Goa')
     await save()
     expect(scrollTo).toHaveBeenCalledTimes(1)
+    // To just under the pinned bar (98), not behind it.
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 52 }))
+    scrollTo.mockRestore()
   })
 })
 

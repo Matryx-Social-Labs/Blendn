@@ -1,10 +1,10 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Button } from '../components/ds/Button'
 import { ChipSet } from '../components/ds/ChipSet'
+import { Dock } from '../components/ds/Dock'
 import { WhoSees } from '../components/profile/WhoSees'
 import { FieldLabelCase, FieldNotes } from '../components/ds/TextField'
 import { SegmentedControl } from '../components/ds/SegmentedControl'
@@ -40,6 +40,7 @@ import { useReducedMotion } from '../lib/motion'
 import { queryCache } from '../lib/queryCache'
 import { refreshAuthUser, useAuth } from '../lib/useAuth'
 import { useHomeCountry } from '../lib/homeCity'
+import { useTopBarOverlay } from '../lib/useTopBarState'
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 /** "up to five" from the server's cap (the design wrote "up to three"; the server's number is the true one). */
@@ -95,7 +96,7 @@ const SIGN_LINE = 'Your sign shows next to your age. A fun line on cards — “
 function EditAboutYouScreenContent() {
   const { user: authUser } = useAuth()
   const { showToast } = useToast()
-  const insets = useSafeAreaInsets()
+  const bar = useTopBarOverlay({ large: true })
   const [options, setOptions] = useState<ProfileOptions | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [loaded, setLoaded] = useState<AboutYou>(NO_ABOUT_YOU)
@@ -111,9 +112,6 @@ function EditAboutYouScreenContent() {
   const country = useHomeCountry(authUser?.id)
   const shown = options
   const [attempt, setAttempt] = useState(0)
-  const [scrolled, setScrolled] = useState(false)
-  // The bar only needs to hear when the scroll crosses the top, not every frame of it.
-  const scrolledRef = useRef(false)
   /** What the server refused, per field, in a sentence under it; cleared when the person changes that field. */
   const [tierBError, setTierBError] = useState<Partial<Record<TierBField, string>>>({})
   const clearError = (field: TierBField) => setTierBError((e) => (e[field] ? { ...e, [field]: undefined } : e))
@@ -273,7 +271,7 @@ function EditAboutYouScreenContent() {
   /** The rows, where a refusal is said, scrolled to just under the bar. */
   const scrollToFirstRefused = (refused: Partial<Record<TierBField, string>>) => {
     if (!Object.values(refused).some(Boolean)) return
-    scrollRef.current?.scrollTo({ y: Math.max(0, (rowsY.current ?? 0) - SPACE.lg), animated: !reduceMotion })
+    scrollRef.current?.scrollTo({ y: Math.max(0, (rowsY.current ?? 0) - bar.contentTop), animated: !reduceMotion })
   }
 
   const invalidate = (userId: string) => {
@@ -312,14 +310,8 @@ function EditAboutYouScreenContent() {
   })
   return (
     <View style={styles.screen}>
-      <TopBar
-        title="Shown when you share one"
-        state={scrolled ? 'scrolled' : 'rest'}
-        onBack={() => router.back()}
-        testID="about-you-top"
-      />
       {loadFailed ? (
-        <View style={styles.state}>
+        <View testID="about-you-state" style={[styles.state, { paddingTop: bar.contentTop }]}>
           <StateScreen
             icon="cloud-off"
             title="Couldn’t load this"
@@ -332,21 +324,16 @@ function EditAboutYouScreenContent() {
         <ScrollView
           ref={scrollRef}
           testID="about-you-scroll"
-          contentContainerStyle={[styles.content, { paddingBottom: SPACE.xxl + toastInset }]}
-          onScroll={(e) => {
-            const past = e.nativeEvent.contentOffset.y > 0
-            if (past === scrolledRef.current) return
-            scrolledRef.current = past
-            setScrolled(past)
-          }}
-          scrollEventThrottle={16}
+          contentContainerStyle={[styles.content, { paddingTop: bar.contentTop - SPACE.xs, paddingBottom: SPACE.xxl + toastInset }]}
+          scrollIndicatorInsets={{ top: bar.indicatorTop }}
           keyboardShouldPersistTaps="handled"
+          {...bar.scrollProps}
         >
           <Intro />
           {options ? (
             <>
-              <View onLayout={(e) => (rowsY.current = e.nativeEvent.layout.y)}>
-                <SettingsGroup>
+              <View testID="about-you-rows-frame" onLayout={(e) => (rowsY.current = e.nativeEvent.layout.y)}>
+                <SettingsGroup tall ruledAbove testID="about-you-rows">
                   {rows.map((row) => (
                     <SettingsRow
                       key={row}
@@ -361,8 +348,8 @@ function EditAboutYouScreenContent() {
                   ))}
                 </SettingsGroup>
               </View>
-              <SettingsGroup title="On your card" testID="about-you-on-card">
-                <SettingsRow icon="eye" title="Show my sign" trail="switch" value={signOn} onValueChange={toggleSign} />
+              <SettingsGroup title="On your card" tall testID="about-you-on-card">
+                <SettingsRow icon="eye" title="Show my sign" trail="switch" value={signOn} onValueChange={toggleSign} testID="about-you-show-sign" />
                 <SettingsRow
                   icon="badge-check"
                   title="Show my badges"
@@ -370,6 +357,7 @@ function EditAboutYouScreenContent() {
                   trail="switch"
                   value={form.showBadges}
                   onValueChange={(v) => setForm((f) => ({ ...f, showBadges: v }))}
+                  testID="about-you-show-badges"
                 />
                 <SettingsRow
                   icon="calendar-check"
@@ -378,6 +366,7 @@ function EditAboutYouScreenContent() {
                   trail="switch"
                   value={form.showsUpBadge}
                   onValueChange={(v) => setForm((f) => ({ ...f, showsUpBadge: v }))}
+                  testID="about-you-show-shows-up"
                 />
               </SettingsGroup>
             </>
@@ -385,11 +374,14 @@ function EditAboutYouScreenContent() {
         </ScrollView>
       )}
       {loadFailed ? null : (
-        // Pinned at the foot (board A 04): the bar's one line keeps the screen's whole name, and Save is the one full gradient.
-        <View style={[styles.footer, { paddingBottom: insets.bottom + SPACE.sm }]}>
+        // At the foot, on the page itself (mock-up 10): Save is the one full gradient.
+        <Dock glass={false} testID="about-you-dock">
           <Button kind="primary" size="lg" label="Save" loading={saving} disabled={saving || !options} onPress={() => void save()} testID="about-you-save" />
-        </View>
+        </Dock>
       )}
+      <View testID="about-you-bar" style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
+        <TopBar large title="Shown when you share one" state={bar.state} onBack={() => router.back()} testID="about-you-top" />
+      </View>
       {options ? (
         <>
           <Sheet {...sheetFor('languages')}>
@@ -514,14 +506,10 @@ function BirthdaySign({ text, onPress }: { text: string; onPress: () => void }) 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLOR.ink },
-  footer: { paddingHorizontal: SPACE.gutter, paddingTop: SPACE.sm, backgroundColor: COLOR.ink },
-  content: {
-    paddingHorizontal: SPACE.gutter,
-    paddingTop: SPACE.sm,
-    gap: SPACE.lg,
-  },
+  // No gap: a group's own label carries the room above and below it (mock-up 10).
+  content: { paddingHorizontal: SPACE.gutter },
   state: { flex: 1, paddingHorizontal: SPACE.gutter, justifyContent: 'center' },
-  intro: { color: COLOR.textSecondary },
+  intro: { color: COLOR.textSecondary, marginBottom: SPACE.lg },
   ink: { color: COLOR.textPrimary },
   birthday: { minHeight: SIZE.targetAndroid, justifyContent: 'center' },
   sheetBody: { gap: SPACE.md },
