@@ -199,3 +199,8 @@ describe('mock-up 20', () => {
     }
   })
 })
+
+it('the line that says nothing is sent yet grows to twice its size, as it did before', async () => {
+  await render(<SupportScreen />)
+  expect(screen.getByText(/^Nothing is sent until/).props.maxFontSizeMultiplier).toBe(2)
+})

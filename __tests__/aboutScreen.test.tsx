@@ -6,7 +6,7 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import * as WebBrowser from 'expo-web-browser'
-import { Dimensions, Linking, StyleSheet } from 'react-native'
+import { AccessibilityInfo, Dimensions, Linking, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -196,4 +196,14 @@ describe('mock-up 19', () => {
     await act(async () => fireEvent.press(screen.getByTestId('about-version')))
     expect(screen.queryByTestId('about-version-copied', hidden)).toBeNull()
   })
+})
+
+it.each([
+  [true, COLOR.textPrimary],
+  [false, COLOR.textSecondary],
+])('Increase Contrast %s: the Map data label is %s, as every section label', async (dark, ink) => {
+  jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(dark)
+  await render(<AboutScreen />)
+  await act(async () => {})
+  expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Map data' }).props.style).color).toBe(ink)
 })

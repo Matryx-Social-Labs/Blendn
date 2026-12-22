@@ -146,7 +146,7 @@ export default function SupportScreen() {
               />
             </SettingsGroup>
           </View>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.note]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('note', bold), styles.note]}>
             Nothing is sent until you press Send in your mail app.
           </Text>
         </View>

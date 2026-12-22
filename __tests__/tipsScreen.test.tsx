@@ -3,7 +3,7 @@
  * marks; this fails when one drifts from the list.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { Dimensions, StyleSheet } from 'react-native'
+import { Dimensions, Platform, StyleSheet } from 'react-native'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
@@ -15,6 +15,7 @@ jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u_me' } }), 
 import { router } from 'expo-router'
 import TipsScreen from '../app/tips'
 import { COACH_TIPS } from '../lib/coachMarks'
+import { androidSpToDp } from '../lib/design/androidFontScale'
 import { COLOR, FONT_FAMILY } from '../lib/design/tokens'
 
 const source = (path: string) => readFileSync(join(__dirname, '..', path), 'utf8')
@@ -117,6 +118,27 @@ describe('mock-up 21', () => {
     const middle = name.marginTop + (name.lineHeight * Math.min(3, cap)) / 2
     expect(styleOf('tips-inside-dot').top + 4).toBeCloseTo(middle)
     expect(styleOf('tips-inside-line').top).toBeCloseTo(middle + 10)
+  })
+
+  it('on Android 14, whose own curve grows a 28 line to 37.3 at 2.0, it stays level too', async () => {
+    const was = { OS: Platform.OS, Version: Platform.Version }
+    const os = (OS: string, Version: number | string) => {
+      Object.defineProperty(Platform, 'OS', { value: OS, configurable: true })
+      Object.defineProperty(Platform, 'Version', { value: Version, configurable: true })
+    }
+    os('android', 34)
+    try {
+      await draw(2)
+      expect(styleOf('tips-inside-dot').top + 4).toBeCloseTo(-4 + androidSpToDp(28, 2) / 2)
+    } finally {
+      os(was.OS, was.Version)
+    }
+  })
+
+  it('the intro and each tip’s place grow to twice their size, as they did before', async () => {
+    await draw()
+    expect(screen.getByText(/^Each tip shows once/).props.maxFontSizeMultiplier).toBe(2)
+    expect(screen.getByText(/^The Banter · /).props.maxFontSizeMultiplier).toBe(2)
   })
 })
 

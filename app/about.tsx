@@ -105,7 +105,7 @@ export default function AboutScreen() {
           </SettingsGroup>
         </View>
 
-        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.sectionLabel} style={[font('sectionLabel', bold), styles.mapLabel]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.sectionLabel} style={[font('sectionLabel', bold), styles.mapLabel, contrast && { color: COLOR.textPrimary }]}>
           Map data
         </Text>
         <SettingsGroup look="list" testID="about-map">

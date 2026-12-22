@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { font, HueProvider, useBoldText } from '../components/ds/shared'
+import { drawnSize } from '../components/ds/Title'
 import { TopBar } from '../components/ds/TopBar'
 import { COACH_TIPS, TIP_NIGHT } from '../lib/coachMarks'
 import { COLOR, FONT_FAMILY, MAX_FONT_SCALE, SPACE, TYPE } from '../lib/design/tokens'
@@ -30,7 +31,7 @@ function TipsContent() {
   const bar = useTopBarOverlay()
   const { fontScale } = useWindowDimensions()
   // The dot's centre is the first line's, at any text size.
-  const dotTop = (TYPE.heading.lineHeight * Math.min(fontScale, MAX_FONT_SCALE.heading)) / 2 - NAME_LIFT - DOT / 2
+  const dotTop = drawnSize(TYPE.heading.lineHeight, fontScale, MAX_FONT_SCALE.heading) / 2 - NAME_LIFT - DOT / 2
   return (
     <View style={styles.container}>
       <ScrollView
@@ -40,7 +41,7 @@ function TipsContent() {
         testID="tips-scroll"
         {...bar.scrollProps}
       >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.control} style={[font('control', bold, FONT_FAMILY.brand[400]), styles.intro]}>{INTRO}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('control', bold, FONT_FAMILY.brand[400]), styles.intro]}>{INTRO}</Text>
         {TIP_NIGHT.map((night, i) => {
           const id = `tips-${slug(night)}`
           return (
@@ -55,7 +56,7 @@ function TipsContent() {
                 {COACH_TIPS.filter((tip) => tip.night === night).map((tip) => (
                   <View key={tip.id}>
                     <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('body', bold), styles.text]}>{tip.text}</Text>
-                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} style={[font('note', bold), styles.when]}>{`${tip.screen} · ${tip.when}`}</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('note', bold), styles.when]}>{`${tip.screen} · ${tip.when}`}</Text>
                   </View>
                 ))}
               </View>
