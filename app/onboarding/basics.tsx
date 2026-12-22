@@ -1,8 +1,8 @@
 import { useFocusEffect } from 'expo-router'
 
 import { ScreenProfiler } from '../../lib/perf'
-import { useCallback, useState } from 'react'
-import { AccessibilityInfo, BackHandler, StyleSheet, Text, View } from 'react-native'
+import { useCallback, useRef, useState } from 'react'
+import { BackHandler, StyleSheet, Text, View } from 'react-native'
 
 import { Button } from '../../components/ds/Button'
 import { DateField, type DateParts } from '../../components/ds/DateField'
@@ -25,6 +25,7 @@ import {
   splitDateOfBirth,
 } from '../../lib/onboarding'
 import { COLOR, ICON, MAX_FONT_SCALE, SIZE, SPACE } from '../../lib/design/tokens'
+import { useFocusWhen } from '../../lib/focusReturn'
 import { useOnboarding } from '../../lib/useOnboarding'
 import { signOut, useAuth } from '../../lib/useAuth'
 import { counterLimit, overCapMessage, PROFILE_LIMITS, serverLength } from '../../lib/profileLimits'
@@ -78,6 +79,10 @@ function BasicsScreenInner() {
   const { refused, refuse } = useRefusedPulse()
   const [dob, setDob] = useState({ day: '', month: '', year: '' })
   const [page, setPage] = useState<'name' | 'birthday'>('name')
+  // The page changes in place under the same button: a screen reader is taken to the new question, but not to the first.
+  const [turned, setTurned] = useState(false)
+  const heading = useRef<Text>(null)
+  useFocusWhen(heading, turned && page)
   // Android's back on the birthday screen goes to the name, as the header's back does, not out of the flow. Only while this
   // screen is focused: under the next step it stays mounted, and a listener there took that step's back (Android drive).
   useFocusEffect(
@@ -156,8 +161,7 @@ function BasicsScreenInner() {
     if (!nameReady) return
     update({ name: patch.name })
     setPage('birthday')
-    // The page changes in place under the same button: a screen reader is told the new question.
-    AccessibilityInfo.announceForAccessibility(BIRTHDAY)
+    setTurned(true)
   }
   const onName = page === 'name'
 
@@ -182,6 +186,7 @@ function BasicsScreenInner() {
       step="basics"
       // Joined so that "you?" is never alone on the second line.
       title={onName ? 'What should we\u00A0call\u00A0you?' : BIRTHDAY}
+      titleRef={heading}
       subtitle={onName ? undefined : DOB_SUBTITLE}
       ctaLabel="Continue"
       ctaDisabled={onName ? !nameReady : !ready}

@@ -5,10 +5,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import React from 'react'
 
-import { BackHandler, ScrollView, StyleSheet } from 'react-native'
+import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
-import { SIZE } from '../lib/design/tokens'
+import { DURATION, SIZE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 const mockCommit = jest.fn(async () => true)
@@ -116,6 +116,31 @@ it('back on the birthday screen returns to the name, as typed (control: the name
   await fireEvent.press(screen.getByTestId('onboarding-back'))
   expect(screen.getByTestId('onboarding-name-input').props.value).toBe('Sam M')
   expect(screen.queryByLabelText('Date of birth, day')).toBeNull()
+})
+
+it('a screen reader is taken to the new question as the page changes in place, both ways, and is told once (control: not when step 1 opens)', async () => {
+  jest.useFakeTimers()
+  const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {})
+  const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+  const settle = () => act(async () => jest.advanceTimersByTime(DURATION.quick))
+  try {
+    await render(<BasicsScreen />)
+    await settle()
+    expect(focus).not.toHaveBeenCalled()
+    await toBirthday()
+    await settle()
+    expect(focus).toHaveBeenCalledTimes(1)
+    expect(focus).toHaveBeenLastCalledWith(expect.objectContaining({ props: expect.objectContaining({ testID: 'onboarding-title', children: 'When’s your birthday?' }) }), 'focus')
+    // The heading read by focus is the whole message: an announcement beside it would say it twice.
+    expect(say).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('onboarding-back'))
+    await settle()
+    expect(focus).toHaveBeenCalledTimes(2)
+  } finally {
+    focus.mockRestore()
+    say.mockRestore()
+    jest.useRealTimers()
+  }
 })
 
 it('a full adult date makes Continue live, and commits what was typed', async () => {

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { ReactNode, type Ref } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -30,6 +30,8 @@ interface Props {
   /** Drives the progress bar. */
   step: OnboardingStep
   title: string
+  /** For a step that asks its next question in place: where it sends a screen reader (`useFocusWhen`). */
+  titleRef?: Ref<Text>
   /** Above the question: the payoff's own card. It takes the height the words and the dock leave. */
   hero?: ReactNode
   /** A short line over the primary that stays in reach while the body scrolls: details' "3 picked". */
@@ -77,6 +79,7 @@ const BACK_OUTSET = SPACE.md
 export function OnboardingScreen({
   step,
   title,
+  titleRef,
   hero,
   dockCaption,
   subtitle,
@@ -162,7 +165,7 @@ export function OnboardingScreen({
         {hero}
         <View testID="onboarding-headline" style={[styles.headline, hero ? styles.underHero : null]}>
           {/* The display cap is what keeps the longest headline word on one line ("journe / y", "prefer / ences": RC drive 5). */}
-          <Text testID="onboarding-title" maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', bold), styles.title]} accessibilityRole="header">
+          <Text ref={titleRef} testID="onboarding-title" maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', bold), styles.title]} accessibilityRole="header">
             {title}
           </Text>
           {subtitle ? (

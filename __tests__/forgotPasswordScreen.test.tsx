@@ -5,8 +5,9 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { Linking } from 'react-native'
+import { AccessibilityInfo, Linking } from 'react-native'
 
+import { DURATION } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -190,6 +191,29 @@ describe('Check your inbox', () => {
     await sent()
     await fireEvent.press(screen.getByTestId('forgot-different'))
     expect(screen.getByText('Forgot your password?')).toBeTruthy()
+  })
+
+  it('a screen reader is taken to the new heading once its sheet has risen, both ways (control: not when the page opens, nor on Resend)', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {})
+    const settle = () => act(async () => jest.advanceTimersByTime(DURATION.long))
+    const on = (heading: string) => [expect.objectContaining({ props: expect.objectContaining({ children: heading }) }), 'focus'] as const
+    await render(<ForgotPassword />)
+    await settle()
+    expect(focus).not.toHaveBeenCalled()
+    await send()
+    await settle()
+    expect(focus).toHaveBeenCalledTimes(1)
+    expect(focus).toHaveBeenLastCalledWith(...on('Check your inbox'))
+    await wait(30)
+    await fireEvent.press(screen.getByTestId('forgot-resend'))
+    await settle()
+    expect(mockForgot).toHaveBeenCalledTimes(2)
+    expect(focus).toHaveBeenCalledTimes(1)
+    await fireEvent.press(screen.getByTestId('forgot-different'))
+    await settle()
+    expect(focus).toHaveBeenCalledTimes(2)
+    expect(focus).toHaveBeenLastCalledWith(...on('Forgot your password?'))
+    focus.mockRestore()
   })
 })
 
