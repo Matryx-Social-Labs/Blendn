@@ -167,10 +167,11 @@ describe('the room opens the chat in front of itself', () => {
   })
 })
 
-describe('the Me tab is your profile, with no separate preview', () => {
+describe('one way to a page of yourself: the row on the Shown side; Me is still where you edit (D-088)', () => {
   /*
    * It was a control panel whose Preview button opened `app/user/[id].tsx` in
-   * its `'self'` mode. Two screens for one person was one too many: the
+   * its `'self'` mode. The one way there now is the row on the sheet's
+   * Shown side (`SeeAsOthersSheet`), never a button on this page: the
    * parts only Preview had (bio, interests) now render here, through the
    * same `ProfileSections` pieces that screen uses.
    */

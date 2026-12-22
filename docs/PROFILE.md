@@ -53,7 +53,7 @@ render.
 | surface | job |
 |---|---|
 | **Me tab** | **See as others do**, **Edit profile**, friends, crews, nights out; **Add friends** and **Settings** in the bar |
-| `/user/<own id>` | the attendee screen in its `'self'` mode, for a link that opens your own profile |
+| `/user/<own id>` | the attendee screen in its `'self'` mode, opened by **See your full profile** on the sheet's Shown side (D-088) and by a link to your own profile |
 | **Edit profile** (mock-up 09) | photos, name, age, where you are, job title, bio, **the matching fields**, education, phone, goals |
 | **Shown when you share one** (`app/edit-about-you.tsx`, mock-up 10) | languages, home region, sign, this or that, and what your card shows; it saves on its own |
 | **Settings** | Privacy · Notifications · Safety · Help · About · Account, then Danger zone |

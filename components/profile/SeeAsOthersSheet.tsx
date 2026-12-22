@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -9,6 +10,7 @@ import { mePreviewFrom, type MePreview, type PreviewCard } from '../../lib/mePre
 import { DURATION, EASING, useReducedMotion } from '../../lib/motion'
 import { personFace } from '../../lib/personFace'
 import { metaLine } from '../../lib/roomLens'
+import { useAuth } from '../../lib/useAuth'
 import { Avatar } from '../ds/Avatar'
 import { SegmentedControl } from '../ds/SegmentedControl'
 import { Sheet, type SheetAction } from '../ds/Sheet'
@@ -17,6 +19,7 @@ import { Title } from '../ds/Title'
 import { font, IC_HAIRLINE, useBoldText, useIncreaseContrast, useLargeText } from '../ds/shared'
 import { SkeletonCircle, SkeletonLine } from '../Skeleton'
 import { Icon, type IconName } from '../ui/Icon'
+import { SettingsGroup, SettingsRow } from '../ds/SettingsRow'
 import { Fact, FactLabel } from './Fact'
 
 const SIDES = ['Nickname', 'Shown'] as const
@@ -43,8 +46,8 @@ export interface SeeAsOthersSheetProps {
  * show who you are. Both cards are the server's own (`GET /me/preview`), read afresh at every opening, so
  * an edit made in between shows. What one room adds (an answer, things in common) has no place here and is said in words.
  *
- * Edit profile opens once this sheet has left the screen: iOS refuses to present over a Modal that is still leaving. There is no
- * way to a whole page of yourself: Me is that page (`chatRoom.test.ts`).
+ * Edit profile and your full profile open once this sheet has left the screen: iOS refuses to present over a Modal that is still
+ * leaving. One way to a page of yourself: the row on the Shown side; Me is still where you edit (`chatRoom.test.ts`).
  */
 export function SeeAsOthersSheet({ visible, onClose, onEdit }: SeeAsOthersSheetProps) {
   const [side, setSide] = useState(0)
@@ -59,7 +62,8 @@ export function SeeAsOthersSheet({ visible, onClose, onEdit }: SeeAsOthersSheetP
     }
   }
   const ask = useRef(0)
-  const editing = useRef(false)
+  const next = useRef<(() => void) | null>(null)
+  const { user } = useAuth()
 
   const load = useCallback(async () => {
     const mine = ++ask.current
@@ -83,20 +87,20 @@ export function SeeAsOthersSheet({ visible, onClose, onEdit }: SeeAsOthersSheetP
     setPreview(null)
     void load()
   }
-  const edit = () => {
-    editing.current = true
+  const leaveFor = (open: () => void) => {
+    next.current = open
     onClose()
   }
   const onDismissed = () => {
-    if (!editing.current) return
-    editing.current = false
-    onEdit()
+    const open = next.current
+    next.current = null
+    open?.()
   }
 
   const ready = preview !== null && preview !== 'failed' ? preview : null
   const named = ready?.named
   const sparse = !!named && !named.photos.length && !named.bio && !named.occupation && !named.interests.length
-  const actions: SheetAction[] = sparse && side === 1 ? [{ label: 'Edit profile', kind: 'primary', pressHaptic: false, icon: 'pencil', onPress: edit, testID: 'see-as-edit' }] : []
+  const actions: SheetAction[] = sparse && side === 1 ? [{ label: 'Edit profile', kind: 'primary', pressHaptic: false, icon: 'pencil', onPress: () => leaveFor(onEdit), testID: 'see-as-edit' }] : []
 
   return (
     <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="See as others do" titleVariant="heading" actions={actions} testID="see-as-others">
@@ -115,7 +119,20 @@ export function SeeAsOthersSheet({ visible, onClose, onEdit }: SeeAsOthersSheetP
               {!ready ? (
                 <PreviewSkeleton />
               ) : side === 1 ? (
-                <Side card={ready.named} icon="eye" note={sparse ? SPARSE : SHOWN_NOTE} />
+                <>
+                  <Side card={ready.named} icon="eye" note={sparse ? SPARSE : SHOWN_NOTE} />
+                  {user ? (
+                    <SettingsGroup look="card">
+                      <SettingsRow
+                        icon="user"
+                        title="See your full profile"
+                        trail="chevron"
+                        onPress={() => leaveFor(() => router.push({ pathname: '/user/[id]', params: { id: user.id } }))}
+                        testID="see-as-full"
+                      />
+                    </SettingsGroup>
+                  ) : null}
+                </>
               ) : ready.anonymous ? (
                 <Side card={ready.anonymous} icon="eye-off" note={NICKNAME_NOTE} />
               ) : (

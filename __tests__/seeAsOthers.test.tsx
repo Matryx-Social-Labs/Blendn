@@ -4,6 +4,7 @@
  * fields (negative control: a card built from `named` on both sides fails "shows nothing of you").
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { withTiming } from 'react-native-reanimated'
@@ -16,6 +17,8 @@ import { withheldUnlessVisible } from '../lib/profileIdentity'
 import { atScale, resetScale } from './helpers/ax'
 
 const mockPreview = jest.fn()
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
+jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u_me' } }) }))
 let mockReduceMotion = false
 jest.mock('../lib/motion', () => ({ ...jest.requireActual('../lib/motion'), useReducedMotion: () => mockReduceMotion }))
 jest.mock('react-native-reanimated', () => {
@@ -227,10 +230,33 @@ describe('the sheet', () => {
     expect(screen.queryByLabelText(/Wave|Message|Block or report/)).toBeNull()
   })
 
-  it('has no way to a whole page of yourself (Me is that page), and no actions with something to show', async () => {
+  it('has one way to a page of yourself, the row on the Shown side, opened once the sheet has left the screen (D-088)', async () => {
+    await open()
+    expect(screen.queryByText('See your full profile')).toBeNull()
+    await show()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See your full profile' })))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    // iOS refuses to present over a Modal that is still leaving.
+    expect(router.push).not.toHaveBeenCalled()
+    await act(async () => mockDismissed())
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/user/[id]', params: { id: 'u_me' } })
+    expect(onEdit).not.toHaveBeenCalled()
+    // A later plain close opens nothing.
+    await act(async () => mockDismissed())
+    expect(router.push).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the row beside Edit profile when there is almost nothing to show', async () => {
+    await open(ok(sparse))
+    await show()
+    expect(screen.getByRole('button', { name: 'See your full profile' })).toBeTruthy()
+    expect(screen.getByTestId('see-as-edit')).toBeTruthy()
+  })
+
+  it('has no actions with something to show', async () => {
     await open()
     await show()
-    expect(screen.queryByText(/Full profile|Edit profile/)).toBeNull()
+    expect(screen.queryByText('Edit profile')).toBeNull()
   })
 
   it('a plain close opens nothing', async () => {
