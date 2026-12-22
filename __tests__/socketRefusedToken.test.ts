@@ -101,8 +101,11 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-it('a refused token is renewed once, and the app connects again with the new one', async () => {
-  await refuse(tokenRefused())
+it.each([
+  ['it has run out', 'Invalid or expired token'],
+  ['it is from before the phones were signed out', 'Authentication required'],
+])('a refused token is renewed once, and the app connects again with the new one: %s', async (_why, sentence) => {
+  await refuse(new Error(sentence))
 
   expect(renewals).toBe(1)
   expect(mockSockets).toHaveLength(2)
