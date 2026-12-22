@@ -246,8 +246,8 @@ describe('the states', () => {
       const label = StyleSheet.flatten(screen.getByTestId(`${id}-block`).props.style)
       const around = StyleSheet.flatten(screen.getByTestId(`${id}-block`).parent!.props.style)
       expect([label.paddingTop + around.marginTop, label.paddingBottom + around.marginBottom]).toEqual([16, 0])
-      // Over the first row: See all's touch area reaches below its own line.
-      expect(around.zIndex).toBe(1)
+      // Only Waiting's lies over its first row, for See all's touch area; the others would take that row's top 8 from it.
+      expect(around.zIndex).toBe(title === 'Waiting on you' ? 1 : undefined)
     }
   })
 

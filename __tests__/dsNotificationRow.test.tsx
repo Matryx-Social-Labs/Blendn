@@ -10,7 +10,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 
 import { NotificationRow, NotificationVisual } from '../components/ds/NotificationRow'
-import { HueProvider, SELECTION, type Hue } from '../components/ds/shared'
+import { HueProvider, SELECTION, TWO_LINE_NAMES_FROM, type Hue } from '../components/ds/shared'
 import { COLOR, FONT_FAMILY, MATERIAL } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { isLitControl } from './helpers/lit'
@@ -94,6 +94,8 @@ describe('mock-up 06: the row', () => {
   it('the unread dot is 8 and the brand orange in every world, at the row’s middle', async () => {
     await render(<HueProvider value="rose">{row()}</HueProvider>)
     expect(flat('n-dot')).toMatchObject({ width: 8, height: 8, backgroundColor: COLOR.brandOrange })
+    // Its own, so it stays at the middle where the row hangs from the first line.
+    expect(StyleSheet.flatten(screen.getByTestId('n-dot', { includeHiddenElements: true }).parent!.props.style).alignSelf).toBe('center')
   })
 
   it('Increase Contrast strengthens its line', async () => {
@@ -106,7 +108,7 @@ describe('mock-up 06: the row', () => {
   it('a request hangs from its title’s first line, its pills under the text', async () => {
     fontScale(1)
     await render(row({ actions: [{ label: 'Accept', kind: 'lit', onPress: jest.fn() }] }))
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: /^Starting/ }).props.style)).toMatchObject({ alignItems: 'flex-start', paddingTop: 16 })
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: /^Starting/ }).props.style)).toMatchObject({ flexGrow: 0, alignItems: 'flex-start', paddingTop: 16 })
     // The picture's 48 and the 16 beside it.
     expect(flat('n-slot').marginLeft).toBe(64)
   })
@@ -399,11 +401,14 @@ describe('Flow 9 A: the title keeps its verb at the largest sizes; the context k
     expect(screen.getByText(title).props.numberOfLines).toBe(8)
   })
 
-  it('the context is one line, and three at the accessibility sizes, where one cut off when it happened', async () => {
+  it('the context is one line, two from 1.2x and three at the accessibility sizes, where one cut off when it happened', async () => {
     const row = <NotificationRow visual={{ type: 'glyph', icon: 'clock' }} title="Time changed" context="Kerala Design Festival 2026 · 45 min ago" />
     dims(1)
     const view = await render(row)
     expect(screen.getByText(/^Kerala Design Festival/).props.numberOfLines).toBe(1)
+    dims(TWO_LINE_NAMES_FROM)
+    await view.rerender(React.cloneElement(row))
+    expect(screen.getByText(/^Kerala Design Festival/).props.numberOfLines).toBe(2)
     dims(2)
     await view.rerender(React.cloneElement(row))
     expect(screen.getByText(/^Kerala Design Festival/).props.numberOfLines).toBe(3)
