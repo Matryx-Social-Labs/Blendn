@@ -2,10 +2,11 @@
  * /onboarding/basics (Flow 2 basics 01 to 07): the date as the design's field, the under-18 sentence with its exit, an
  * impossible date, the sign-out sheet, and Continue only when it could.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
 
-import { BackHandler } from 'react-native'
+import { BackHandler, ScrollView } from 'react-native'
+import { KeyboardEvents } from 'react-native-keyboard-controller'
 
 import { H } from '../lib/haptics'
 
@@ -260,4 +261,55 @@ it('the way out sits in the header’s top-right, out of the primary column (Flo
   expect(screen.queryByTestId('onboarding-secondary')).toBeNull()
   expect(screen.getByTestId('onboarding-header-action')).toBeTruthy()
   expect(screen.getByLabelText('Not you? Sign out')).toBeTruthy()
+})
+
+describe('a refusal’s sentence is brought clear of the dock (AX5 on iOS: it scrolled under the dock’s edge at rest)', () => {
+  const SCROLL = 300
+  let toEnd: jest.SpyInstance
+  let keyboard: Record<string, (() => void)[]>
+  const send = (event: string) => act(async () => keyboard[event]?.forEach((cb) => cb()))
+  const grow = (height: number) => act(async () => fireEvent(screen.getByTestId('onboarding-scroll'), 'contentSizeChange', 390, height))
+  beforeEach(() => {
+    keyboard = {}
+    ;(KeyboardEvents.addListener as jest.Mock).mockImplementation((event: string, cb: () => void) => {
+      ;(keyboard[event] ??= []).push(cb)
+      return { remove: () => (keyboard[event] = keyboard[event].filter((c) => c !== cb)) }
+    })
+    toEnd = jest.spyOn(ScrollView.prototype as unknown as { scrollToEnd: () => void }, 'scrollToEnd').mockImplementation(() => {})
+    mockDraft = { name: '' }
+  })
+  afterEach(() => toEnd.mockRestore())
+  const open = async () => {
+    await render(<BasicsScreen />)
+    await act(async () => fireEvent(screen.getByTestId('onboarding-scroll'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: SCROLL } } }))
+    await grow(700)
+  }
+
+  it('with the keyboard down, the page goes to its end once the sentence has its room (control: opening it does not)', async () => {
+    await open()
+    expect(toEnd).not.toHaveBeenCalled()
+    await fireEvent.press(primary())
+    await grow(740)
+    expect(toEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('with the keyboard up it waits, and goes to the end when the keyboard has gone', async () => {
+    await open()
+    await send('keyboardWillShow')
+    await fireEvent.press(primary())
+    await grow(740)
+    expect(toEnd).not.toHaveBeenCalled()
+    await send('keyboardWillHide')
+    await send('keyboardDidHide')
+    expect(toEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('with nothing refused the page stays where the person left it (control)', async () => {
+    await open()
+    await send('keyboardWillShow')
+    await send('keyboardWillHide')
+    await send('keyboardDidHide')
+    await grow(760)
+    expect(toEnd).not.toHaveBeenCalled()
+  })
 })

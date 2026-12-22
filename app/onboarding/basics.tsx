@@ -168,6 +168,7 @@ function BasicsScreenInner() {
         refuse()
       }}
       ctaRefused={refused}
+      refusal={onName ? nameError : dateError}
       ctaBusy={saving}
       onContinue={onName ? toBirthday : submit}
       onBack={onName ? undefined : () => setPage('name')}

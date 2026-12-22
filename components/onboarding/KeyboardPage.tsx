@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Platform, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type ScrollViewProps } from 'react-native'
 import { KeyboardAwareScrollView, KeyboardEvents, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
+import { useReducedMotion } from 'react-native-reanimated'
 
 import { Dock } from '../ds/Dock'
 import { SolidBarFade } from '../ui/GradientFill'
@@ -72,12 +73,15 @@ export function KeyboardPage({
   dock,
   dockProps,
   scrollProps,
+  refusal,
 }: {
   children: ReactNode
   /** The dock's content: the primary and what goes with it. */
   dock: ReactNode
   dockProps?: DockProps
   scrollProps: Omit<ScrollViewProps, 'children'>
+  /** The error sentence the page ends with. At the largest type it lands under the dock, so the page goes to its end for it. */
+  refusal?: string
 }) {
   const [dockHeight, setDockHeight] = useState(0)
   const [scrollHeight, setScrollHeight] = useState(0)
@@ -99,6 +103,14 @@ export function KeyboardPage({
     const sub = KeyboardEvents.addListener('keyboardDidShow', () => scroll.current?.assureFocusedInputVisible?.())
     return () => sub.remove()
   }, [])
+  const reducedMotion = useReducedMotion()
+  const toEnd = useCallback(() => scroll.current?.scrollToEnd({ animated: !reducedMotion }), [reducedMotion])
+  // As the keyboard hides, the library puts the scroll back where it was before the keyboard: the sentence is shown after that.
+  useEffect(() => {
+    if (!refusal) return
+    const sub = KeyboardEvents.addListener('keyboardDidHide', toEnd)
+    return () => sub.remove()
+  }, [refusal, toEnd])
   const onLayout = (e: LayoutChangeEvent) => {
     setScrollHeight(e.nativeEvent.layout.height)
     measure({ scroll: e.nativeEvent.layout.height })
@@ -127,6 +139,8 @@ export function KeyboardPage({
             onScroll?.(e)
           }}
           onContentSizeChange={(w, h) => {
+            // Over the keyboard the library already keeps the field and its sentence in view.
+            if (refusal && !dockProps?.keyboardUp && h > measured.current.content) toEnd()
             measure({ content: h })
             onContentSizeChange?.(w, h)
           }}

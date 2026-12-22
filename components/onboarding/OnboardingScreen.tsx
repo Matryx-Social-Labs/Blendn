@@ -62,6 +62,8 @@ interface Props {
   onCtaDisabledPress?: () => void
   /** The primary refused (motion #20): its shake and the one `H.error`. */
   ctaRefused?: boolean
+  /** The error sentence the body ends with: the page brings it clear of the dock (`KeyboardPage`). */
+  refusal?: string
   ctaBusy?: boolean
 
   /** Under the primary: "Maybe later", "Skip". */
@@ -96,6 +98,7 @@ export function OnboardingScreen({
   ctaDisabled,
   onCtaDisabledPress,
   ctaRefused,
+  refusal,
   ctaBusy,
   secondaryLabel,
   onSecondary,
@@ -144,6 +147,7 @@ export function OnboardingScreen({
       ) : null}
 
       <KeyboardPage
+        refusal={refusal}
         scrollProps={{
           testID: 'onboarding-scroll',
           contentContainerStyle: [styles.scrollContent, step ? null : styles.scrollContentBare],
