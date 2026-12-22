@@ -339,9 +339,9 @@ directly and never touches Play.
 
 ## Nothing builds until the suite is green
 
-**`stage`.** A push runs `.github/workflows/ci.yml`. Its `verify` job runs the
-typecheck against the baseline, the full test suite and lint. Only if that
-passes does its `ship` job run
+**`stage`.** A push runs `.github/workflows/ci.yml`. Its `verify` job passes only
+when the typecheck against the baseline, lint and both halves of the full test
+suite have. Only if that passes does its `ship` job run
 `eas workflow:run .eas/workflows/stage-testflight.yml --ref <that sha>`.
 The EAS workflow has no trigger of its own and no test job. It is the two
 build → submit chains and nothing else. **The `ship` job is off for now**: it
