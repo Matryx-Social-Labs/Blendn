@@ -103,7 +103,8 @@ primary + secondary button pair is the one row where fills differ (accent +
   | unread dot, count badge | `textPrimary` fill, `bg` text |
   | presence / live dot | `success` |
   | saved / liked (heart, bookmark) | filled glyph in `textPrimary` |
-  | text action ("Clear", "See all") | `label` in `textPrimary` |
+  | text action ("Clear") | `label` in `textPrimary` |
+  | a section heading's own action ("See all", "Edit": `SectionHeader`) | Satoshi 500 at 14 in `textSecondary` (D-070) |
   | spinner, pull-to-refresh | `textSecondary` |
   | back arrow, top-bar icons | `textPrimary` |
   | progress fill | `textPrimary` on `surfaceSunken` |

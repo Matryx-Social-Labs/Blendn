@@ -20,13 +20,21 @@ This section used to say the own-profile half was built and never wired —
 resolved, but not by making the Me tab import `ProfileSections` the way
 `app/user/[id].tsx` does.
 
-Instead `app/(tabs)/profile.tsx` was re-themed onto `EMBER` and rebuilt as a
-compact **control panel**: avatar and name leading to a "Preview" action,
-three stat counts, **Edit profile**, **Settings**. Tapping the identity card
-routes to `/user/<own id>`, which renders `ProfileSections` in its `'self'`
-mode — the same component the attendee view uses. There is still exactly one
-implementation of the full profile layout; the Me tab is a launcher in front
-of it, not a second copy of it.
+Instead `app/(tabs)/profile.tsx` is its own page, drawn to mock-up 05 (D-070):
+your photo, name and the line under it, **See as others do** and **Edit
+profile**, friends and crews as rows, what is left to finish, your nights out,
+then your own facts. It takes the small pieces it shares with somebody else's
+profile (`ProfileSection`, `ProfileBio`, `ProfileInterests`) and not the page.
+Add friends and Settings are the two circles in its bar.
+
+### See as others do (`components/profile/SeeAsOthersSheet.tsx`, mock-ups 35 and 36)
+
+One sheet with two sides: by nickname, and once you have shown who you are. The
+server builds both cards (`GET /me/preview`) and `lib/mePreview.ts` passes both
+through `withheldUnlessVisible`, the rule a stranger's profile is drawn by
+(`lib/profileIdentity.ts`, below), so the sheet shows nothing a room would
+withhold. Its height eases over 320 ms between the sides, and is a cut under
+Reduce Motion.
 
 `__tests__/noOrphanComponents.test.ts` still does its job here — it exists
 because this app has had the "component built, nothing imports it" mistake
@@ -40,9 +48,10 @@ render.
 
 | surface | job |
 |---|---|
-| **Me tab** | identity card → Preview, three counts, **Edit profile**, **Settings** |
-| **Preview** (`/user/<own id>`) | how others see you — literally the attendee screen, in its `'self'` mode |
-| **Edit profile** | photos, name, age, occupation, education, bio, interests, **and the five matching fields** |
+| **Me tab** | **See as others do**, **Edit profile**, friends, crews, nights out; **Add friends** and **Settings** in the bar |
+| `/user/<own id>` | the attendee screen in its `'self'` mode, for a link that opens your own profile |
+| **Edit profile** (mock-up 09) | photos, name, age, where you are, job title, bio, **the matching fields**, education, phone, goals |
+| **Shown when you share one** (`app/edit-about-you.tsx`, mock-up 10) | languages, home region, sign, this or that, and what your card shows; it saves on its own |
 | **Settings** | Privacy · Notifications · Safety · Help · About · Account, then Danger zone |
 
 ### There used to be two editors and three doors

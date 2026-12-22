@@ -263,7 +263,8 @@ Everything that used to reach for orange gets one neutral answer:
 | Unread dot, count badge | White fill, ink digits (19.5:1). **Never red**: white on red is 3.41:1 |
 | Live / presence | `live` green dot, still |
 | Saved / liked | Polarity flip: the outlined glyph moves into a solid white badge, drawn in ink (§8) |
-| Text action ("See all", "Clear") | `label` role in `textPrimary` |
+| Text action ("Clear") | `label` role in `textPrimary` |
+| A section heading's own action ("See all", "Edit") | Satoshi 500 at 14 in `textSecondary` (D-070, mock-ups 05 and 28) |
 | Spinner, pull-to-refresh | `textSecondary`, or the branded refresh (§9) |
 | Switch on | White track, ink thumb (off: `#959090` track, white thumb) |
 | Progress fill | `gradientBrand` in onboarding; `textPrimary` elsewhere |
