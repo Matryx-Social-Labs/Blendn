@@ -482,7 +482,7 @@ describe('as mock-up 09 draws it (D-070)', () => {
   it('while it loads, a field’s shape is the field: 52 tall at its radius', async () => {
     api.getProfile.mockReturnValue(new Promise(() => {}))
     await render(<EditProfile />)
-    const boxes = screen.getAllByTestId('fields-skeleton').flatMap((f) => f.children).map((f) => StyleSheet.flatten((f as { children: { props: { style: object } }[] } & object).children[1].props.style))
+    const boxes = screen.getAllByTestId('fields-skeleton').flatMap((f) => f.children).map((f) => StyleSheet.flatten((f as unknown as { children: { props: { style: object } }[] }).children[1].props.style))
     expect(boxes).toHaveLength(6)
     for (const box of boxes) expect(box).toMatchObject({ height: 52, borderRadius: RADIUS.button })
   })
