@@ -186,6 +186,11 @@ const NO_COACH = { current: null }
 const SCREEN_HEIGHT = Dimensions.get('window').height
 /** Typing settles this long before the search is asked. */
 const SEARCH_DEBOUNCE_MS = 350
+/**
+ * Waits before the list is asked for again after a load that failed: longer each time, 30 s at most. After the third it stops
+ * and "Try again" is the way; only a position not asked for yet is still read, one time (SCRUM-1729). `useLiveSync` keeps its own pace.
+ */
+const LOAD_RETRY_MS = [5_000, 15_000, 30_000] as const
 const MAIN_PADDING_BOTTOM = 128
 
 /**
@@ -560,6 +565,12 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   const locationRequestInFlight = useRef(false)
   const interestInFlightRef = useRef<Set<string>>(new Set())
   const lastFetchLocationRef = useRef<string>('none')
+  /** The position of the last load asked for, whether it worked or not. */
+  const lastAskedLocationRef = useRef<string>('none')
+  /** Loads that failed since the last one that worked, whoever asked. State, so that each failure starts the next wait by itself. */
+  const [failedLoads, setFailedLoads] = useState(0)
+  /** Waits of `LOAD_RETRY_MS` used since then. */
+  const retriesRef = useRef(0)
   const initialLoadedRef = useRef(false)
 
   /**
@@ -915,6 +926,7 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       // Rounded, so the last-known fix and the live one are one cache key (and one request).
       const lat = roundCoord(userLocation?.latitude)
       const lon = roundCoord(userLocation?.longitude)
+      lastAskedLocationRef.current = `${lat},${lon}`
       const { data: eventsData, meta: eventsMeta, error } = await fetchEventsApi({
         page: 0,
         limit: PAGE_SIZE,
@@ -936,6 +948,7 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
           refuse(wait, false)
           return
         }
+        setFailedLoads((n) => n + 1)
         setNetError("Couldn’t load events.")
         return
       }
@@ -949,6 +962,8 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       setHasMore(pageHasMore(normalized.length, PAGE_SIZE))
       lastFetchLocationRef.current = lat && lon ? `${lat},${lon}` : 'none'
       initialLoadedRef.current = true
+      retriesRef.current = 0
+      setFailedLoads(0)
       if (eventsData) {
         const maps = feedMaps(eventsData)
         setInterestStatuses(maps.interests)
@@ -959,6 +974,7 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       Logger.journey('events', 'fetch:success', { count: eventsData?.length || 0 })
     } catch (error) {
       Logger.error('events', 'Unexpected error', { error: error as any })
+      setFailedLoads((n) => n + 1)
       setNetError("Couldn’t load events.")
     } finally {
       // The load that turned it on turns it off, a silent one too (SCRUM-1720). Not one that worked before the city was known
@@ -1388,12 +1404,20 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
     if (!userLocation) return
     if (loading) return
     const key = `${roundCoord(userLocation.latitude)},${roundCoord(userLocation.longitude)}`
-    if (lastFetchLocationRef.current !== key) {
-      // Same reasoning as `onSync`: the location changed, the cache key changed
-      // with it, so there is nothing stale to force past.
-      fetchEvents({ silent: true })
-    }
-  }, [user, authLoading, userLocation, loading, fetchEvents])
+    if (lastFetchLocationRef.current === key) return
+    // Same reasoning as `onSync`: the location changed, the cache key changed
+    // with it, so there is nothing stale to force past.
+    const ask = () => void fetchEvents({ silent: true })
+    // Not asked for yet: at once, whatever failed before it.
+    if (lastAskedLocationRef.current !== key) return ask()
+    // Each failure runs this again: it waits, and past the last wait it stops.
+    if (failedLoads === 0 || retriesRef.current >= LOAD_RETRY_MS.length) return
+    const timer = setTimeout(() => {
+      retriesRef.current += 1
+      ask()
+    }, LOAD_RETRY_MS[retriesRef.current])
+    return () => clearTimeout(timer)
+  }, [user, authLoading, userLocation, loading, failedLoads, fetchEvents])
 
   // Basic pagination: fetch next page after current items
   const fetchMore = useCallback(async () => {
