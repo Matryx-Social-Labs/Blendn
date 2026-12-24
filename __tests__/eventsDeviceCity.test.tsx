@@ -131,7 +131,6 @@ jest.mock('../lib/apiClient', () => ({
   apiClient: {
     getEvent: jest.fn(async () => ({ success: false })),
     getActiveCheckins: jest.fn(async () => ({ success: true, data: { checkIns: [] } })),
-    getBatchCheckinStatuses: jest.fn(async () => ({ success: true, data: {} })),
     getEventCities: jest.fn(async () => ({ success: true, data: { cities: [{ city: 'Bengaluru', count: 9 }, { city: 'Mumbai', count: 4 }] } })),
     getCategories: jest.fn(async () => ({ success: false })),
     recordCityDemand: jest.fn(async () => ({ success: true })),
