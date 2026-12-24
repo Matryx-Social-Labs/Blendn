@@ -2,7 +2,7 @@
  * Edit profile on the design system (Flow 6 `edit`): the cards in the frame's order, the loading frame at its final geometry, Goals and
  * Looking for as DS chips with an Add sheet, and Save held while offline.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { ScrollView, StyleSheet, TextInput } from 'react-native'
 
 let mockOffline = false
@@ -48,6 +48,7 @@ jest.mock('../lib/apiClient', () => ({
 }))
 
 /* eslint-disable import/first */
+import { router } from 'expo-router'
 import EditProfile, { JOB_TITLE_LABEL } from '../app/edit-profile'
 import { WORK_FIELD_HINT } from '../components/profile/MatchingFields'
 import { apiClient } from '../lib/apiClient'
@@ -479,6 +480,28 @@ describe('as mock-up 09 draws it (D-070)', () => {
     }
   })
 
+  // `userEvent` sends the view the whole touch, as a finger does; `fireEvent` only calls the handler. Neither sees what is drawn over a control: the device shows that.
+  it('Back, Save, the three rows and the way to About you all take a press where they stand', async () => {
+    api.updateProfile.mockResolvedValue({ success: true } as never)
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    await userEvent.press(screen.getByTestId('edit-profile-about-you'))
+    expect(router.push).toHaveBeenCalledWith('/edit-about-you')
+    await userEvent.press(screen.getByRole('button', { name: 'Back' }))
+    expect(router.back).toHaveBeenCalledTimes(1)
+    await fireEvent.changeText(screen.getByTestId('edit-profile-location'), 'Mysuru')
+    await userEvent.press(screen.getByText('Save'))
+    await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith('me', expect.objectContaining({ location: 'Mysuru' })))
+  })
+
+  it.each(['into', 'do', 'open'] as const)('the matching row "%s" takes a press and opens its sheet', async (row) => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(screen.queryByText('Done')).toBeNull()
+    await userEvent.press(screen.getByTestId(`edit-profile-matching-${row}`))
+    expect(await screen.findByText('Done')).toBeTruthy()
+  })
+
   it('while it loads, a field’s shape is the field: 52 tall at its radius', async () => {
     api.getProfile.mockReturnValue(new Promise(() => {}))
     await render(<EditProfile />)
@@ -511,7 +534,7 @@ describe('the keyboard and a refused Save, with the bar over the page', () => {
     await fireEvent(screen.getByTestId('edit-profile-you'), 'layout', { nativeEvent: { layout: { x: 0, y: 494, width: 354, height: 280 } } })
     await fireEvent.changeText(screen.getByTestId('edit-profile-name-input'), ' ')
     const focus = jest.spyOn(TextInput.prototype, 'focus')
-    await fireEvent.press(screen.getByText('Save'))
+    await userEvent.press(screen.getByText('Save'))
     // The field to fix has the cursor: a TextField that dropped its ref would leave it on Save.
     expect((focus.mock.contexts as unknown as { props: { testID?: string } }[]).map((c) => c.props.testID)).toEqual(['edit-profile-name-input'])
     focus.mockRestore()

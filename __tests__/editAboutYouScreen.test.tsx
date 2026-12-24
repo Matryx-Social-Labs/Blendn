@@ -8,7 +8,7 @@
  * sign until one is picked. "Show my badges" saves off. A refused Tier B change
  * shows the server's own sentence.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { ScrollView, StyleSheet } from 'react-native'
 
 let mockParams: Record<string, string> = {}
@@ -917,4 +917,16 @@ describe('lists follow the account’s country, as the server serves them (SCRUM
     expect(rowHint('home-state', 'Not set · a state, never a town')).toBeTruthy()
     expect(rowHint('languages', 'Not set · besides English, up to two')).toBeTruthy()
   })
+})
+
+// `userEvent` sends the view the whole touch, as a finger does; `fireEvent` only calls the handler. Neither sees what is drawn over a control: the device shows that.
+it('Back, a row, a switch and Save all take a press where they stand', async () => {
+  await open()
+  await userEvent.press(screen.getByRole('button', { name: 'Back' }))
+  expect(router.back).toHaveBeenCalledTimes(1)
+  await userEvent.press(screen.getByTestId('about-you-show-badges'))
+  await userEvent.press(screen.getByText('Save'))
+  await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith('me', { show_badges: false }))
+  await userEvent.press(screen.getByTestId('about-you-row-languages'))
+  expect(await screen.findByTestId('about-you-languages-done')).toBeTruthy()
 })

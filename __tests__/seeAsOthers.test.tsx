@@ -3,7 +3,7 @@
  * guessed on the phone. Read-only: no Wave, Message or Block / Report. The anonymous side never carries the named side's
  * fields (negative control: a card built from `named` on both sides fails "shows nothing of you").
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
@@ -234,7 +234,7 @@ describe('the sheet', () => {
     await open()
     expect(screen.queryByText('See your full profile')).toBeNull()
     await show()
-    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'See your full profile' })))
+    await userEvent.press(screen.getByRole('button', { name: 'See your full profile' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     // iOS refuses to present over a Modal that is still leaving.
     expect(router.push).not.toHaveBeenCalled()
@@ -269,7 +269,7 @@ describe('the sheet', () => {
     await open(ok(sparse))
     await show()
     expect(screen.getByText('Your photo, bio, interests and work show here once you add them.')).toBeTruthy()
-    await act(async () => fireEvent.press(screen.getByText('Edit profile')))
+    await userEvent.press(screen.getByText('Edit profile'))
     // Only once the sheet has left.
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(onEdit).not.toHaveBeenCalled()
@@ -312,13 +312,16 @@ describe('the sheet', () => {
 })
 
 describe('Me', () => {
-  const me = (onPreview = jest.fn()) => <MeIdentity name="Marc-André Lefebvre-Desrosiers" age={27} onEdit={jest.fn()} onPhoto={jest.fn()} onPreview={onPreview} />
+  const me = (onPreview = jest.fn(), onEdit = jest.fn()) => <MeIdentity name="Marc-André Lefebvre-Desrosiers" age={27} onEdit={onEdit} onPhoto={jest.fn()} onPreview={onPreview} />
 
   it('has See as others do beside Edit profile', async () => {
-    const onPreview = jest.fn()
-    await render(me(onPreview))
-    await act(async () => fireEvent.press(screen.getByTestId('me-preview')))
+    const [onPreview, onEdit] = [jest.fn(), jest.fn()]
+    await render(me(onPreview, onEdit))
+    await userEvent.press(screen.getByTestId('me-preview'))
     expect(onPreview).toHaveBeenCalledTimes(1)
+    expect(onEdit).not.toHaveBeenCalled()
+    await userEvent.press(screen.getByTestId('me-edit'))
+    expect(onEdit).toHaveBeenCalledTimes(1)
     expect(screen.getByText('See as others do')).toBeTruthy()
   })
 

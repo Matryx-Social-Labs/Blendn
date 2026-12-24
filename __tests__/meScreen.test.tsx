@@ -6,7 +6,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 
 import { SHOWN_TO_NOBODY } from '../components/profile/MeBadges'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
@@ -176,9 +176,9 @@ it('Settings and Add friends are the bar circles, and go where they say', async 
   api.getMyAttendance.mockResolvedValue({ success: true, data: { events: [] } } as never)
   await render(<Profile />)
   await screen.findByLabelText('Sam, 28')
-  await fireEvent.press(screen.getByLabelText('Settings'))
+  await userEvent.press(screen.getByLabelText('Settings'))
   expect(mockPush).toHaveBeenCalledWith('/settings')
-  await fireEvent.press(screen.getByLabelText('Add friends'))
+  await userEvent.press(screen.getByLabelText('Add friends'))
   expect(mockPush).toHaveBeenCalledWith('/friends/add')
 })
 

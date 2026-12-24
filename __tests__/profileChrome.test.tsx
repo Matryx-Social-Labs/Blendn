@@ -2,7 +2,7 @@
  * Flow 6's shared chrome: the bar's thresholds (DS #30), the hero's stretch cap (DS #32), what Nights out draws (Me 04 · 05 · 06),
  * the docked tray's reach on a small phone, and the paged viewer's counter.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native'
 import { processColor, StyleSheet } from 'react-native'
 
 const mockInsets = { top: 59, bottom: 34, left: 0, right: 0 }
@@ -198,7 +198,7 @@ describe('Nights out chooses its state (Me 04 · 05 · 06)', () => {
     const [fade] = screen.getAllByTestId('night-cut-fade', { includeHiddenElements: true })
     expect(fade.props.pointerEvents).toBe('none')
     expect(StyleSheet.flatten(fade.props.style)).toMatchObject({ top: '55%', bottom: 0 })
-    await fireEvent.press(screen.getByLabelText(/^Night 5, /))
+    await userEvent.press(screen.getByLabelText(/^Night 5, /))
     expect(onOpenEvent).toHaveBeenCalledWith('e5')
   })
 
