@@ -5,7 +5,7 @@
  *
  * The screen renders for real; what it stands on is stubbed, as in `pulseCoachMark`.
  */
-import { act, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
 
 const mockUser: { id: string } | null = { id: 'u-a' }
@@ -142,7 +142,14 @@ jest.mock('../lib/cityStorage', () => ({ readStoredCity: jest.fn(async () => nul
 jest.mock('../lib/roomSignal', () => ({ publishRoomSignal: jest.fn() }))
 jest.mock('../lib/checkIn', () => ({ checkOutOf: jest.fn(), subscribeCheckInChanged: () => () => {} }))
 jest.mock('../lib/blendnOverlay', () => ({ openBlendn: jest.fn() }))
-jest.mock('../lib/useLiveSync', () => ({ useLiveSync: () => 'connected' }))
+// The screen's own silent load, run when the test says so.
+let mockSync: () => unknown = () => {}
+jest.mock('../lib/useLiveSync', () => ({
+  useLiveSync: (o: { onSync: () => unknown }) => {
+    mockSync = o.onSync
+    return 'connected'
+  },
+}))
 jest.mock('../lib/photoUtils', () => ({ getOptimizedImageUrl: (url: string) => url }))
 jest.mock('../lib/logger', () => ({
   Logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn(), journey: jest.fn() },
@@ -157,6 +164,7 @@ import * as Location from 'expo-location'
 import Events from '../app/(tabs)/events'
 import { apiClient } from '../lib/apiClient'
 import { setLocationSharing } from '../lib/shareLocation'
+import { PULL_ARM } from '../lib/usePullToRefresh'
 /* eslint-enable import/first */
 
 async function settle() {
@@ -370,5 +378,67 @@ describe('the Featured lap on a cold start (SCRUM-1077)', () => {
     await render(<Events />)
     await settle()
     expect(order()).toEqual(['card-rooftop', 'card-near'])
+  })
+})
+
+/*
+ * SCRUM-1720: a first load that failed, then a load that shows nothing of its own (the periodic sync, the pull) and
+ * succeeds. The page stayed on its grey loading shapes, with the events already read.
+ */
+describe('a silent load after a failed first one (SCRUM-1720)', () => {
+  const { getEvents } = require('../lib/api') as { getEvents: jest.Mock }
+  const start = new Date(Date.now() + 2 * 3_600_000).toISOString()
+  const event = { id: 'e1', title: 'Open mic', start_time: start, end_time: null, city: 'Bengaluru' }
+  const FAILED = { data: null, meta: null, error: { message: 'Failed to fetch events' } }
+  let pageOne: () => Promise<unknown>
+
+  beforeEach(() => {
+    // No position: the page is not read again by itself when a fix lands.
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue(null)
+    jest.mocked(Location.getCurrentPositionAsync).mockImplementation(() => new Promise(() => {}))
+    // The list itself is the only read that asks for the profile; the rails around it answer empty.
+    getEvents.mockImplementation((q: { include?: string }) => (q.include?.includes('profile') ? pageOne() : Promise.resolve({ data: [], error: null })))
+  })
+  afterEach(() => getEvents.mockImplementation(async () => ({ data: [], error: null })))
+
+  const loaded = async () => ({ data: [event], meta: { totalCount: 1 }, error: null })
+  const firstLoadFails = async () => {
+    pageOne = async () => FAILED
+    await render(<Events />)
+    await settle()
+    expect(screen.getByTestId('pulse-load-failed')).toBeTruthy()
+    pageOne = loaded
+  }
+
+  it('the periodic sync succeeds: the grey goes and the event is there', async () => {
+    await firstLoadFails()
+    await act(async () => void mockSync())
+    await settle()
+    expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
+    expect(screen.getAllByText('Open mic').length).toBeGreaterThan(0)
+  })
+
+  it('the pull succeeds: the same', async () => {
+    await firstLoadFails()
+    await act(async () => {
+      fireEvent(screen.getByTestId('pulse-load-failed'), 'scrollEndDrag', { nativeEvent: { contentOffset: { x: 0, y: -PULL_ARM } } })
+    })
+    await settle()
+    expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
+    expect(screen.getAllByText('Open mic').length).toBeGreaterThan(0)
+  })
+
+  it('control: over a page that has events, a silent load shows no grey while it is out, nor when it fails', async () => {
+    pageOne = loaded
+    await render(<Events />)
+    await settle()
+    let answer: (r: unknown) => void = () => {}
+    pageOne = () => new Promise((resolve) => (answer = resolve))
+    await act(async () => void mockSync())
+    expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
+    await act(async () => answer(FAILED))
+    await settle()
+    expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
+    expect(screen.getAllByText('Open mic').length).toBeGreaterThan(0)
   })
 })
