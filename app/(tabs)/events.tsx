@@ -894,9 +894,9 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   const feedGenerationRef = useRef(0)
   const fetchEvents = useCallback(async (options?: { silent?: boolean; force?: boolean }) => {
     if (withinWait()) return
+    const isInitial = !initialLoadedRef.current
+    const shouldShowLoading = isInitial || !options?.silent
     try {
-      const isInitial = !initialLoadedRef.current
-      const shouldShowLoading = isInitial || !options?.silent
       if (shouldShowLoading) {
         setLoading(true)
       }
@@ -961,7 +961,8 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       Logger.error('events', 'Unexpected error', { error: error as any })
       setNetError("Couldn’t load events.")
     } finally {
-      if (!options?.silent || !initialLoadedRef.current) {
+      // The load that turned it on turns it off: a silent one does too, until the first success (SCRUM-1720).
+      if (shouldShowLoading) {
         setLoading(false)
       }
     }
