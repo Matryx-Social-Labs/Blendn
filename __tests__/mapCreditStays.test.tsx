@@ -80,6 +80,7 @@ it('its words read at 4.5:1 or more on their plate over anything the map can dra
   const plate = StyleSheet.flatten(screen.getByTestId('map-credit-plate').props.style)
   const words = StyleSheet.flatten(screen.getByText(text).props.style)
   expect([plate.opacity, words.opacity]).toEqual([undefined, undefined])
+  expect(plate.borderWidth).toBeUndefined() // the edge is for Increase Contrast alone
   const [r, g, b, alpha] = String(plate.backgroundColor).match(/[\d.]+/g)!.map(Number)
   const behind = [r, g, b].map((v) => v * alpha + 255 * (1 - alpha))
   const ink = String(words.color).match(/[\da-f]{2}/gi)!.map((v) => parseInt(v, 16))
