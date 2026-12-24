@@ -166,6 +166,7 @@ jest.mock('../lib/useAuth', () => ({
 
 /* eslint-disable import/first */
 import * as Location from 'expo-location'
+import { AppState } from 'react-native'
 import Events from '../app/(tabs)/events'
 import { apiClient } from '../lib/apiClient'
 import { setLocationSharing } from '../lib/shareLocation'
@@ -468,5 +469,151 @@ describe('a silent load after a failed first one (SCRUM-1720)', () => {
     await settle()
     expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
     expect(screen.getAllByText('Open mic').length).toBeGreaterThan(0)
+  })
+})
+
+/*
+ * A first load that fails is not asked for again at once (SCRUM-1729). With the phone's position known it was: each failure
+ * ended the loading state, which asked again, for as long as the outage lasted. The number of reads is what is held here.
+ * The live sync stands still, unless a test runs it: its own pace (`useLiveSync`) comes on top in the app.
+ */
+describe('a first load that keeps failing (SCRUM-1729)', () => {
+  const { getEvents } = require('../lib/api') as { getEvents: jest.Mock }
+  const HERE = { coords: { latitude: 12.972, longitude: 77.594, accuracy: 10 } }
+  const start = new Date(Date.now() + 2 * 3_600_000).toISOString()
+  const event = { id: 'e1', title: 'Open mic', start_time: start, end_time: null, city: 'Bengaluru' }
+  /** Reads past this never answer: a list asked for without a pause must end the test, not hang it. */
+  const RUNAWAY = 30
+  let reads: { at: number; located: boolean }[]
+  let works: boolean
+  let answer: () => unknown
+  /** Seconds a read takes. */
+  let takes: number
+
+  const locatedAs = (fix: typeof HERE | null) => {
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue(null)
+    jest.mocked(Location.getCurrentPositionAsync).mockImplementation(async () => {
+      if (!fix) throw new Error('no fix')
+      return { ...fix, timestamp: Date.now() } as never
+    })
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    reads = []
+    works = false
+    takes = 0
+    answer = () => (works ? { data: [event], meta: { totalCount: 1 }, error: null } : { data: null, meta: null, error: { message: 'Failed to fetch events' } })
+    // Where the phone is is where the app already browses: no second city, so every read is of the same list.
+    reverse.mockResolvedValue([{ city: 'Bengaluru' }])
+    const t0 = Date.now()
+    getEvents.mockImplementation((q: { include?: string; lat?: number }) => {
+      if (!q.include?.includes('profile')) return Promise.resolve({ data: [], error: null })
+      reads.push({ at: Math.round((Date.now() - t0) / 1000), located: q.lat !== undefined })
+      if (reads.length > RUNAWAY) return new Promise(() => {})
+      return takes ? new Promise((resolve) => setTimeout(() => resolve(answer()), takes * 1000)) : Promise.resolve(answer())
+    })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    reverse.mockResolvedValue([{ city: 'Mumbai' }])
+    getEvents.mockImplementation(async () => ({ data: [], error: null }))
+  })
+
+  const seconds = async (n: number) => {
+    for (let i = 0; i < n; i += 1) {
+      await act(async () => jest.advanceTimersByTime(1000))
+      await settle()
+    }
+  }
+  const open = async () => {
+    await render(<Events />)
+    await settle()
+  }
+
+  it.each([0, 1])('with a position, a read taking %i s: five minutes hold four reads, further and further apart, then none until "Try again"', async (s) => {
+    takes = s
+    locatedAs(HERE)
+    await open()
+    await seconds(300)
+    expect(reads.length).toBe(4)
+    expect(reads.at(-1)?.located).toBe(true)
+    const pauses = reads.slice(1).map((r, i) => r.at - reads[i].at - takes)
+    expect(pauses).toEqual([5, 15, 30])
+
+    expect(screen.getByTestId('pulse-load-failed')).toBeTruthy()
+    await act(async () => fireEvent.press(screen.getByText('Try again')))
+    await seconds(300)
+    expect(reads.length).toBe(5)
+  })
+
+  it('an answer the page cannot read counts as a failure: four reads, then none', async () => {
+    takes = 1
+    locatedAs(HERE)
+    answer = () => ({ data: [{ ...event, city: 5 }], meta: { totalCount: 1 }, error: null })
+    await open()
+    await seconds(300)
+    expect(reads.length).toBe(4)
+  })
+
+  it('a sync that fails as well does not use up the three tries', async () => {
+    locatedAs(HERE)
+    await open()
+    await act(async () => void mockSync())
+    await seconds(300)
+    expect(reads.map((r) => r.at)).toEqual([0, 0, 5, 20, 50])
+  })
+
+  /** The next fix the open page asks for (every five minutes) is another place. */
+  const moved = async () => {
+    locatedAs({ coords: { ...HERE.coords, latitude: 12.99 } })
+    const before = AppState.currentState
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true })
+    await seconds(600)
+    Object.defineProperty(AppState, 'currentState', { value: before, configurable: true })
+  }
+
+  it('after the last wait a new position is still asked for, one time', async () => {
+    locatedAs(HERE)
+    await open()
+    await seconds(300)
+    expect(reads.length).toBe(4)
+    await moved()
+    expect(reads.length).toBe(5)
+  })
+
+  it('a load that works puts the count back: the next failure has its own three tries', async () => {
+    locatedAs(HERE)
+    await open()
+    await seconds(300)
+    works = true
+    await act(async () => fireEvent.press(screen.getByText('Try again')))
+    await settle()
+    expect(reads.length).toBe(5)
+    works = false
+    await moved()
+    expect(reads.length).toBe(9)
+  })
+
+  it('without a position: five minutes hold one read', async () => {
+    locatedAs(null)
+    await open()
+    await seconds(300)
+    expect(reads.map((r) => r.located)).toEqual([false])
+  })
+
+  it('control: a position that lands after a load that worked is read at once', async () => {
+    let fix: (f: unknown) => void = () => {}
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue(null)
+    jest.mocked(Location.getCurrentPositionAsync).mockImplementation(() => new Promise((resolve) => (fix = resolve)) as never)
+    await open()
+    expect(reads.map((r) => r.located)).toEqual([false])
+    works = true
+    await act(async () => void mockSync())
+    await settle()
+    expect(reads.length).toBe(2)
+    await act(async () => fix({ ...HERE, timestamp: Date.now() }))
+    await settle()
+    expect(reads.map((r) => r.located)).toEqual([false, false, true])
   })
 })
