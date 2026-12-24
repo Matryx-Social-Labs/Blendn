@@ -961,12 +961,13 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       Logger.error('events', 'Unexpected error', { error: error as any })
       setNetError("Couldn’t load events.")
     } finally {
-      // The load that turned it on turns it off: a silent one does too, until the first success (SCRUM-1720).
-      if (shouldShowLoading) {
+      // The load that turned it on turns it off, a silent one too (SCRUM-1720). Not one that worked before the city was known
+      // (the sync as the page opens): that is every city's list, and the city's own load follows and ends it.
+      if (shouldShowLoading && (feedCityReady || !initialLoadedRef.current)) {
         setLoading(false)
       }
     }
-  }, [userLocation, selectedCity, searchTerm, filters, withinWait, refuse])
+  }, [userLocation, selectedCity, searchTerm, filters, feedCityReady, withinWait, refuse])
 
   /** The filter sheet's "Show n events": the server's own count for the draft, in the scope of the list (city, search). */
   const countEventsFor = useCallback(
