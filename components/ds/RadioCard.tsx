@@ -56,8 +56,8 @@ export type RadioCardProps = {
   kind?: 'radio' | 'start'
   /**
    * `lead`: the face, title, a value and the sentence down the left edge (Flow 4 `.rc`), for options that show what you
-   * would look like. `row`: no face, one line in an edge with no fill, the title left and the hint right (mock 23), for the
-   * plain answer under the pictures. `center` (the default): the RadioCard page's stack.
+   * would look like. `row`: no face, one line in an edge with no fill, the title left and the hint right (mock 23), or
+   * under the title when both do not fit, for the plain answer under the pictures. `center` (the default): the RadioCard page's stack.
    */
   layout?: 'center' | 'lead' | 'row'
   /** A variable value under the title in its own slot, one line, ellipsized: a pseudonym, a first name. Read with the title. */
@@ -129,10 +129,12 @@ export function RadioCard({ title, kind = 'radio', layout = 'center', detail, hi
       {icon ? <GlyphWell icon={icon} /> : avatar}
       {row ? (
         <>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink, styles.rowWord]}>{title}</Text>
-          {/* The disc's place is kept when the card is off, so picking it moves no word. */}
-          <View testID={testID && `${testID}-check-place`} style={styles.rowCheck}>
-            <CheckDisc selected={selected} inset={0} testID={testID && `${testID}-check`} />
+          {/* The disc's place is kept when the card is off, so picking it moves no word. It stays on the title's line when the hint takes the next. */}
+          <View testID={testID && `${testID}-head`} style={styles.rowHead}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('rowTitle', bold), styles.ink, styles.rowWord]}>{title}</Text>
+            <View testID={testID && `${testID}-check-place`} style={styles.rowCheck}>
+              <CheckDisc selected={selected} inset={0} testID={testID && `${testID}-check`} />
+            </View>
           </View>
           {hint ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.rowWord, { color: hintColor }]}>{hint}</Text> : null}
         </>
@@ -218,10 +220,11 @@ const styles = StyleSheet.create({
   leadTitle: { marginTop: SPACE.sm },
   // The slot is the card's width (Flow 4 `.rc .ps`), so a long value ellipsizes at the card's edge, not at its own.
   detail: { alignSelf: 'stretch' },
-  // Mock 23 `.bl-ob2-just`: 72 tall, and taller when its words wrap.
-  row: { flexDirection: 'row', gap: SPACE.md, minHeight: SIZE.rowTwoLine, borderRadius: RADIUS.card, paddingVertical: SPACE.md, paddingHorizontal: ROW_PAD },
+  // Mock 23 `.bl-ob2-just`: 72 tall, and taller when its words wrap. A hint that does not fit beside the title goes under it.
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', columnGap: SPACE.md, rowGap: SPACE.xs, minHeight: SIZE.rowTwoLine, borderRadius: RADIUS.card, paddingVertical: SPACE.md, paddingHorizontal: ROW_PAD },
   rowEdge: { borderRadius: RADIUS.card },
   rowLine: { borderWidth: 1, borderColor: COLOR.hairlineStrong },
+  rowHead: { flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexShrink: 1, gap: SPACE.md },
   rowWord: { flexShrink: 1 },
   rowCheck: { width: CHECK_DISC, height: CHECK_DISC, marginLeft: 'auto' },
   ink: { color: COLOR.textPrimary },
