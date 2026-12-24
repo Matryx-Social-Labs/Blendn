@@ -12,7 +12,7 @@ import type { BlockedUser } from './safetyUtils'
 export const BLOCKED_PAGE_SIZE = 50
 
 export type BlockedPage = { users: BlockedUser[]; nextCursor: string | null; total: number }
-export type BlockedPageResult = { ok: true; page: BlockedPage } | { ok: false; error?: string }
+export type BlockedPageResult = { ok: true; page: BlockedPage } | { ok: false; error?: string; errorCode?: string }
 
 type Raw = {
   users?: unknown
@@ -40,7 +40,7 @@ export async function fetchBlockedPage(cursor: string | null = null, search = ''
   const query = `limit=${BLOCKED_PAGE_SIZE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`
   const result = await apiClient.queuedRequest<unknown>(`/api/mobile/users/blocked?${query}`, undefined, true, 4)
   const page = result.success ? blockedPageFrom(result.data) : null
-  return page ? { ok: true, page } : { ok: false, error: result.error }
+  return page ? { ok: true, page } : { ok: false, error: result.error, errorCode: result.errorCode }
 }
 
 /** The count on Settings' Blocked row and the search's placeholder, from the server's total: "3 people". Null for nobody. */

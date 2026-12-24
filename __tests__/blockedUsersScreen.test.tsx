@@ -2,7 +2,7 @@
  * Blocked users at scale: a page at a time, the next on reaching the end, a failed page keeps what is on screen, and a
  * long list is virtualised. 0, 1, a handful, hundreds.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }))
@@ -19,6 +19,7 @@ jest.mock('../lib/sheet', () => ({ ...jest.requireActual('../lib/sheet'), showSh
 
 import { AccessibilityInfo } from 'react-native'
 import BlockedUsers from '../app/blocked-users'
+import { unblockUser } from '../lib/safetyUtils'
 
 const mockAnnounce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
 
@@ -80,15 +81,225 @@ it('B-A: crews blocked and nobody else: no "Nobody blocked", no People heading',
   expect(screen.queryByText('People')).toBeNull()
 })
 
-it('nobody blocked says so, top-aligned as Muted rooms is (D-L11)', async () => {
+it('nobody blocked says so, at the foot of the page as Muted rooms does (mock-up 18), and a pull still reads again', async () => {
   mockFetch.mockResolvedValue(ok([]))
   await render(<BlockedUsers />)
   // Me + settings A 06: says where blocking happens, not a generic line.
   expect(await screen.findByText('Nobody blocked')).toBeTruthy()
   expect(screen.getByText('Block someone from their profile or a chat. They aren’t told, and you can unblock here any time.')).toBeTruthy()
-  // Negative control: the centred empty list (`justifyContent: 'center'`) fails this.
   const list = screen.getByTestId('blocked-users-list')
-  expect(StyleSheet.flatten(list.props.contentContainerStyle).justifyContent).toBeUndefined()
+  expect(StyleSheet.flatten(list.props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0, paddingHorizontal: 24 })
+  expect(StyleSheet.flatten(screen.getByTestId('blocked-empty').props.style)).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: 56 })
+  mockFetch.mockResolvedValue(ok([user(1)]))
+  await act(async () => list.props.refreshControl.props.onRefresh())
+  expect(await screen.findByText('Person 1')).toBeTruthy()
+  expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
+})
+
+it('never says "Nobody blocked" before the crews have answered, nor when their read failed', async () => {
+  let answer: (value: unknown) => void = () => {}
+  mockHiddenCrews.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+  mockFetch.mockResolvedValue(ok([]))
+  await render(<BlockedUsers />)
+  await screen.findByTestId('blocked-users-list')
+  expect(screen.queryByText('Nobody blocked')).toBeNull()
+  await act(async () => answer({ success: false }))
+  expect(screen.getByText('Blocked crews didn’t load. Tap to try again.')).toBeTruthy()
+  expect(screen.queryByText('Nobody blocked')).toBeNull()
+  // Tried again, and there are none: now it is true.
+  mockHiddenCrews.mockResolvedValue(crewsAnswer(0))
+  await userEvent.press(screen.getByTestId('blocked-crews-retry'))
+  expect(await screen.findByText('Nobody blocked')).toBeTruthy()
+})
+
+it('with a next page behind an empty list, the list keeps its foot: "The rest didn’t load" is never under the home indicator', async () => {
+  mockFetch.mockResolvedValueOnce(ok([], 'c2', 1)).mockResolvedValue({ ok: false, error: 'offline' })
+  await render(<BlockedUsers />)
+  const list = await screen.findByTestId('blocked-users-list')
+  await act(async () => list.props.onEndReached())
+  expect(await screen.findByText('The rest didn’t load.')).toBeTruthy()
+  expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle).paddingBottom).toBe(58)
+})
+
+describe('D-107: a failed read stands at the foot, where the empty page does', () => {
+  const atFoot = () => {
+    expect(StyleSheet.flatten(screen.getByTestId('blocked-users-list').props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0, paddingHorizontal: 24 })
+    expect(StyleSheet.flatten(screen.getByTestId('blocked-failed').props.style)).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: 56 })
+  }
+
+  it('with the page’s one primary, Try again, which reads again', async () => {
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Blocked didn’t load')
+    atFoot()
+    // "offline" is a developer's word: the screen says its own.
+    expect(screen.getByText('Check your connection and try again.')).toBeTruthy()
+    const again = screen.getByRole('button', { name: 'Try again' })
+    expect(StyleSheet.flatten(again.props.style).height).toBe(52)
+    mockFetch.mockResolvedValue(ok([user(1)]))
+    await userEvent.press(again)
+    expect(await screen.findByText('Person 1')).toBeTruthy()
+  })
+
+  it('offline, where the crews did not come either', async () => {
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Blocked didn’t load')
+    expect(screen.getByText('Blocked crews didn’t load. Tap to try again.')).toBeTruthy()
+    atFoot()
+  })
+
+  it('with blocked crews above it', async () => {
+    mockHiddenCrews.mockResolvedValue(crewsAnswer(1))
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    expect(await screen.findByText('Crew 0')).toBeTruthy()
+    atFoot()
+  })
+
+  it('shows the server’s own sentence when it wrote one', async () => {
+    mockFetch.mockResolvedValue({ ok: false, error: 'Too many requests', errorCode: 'RATE_LIMITED' })
+    await render(<BlockedUsers />)
+    expect(await screen.findByText('Too many requests')).toBeTruthy()
+    expect(screen.queryByText('Check your connection and try again.')).toBeNull()
+  })
+
+  it('is said on arrival, and said again when Try again fails the same way', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    const line = 'Blocked didn’t load. Check your connection and try again.'
+    const times = () => say.mock.calls.filter(([text]) => text === line).length
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Blocked didn’t load')
+    expect(times()).toBe(1)
+    await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(times()).toBe(2)
+    say.mockRestore()
+  })
+
+  it('says nothing once the page is left with Try again on its way', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    mockFetch.mockResolvedValueOnce({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    let answer: (value: unknown) => void = () => {}
+    mockFetch.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    await userEvent.press(again)
+    say.mockClear()
+    await screen.unmount()
+    await act(async () => answer({ ok: false, error: 'offline' }))
+    expect(say).not.toHaveBeenCalled()
+    say.mockRestore()
+  })
+
+  it('over people on screen, leaves nothing behind: not said, and not the page after the last unblock', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    mockFetch.mockResolvedValueOnce(ok([user(1)])).mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText('Person 1')
+    const pull = () => act(async () => screen.getByTestId('blocked-users-list').props.refreshControl.props.onRefresh())
+    await pull()
+    await pull()
+    expect(say).not.toHaveBeenCalled()
+    jest.mocked(unblockUser).mockResolvedValueOnce({ success: true, message: 'User unblocked' })
+    await userEvent.press(screen.getByRole('button', { name: /^Unblock/ }))
+    await act(async () => mockShowSheet.mock.calls[0][0].actions[0].run())
+    expect(await screen.findByText('Nobody blocked')).toBeTruthy()
+    expect(screen.queryByText('Blocked didn’t load')).toBeNull()
+    say.mockRestore()
+  })
+})
+
+describe('Try again and a pull read the crews too, not only the people (drive of #668, 2026-12-22)', () => {
+  const CREWS_FAILED = 'Blocked crews didn’t load. Tap to try again.'
+  const refresh = () => screen.getByTestId('blocked-users-list').props.refreshControl.props
+  const pull = () => act(async () => refresh().onRefresh())
+  const manyCrews = (n: number, total: number) => {
+    const { data } = crewsAnswer(n)
+    return { success: true, data: { ...data, pagination: { ...data.pagination, totalCount: total, hasMore: n < total } } }
+  }
+
+  it('offline at first, then nobody blocked: one press on Try again says so', async () => {
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText(CREWS_FAILED)
+    mockHiddenCrews.mockResolvedValue(crewsAnswer(0))
+    mockFetch.mockResolvedValue(ok([]))
+    await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Nobody blocked')).toBeTruthy()
+    expect(screen.queryByText('Blocked didn’t load')).toBeNull()
+    expect(screen.queryByText(CREWS_FAILED)).toBeNull()
+  })
+
+  it('only the crews did not come: a pull says "Nobody blocked"', async () => {
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await screen.findByText(CREWS_FAILED)
+    expect(mockHiddenCrews).toHaveBeenCalledTimes(1)
+    mockHiddenCrews.mockResolvedValue(crewsAnswer(0))
+    await pull()
+    expect(screen.getByText('Nobody blocked')).toBeTruthy()
+    expect(screen.queryByText(CREWS_FAILED)).toBeNull()
+  })
+
+  it('a pull whose crews do not come keeps the ones on screen', async () => {
+    mockHiddenCrews.mockResolvedValueOnce(crewsAnswer(1)).mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await screen.findByText('Crew 0')
+    await pull()
+    expect(mockHiddenCrews).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Crew 0')).toBeTruthy()
+    expect(screen.queryByText(CREWS_FAILED)).toBeNull()
+    expect(screen.queryByText('Nobody blocked')).toBeNull()
+  })
+
+  it('after "Show all", a pull does not fold the crews back to the first few', async () => {
+    mockHiddenCrews.mockResolvedValueOnce(manyCrews(3, 5)).mockResolvedValue(manyCrews(5, 5))
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await userEvent.press(await screen.findByRole('button', { name: 'Show all 5' }))
+    await pull()
+    expect(mockHiddenCrews.mock.calls).toEqual([[1, 3], [1, 50], [1, 50]])
+    expect(screen.getByText('Crew 4')).toBeTruthy()
+  })
+
+  it('the people came, the crews did not again: that is said, but not once the page is left', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText(CREWS_FAILED)
+    expect(say).not.toHaveBeenCalledWith(CREWS_FAILED, { queue: true })
+    mockFetch.mockResolvedValue(ok([]))
+    await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.queryByText('Blocked didn’t load')).toBeNull()
+    expect(say).toHaveBeenCalledWith(CREWS_FAILED, { queue: true })
+    let answer: (value: unknown) => void = () => {}
+    mockHiddenCrews.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    await act(async () => void refresh().onRefresh())
+    say.mockClear()
+    await screen.unmount()
+    await act(async () => answer({ success: false }))
+    expect(say).not.toHaveBeenCalled()
+    say.mockRestore()
+  })
+
+  it('the spinner waits for the crews, and a read that throws still ends it', async () => {
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await screen.findByText('Nobody blocked')
+    let fail: (reason: Error) => void = () => {}
+    mockHiddenCrews.mockReturnValueOnce(new Promise((_, reject) => { fail = reject }))
+    await act(async () => void refresh().onRefresh())
+    expect(refresh().refreshing).toBe(true)
+    await act(async () => fail(new Error('Request queue cleared')))
+    expect(refresh().refreshing).toBe(false)
+    expect(screen.getByText('Nobody blocked')).toBeTruthy()
+  })
 })
 
 it('a failed read says it did not load, never "no blocked users"', async () => {
@@ -238,6 +449,12 @@ describe('at scale (Me + settings A 06): the server\'s count, and a search past 
     mockFetch.mockResolvedValueOnce(ok([], null, 0))
     await act(async () => fireEvent.changeText(screen.getByTestId('blocked-search-input'), 'zzz'))
     expect(await screen.findByText('Nobody called “zzz”', {}, { timeout: 3000 })).toBeTruthy()
+
+    // A search that fails stays under the field, where the keyboard does not cover it.
+    mockFetch.mockResolvedValueOnce({ ok: false, error: 'offline' })
+    await act(async () => fireEvent.changeText(screen.getByTestId('blocked-search-input'), 'zzzz'))
+    expect(await screen.findByText('Blocked didn’t load', {}, { timeout: 3000 })).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('blocked-failed').props.style).paddingBottom).toBeUndefined()
 
     mockFetch.mockResolvedValueOnce(ok(users(0, 50), 'c2', 1200))
     await act(async () => fireEvent.changeText(screen.getByTestId('blocked-search-input'), ''))
