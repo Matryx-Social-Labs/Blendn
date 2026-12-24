@@ -1,8 +1,8 @@
 /**
- * An account the server has locked is told why at its next token refresh, in the server's own words (SCRUM-1462). The client has no reason of its own
- * for it (`lib/sessionEnd.ts`), so the refusal must reach the landing as "expired" WITH its sentence, which the landing then
- * shows ("a session end the server worded itself shows its own sentence", landingScreen.test.tsx), and never as the general
- * "You were signed out".
+ * An account the server has locked is told why at its next token refresh, in the server's own words (SCRUM-1462). The
+ * client has no reason of its own for it (`lib/sessionEnd.ts`), so the refusal must reach the landing as "expired" WITH its
+ * sentence, which the landing then shows ("a session end the server worded itself shows its own sentence",
+ * landingScreen.test.tsx), and never as the general "You were signed out".
  *
  * Drives the real client with a scripted server. Needs no copy of the server's repository, so it always runs.
  */
