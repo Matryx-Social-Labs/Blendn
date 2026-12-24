@@ -2109,14 +2109,15 @@ class ApiClientClass {
    * found out, and by a refresh no request was waiting on when the server named the reason (SCRUM-879); the second to arrive
    * finds the tokens gone and the reason already recorded.
    *
-   * The keychain is not waited for, as at sign-out: memory is empty at once and the deletes are queued now, ahead of
-   * whatever a later sign-in writes.
+   * The keychain is not waited for, as at sign-out: memory is empty at once, and the deletes start now, ahead of whatever a
+   * later sign-in writes. Marked first, as there: an app killed before they land does not open in this session again.
    */
   private endRejectedSession(): void {
     const reason = rejectedReason
     const code = rejectedCode
     rejectedReason = undefined
     rejectedCode = undefined
+    TokenStorage.markSignedOut()
     void TokenStorage.clearAll().catch(() => {})
     markSessionExpired(reason, code)
   }
@@ -2523,7 +2524,8 @@ class ApiClientClass {
     nextSession()
     TokenStorage.markSignedOut()
     setPushTokenRef(null)
-    await TokenStorage.clearAll()
+    // As `signOut` waits: the server has confirmed, and a keychain stuck behind another native call clears when it frees.
+    await settleWithin<unknown>(TokenStorage.clearAll(), SIGN_OUT_READ_MS, TIMED_OUT)
     requestQueue.clear()
     this.clearResponseCache()
     return result
