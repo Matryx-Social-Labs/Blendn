@@ -4,7 +4,7 @@
  * (`homeMapOverlay.test.tsx`).
  */
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
-import { Linking, Platform, StyleSheet } from 'react-native'
+import { AccessibilityInfo, Linking, Platform, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
@@ -16,6 +16,7 @@ jest.mock('../components/Toast', () => ({ useToast: () => ({ showToast: mockToas
 
 /* eslint-disable import/first */
 import AboutScreen from '../app/about'
+import { IC_HAIRLINE } from '../components/ds/shared'
 import { MapCredit } from '../components/home/MapCredit'
 import { SIZE } from '../lib/design/tokens'
 import { MAP_CREDITS, MAP_DATA, mapCreditLine } from '../lib/mapStyleEmber'
@@ -110,4 +111,11 @@ it('a page that does not open closes the sheet and says so, because a toast is h
   await act(async () => jest.advanceTimersByTime(2000))
   expect(screen.queryByRole('link')).toBeNull()
   expect(credit()).toBeTruthy()
+})
+
+it('under Increase Contrast its plate has the edge the other plates over the map have', async () => {
+  jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+  await render(<MapCredit text={text} stays />)
+  await act(async () => {})
+  expect(StyleSheet.flatten(screen.getByTestId('map-credit-plate').props.style)).toMatchObject(IC_HAIRLINE)
 })
