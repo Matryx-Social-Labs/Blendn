@@ -134,6 +134,18 @@ describe('location', () => {
     expect(mockLive).not.toHaveBeenCalled()
   })
 
+  it('the credit’s sources, open as the step moves on, do not stay over the next step; the credit does', async () => {
+    mockPerm.mockResolvedValue({ granted: false, canAskAgain: true })
+    const view = await render(<LocationScreen />)
+    const credit = { name: `Map data, ${mapCreditLine(false)}` }
+    await userEvent.press(screen.getByRole('button', credit))
+    expect(screen.getAllByRole('link').length).toBeGreaterThan(0)
+    mockFocused = false
+    await view.rerender(<LocationScreen />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByRole('button', credit)).toBeTruthy()
+  })
+
   it('Back during the wait: the step has gone, and nothing commits after it', async () => {
     mockFix.mockResolvedValue({ coords: { longitude: 77.6, latitude: 12.97 } })
     await allow()

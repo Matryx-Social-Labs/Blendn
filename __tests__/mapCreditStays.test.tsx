@@ -68,11 +68,21 @@ it.each([
   expect(screen.getByText(text).props.numberOfLines).toBeUndefined()
 })
 
-it('its words are at full strength on a dark plate, so they read over any street', async () => {
+/** WCAG luminance of `[r, g, b]`, 0 to 255. */
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+it('its words read at 4.5:1 or more on their plate over anything the map can draw, white included (a lit roof can lie under it)', async () => {
   await render(<MapCredit text={text} stays />)
   const plate = StyleSheet.flatten(screen.getByTestId('map-credit-plate').props.style)
-  expect(plate.backgroundColor).toBe('rgba(13,12,12,0.60)')
-  expect(plate.opacity).toBeUndefined()
+  const words = StyleSheet.flatten(screen.getByText(text).props.style)
+  expect([plate.opacity, words.opacity]).toEqual([undefined, undefined])
+  const [r, g, b, alpha] = String(plate.backgroundColor).match(/[\d.]+/g)!.map(Number)
+  const behind = [r, g, b].map((v) => v * alpha + 255 * (1 - alpha))
+  const ink = String(words.color).match(/[\da-f]{2}/gi)!.map((v) => parseInt(v, 16))
+  expect((luminance(ink) + 0.05) / (luminance(behind) + 0.05)).toBeGreaterThanOrEqual(4.5)
 })
 
 it('opens every source About › Map data lists, the same rows in the same order, each read as a link', async () => {
