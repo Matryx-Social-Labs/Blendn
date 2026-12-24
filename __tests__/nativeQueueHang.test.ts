@@ -233,6 +233,46 @@ it('a session the server ends behind a stuck native queue is ended here at once,
   unsubscribe()
 })
 
+it('a session the server ended behind a stuck native queue, then a kill: the relaunch restores no one, and says why (SCRUM-1699)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  void mockQueue('stuck', mockNever)
+  mockExpired.add((await TokenStorage.getAccessToken())!)
+  mockRefuseRefresh = true
+  const ending = apiClient.getSession()
+  await jest.advanceTimersByTimeAsync(0)
+  await ending
+  // The deletes never ran: the session is still in the keychain when iOS kills the app.
+  expect(mockSecure.has(REFRESH)).toBe(true)
+
+  relaunch()
+  expect((await auth.reinitializeAuth()).user).toBeNull()
+  expect(mockSecure.has(ACCESS)).toBe(false)
+  expect(mockSecure.has(REFRESH)).toBe(false)
+  expect((await consumeSessionEnd())?.reason).toBe('expired')
+})
+
+it('signing out everywhere behind a stuck native queue finishes once the server has confirmed (SCRUM-1699)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  let free = () => {}
+  void mockQueue('stuck', () => new Promise<void>((resolve) => (free = resolve)))
+  const done = jest.fn()
+  void auth.signOutEverywhere().then(done)
+  await jest.advanceTimersByTimeAsync(0)
+  expect(signedOutOnServer).toBe(1)
+
+  // Settings waits 20 s in all and the request may take 15 of them, so the clear has 5.
+  await jest.advanceTimersByTimeAsync(4_900)
+  expect(done).toHaveBeenCalledTimes(1)
+  expect(done).toHaveBeenCalledWith({ success: true })
+  expect(await auth.getCurrentUser()).toBeNull()
+
+  // The deletes were queued then, and land when it frees.
+  free()
+  await jest.advanceTimersByTimeAsync(0)
+  expect(mockSecure.has(ACCESS)).toBe(false)
+  expect(mockSecure.has(REFRESH)).toBe(false)
+})
+
 it('a clear that lands late leaves what a newer session kept beside a keychain that refused it (SCRUM-1699)', async () => {
   await auth.signInWithEmail('a@b.c', 'pw')
   let free = () => {}

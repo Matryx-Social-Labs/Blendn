@@ -78,7 +78,7 @@ it('a reason kept from one session is not given when the next one ends', async (
   expect(await consumeSessionEnd()).toEqual({ reason: 'expired', sentence: undefined })
 })
 
-it('a clear that lands late leaves the session that began after it alone', async () => {
+it('a clear that lands late says nothing to the session that began after it', async () => {
   const { clear, land } = slowClear()
   server(refused)
   const waiting = apiClient.getSession()
