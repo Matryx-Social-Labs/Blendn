@@ -142,11 +142,16 @@ jest.mock('../lib/cityStorage', () => ({ readStoredCity: jest.fn(async () => nul
 jest.mock('../lib/roomSignal', () => ({ publishRoomSignal: jest.fn() }))
 jest.mock('../lib/checkIn', () => ({ checkOutOf: jest.fn(), subscribeCheckInChanged: () => () => {} }))
 jest.mock('../lib/blendnOverlay', () => ({ openBlendn: jest.fn() }))
-// The screen's own silent load, run when the test says so.
+// The screen's own silent load, run when the test says so; `mockSyncOnOpen` is the real hook's sync as the page comes to the front.
 let mockSync: () => unknown = () => {}
+let mockSyncOnOpen = false
 jest.mock('../lib/useLiveSync', () => ({
-  useLiveSync: (o: { onSync: () => unknown }) => {
+  useLiveSync: (o: { onSync: () => unknown; enabled?: boolean }) => {
     mockSync = o.onSync
+    require('react').useEffect(() => {
+      if (mockSyncOnOpen && o.enabled) void o.onSync()
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [o.enabled])
     return 'connected'
   },
 }))
@@ -423,6 +428,27 @@ describe('a silent load after a failed first one (SCRUM-1720)', () => {
     await act(async () => {
       fireEvent(screen.getByTestId('pulse-load-failed'), 'scrollEndDrag', { nativeEvent: { contentOffset: { x: 0, y: -PULL_ARM } } })
     })
+    await settle()
+    expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
+    expect(screen.getAllByText('Open mic').length).toBeGreaterThan(0)
+  })
+
+  it('a cold start: the sync as the page opens, answered before the city is known, does not show every city’s events', async () => {
+    mockSyncOnOpen = true
+    const cities = jest.mocked(apiClient.getEventCities)
+    let cityKnown: (r: unknown) => void = () => {}
+    cities.mockImplementationOnce(() => new Promise((resolve) => (cityKnown = resolve)) as never)
+    const everywhere = { ...event, id: 'e2', title: 'Another city' }
+    getEvents.mockImplementation(async (q: { include?: string; city?: string }) =>
+      q.include?.includes('profile') ? { data: [q.city ? event : everywhere], meta: { totalCount: 1 }, error: null } : { data: [], error: null }
+    )
+    await render(<Events />)
+    await settle()
+    mockSyncOnOpen = false
+    expect(getEvents).toHaveBeenCalled()
+    expect(screen.getByTestId('pulse-skeleton')).toBeTruthy()
+    expect(screen.queryByText('Another city')).toBeNull()
+    await act(async () => cityKnown({ success: true, data: { cities: [{ city: 'Bengaluru', count: 9 }] } }))
     await settle()
     expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
     expect(screen.getAllByText('Open mic').length).toBeGreaterThan(0)
