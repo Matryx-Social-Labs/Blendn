@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Platform, StyleSheet, Text } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 
 import { Toggle } from '../../components/ds/Toggle'
 import { font, PRESSED_WASH, useBoldText } from '../../components/ds/shared'
@@ -7,7 +7,7 @@ import ScalePress from '../../components/motion/ScalePress'
 import { LookingForCards, type Intent } from '../../components/onboarding/LookingForCards'
 import { normaliseIntents, toggleIntent } from '../../lib/intents'
 import { OnboardingScreen } from '../../components/onboarding/OnboardingScreen'
-import { COLOR, MAX_FONT_SCALE, PRESS, SPACE } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, PRESS, SIZE, SPACE } from '../../lib/design/tokens'
 import { H } from '../../lib/haptics'
 import { anonymousByDefault } from '../../lib/onboarding'
 import { useOnboarding } from '../../lib/useOnboarding'
@@ -40,8 +40,6 @@ import { useOnboarding } from '../../lib/useOnboarding'
 
 /** What the anonymity switch says it does, in the app's words (SCRUM-493): off only means the app offers the reveal at check-in. */
 const ANONYMITY_HELP = 'Join rooms under a made-up name. Off, we’ll offer to show your name and photo when you check in.'
-/** The anonymity row is as tall as its face. */
-const ROW_MIN = 48
 
 export default function PreferencesScreen() {
   const { draft, loaded, saving, commit, skip, goBack } = useOnboarding('preferences')
@@ -78,8 +76,7 @@ export default function PreferencesScreen() {
   return (
     <OnboardingScreen
       step="preferences"
-      title="What brings "
-      titleAccent="you out?"
+      title={'What brings you\u00A0out?'}
       subtitle="It shapes who you’re introduced to."
       ctaLabel="Continue"
       ctaBusy={saving}
@@ -96,13 +93,16 @@ export default function PreferencesScreen() {
       onSecondary={() => void skip()}
       onBack={goBack}
     >
-      <LookingForCards selected={intents} onToggle={(value) => setPicked(toggleIntent(intents, value))} />
+      <View style={styles.intents}>
+        <LookingForCards selected={intents} onToggle={(value) => setPicked(toggleIntent(intents, value))} />
+      </View>
 
       {/*
-        Anonymity is one line with its switch (direction A), and still phrased as *turning anonymity off* rather than as
+        Anonymity is one line with its switch (mock-up 23), and still phrased as *turning anonymity off* rather than as
         turning visibility on: every surface afterwards (the check-in warning, the room banner, the pseudonym on your own
         messages) says "anonymous", so a person who met the idea here recognises it there. What it does is the hint.
       */}
+      <View style={styles.anonymityBlock}>
       <ScalePress
         testID="onboarding-anonymous"
         onPress={() => {
@@ -117,20 +117,27 @@ export default function PreferencesScreen() {
         android_ripple={{ color: PRESSED_WASH.android }}
         style={styles.anonymity}
       >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.bodyStrong} style={[font('bodyStrong', bold), styles.anonymityText]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.button} style={[font('button', bold), styles.anonymityText]}>
           Use a nickname at events
         </Text>
-        <Toggle value={anonymous} />
+        {/* Drawn only: the row takes the press and is the one switch, as a settings row's is. */}
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Toggle value={anonymous} />
+        </View>
       </ScalePress>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.anonymityHelp]}>
         {ANONYMITY_HELP}
       </Text>
+      </View>
     </OnboardingScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  anonymity: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: ROW_MIN },
+  // 32 under the sentence and 32 over the rule: the body's own gap, and the rest here.
+  intents: { marginVertical: SPACE.sm },
+  anonymityBlock: { borderTopWidth: 1, borderTopColor: COLOR.hairline, paddingTop: SPACE.xl },
+  anonymity: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: SIZE.control },
   anonymityText: { flex: 1, color: COLOR.textPrimary },
-  anonymityHelp: { color: COLOR.textSecondary, marginTop: -SPACE.lg },
+  anonymityHelp: { color: COLOR.textSecondary },
 })

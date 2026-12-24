@@ -5,7 +5,7 @@ import { SIZE, SPACE } from './design/tokens'
 
 /*
  * Flow 1c, option C (owner's pick, 2026-11-04): "the landing goes on". Email sign-in, sign-up and forgot-password are one
- * glass sheet over the landing, which keeps turning; the sheet grows out of the landing's Dock. This is the sheet's
+ * sheet over the landing, rising from the foot of the screen. This is the sheet's
  * geometry (the board: mockups/redesign-2026-11/email-sign-in, element-boxes.json) and the few values the landing and the
  * sheet share. Worklets, because the sheet's height is worked out every frame the keyboard moves.
  */
@@ -21,8 +21,6 @@ export const SHEET = {
   headroom: SPACE.sm,
   /** Under the title, to the switch (the stack's own gap is 16; the title's 8 more). */
   titleGap: SPACE.xl,
-  /** The lockup fades over this much of the sheet's approach. */
-  fade: SPACE.xl,
 } as const
 
 /** The tallest the sheet may be: under the back button's row and 8 pt. */
@@ -76,7 +74,7 @@ const ramp = (p: number, from: number, to: number) => {
 }
 
 /**
- * The handover, at progress `p` of the sheet's growth: the landing's tagline (gone by 50%) and Dock (by 40%) leave, then
+ * The handover, at progress `p` of the sheet's growth: the landing's words (gone by 50%) and its buttons (by 40%) leave, then
  * the form (from 35%) and its actions (from 45%) arrive. In sequence, never the two at once.
  */
 export function handover(p: number): { tagline: number; dock: number; form: number; actions: number } {
@@ -84,27 +82,17 @@ export function handover(p: number): { tagline: number; dock: number; form: numb
   return { tagline: 1 - ramp(p, 0, 0.5), dock: 1 - ramp(p, 0, 0.4), form: ramp(p, 0.35, 1), actions: ramp(p, 0.45, 1) }
 }
 
-/** How much of the lockup shows with the sheet's edge at `sheetTop`: all of it until the edge is 24 pt away. */
-export function lockupShown(sheetTop: number, lockupBottom: number): number {
-  'worklet'
-  return Math.min(1, Math.max(0, (sheetTop - lockupBottom) / SHEET.fade))
-}
-
-/** Off every screen: where a sheet's edge is when there is none. */
-export const NO_SHEET = 1e6
-
-type Shared = { progress: SharedValue<number>; top: SharedValue<number>; height: SharedValue<number> }
+type Shared = { progress: SharedValue<number>; height: SharedValue<number> }
 let shared: Shared | null = null
 /**
- * What the landing and the sheets share: the handover's progress, the sheet's edge (for the lockup) and its height (a
- * sheet over a sheet grows from it). Made on first use, on the JS thread, so a test's Reanimated is the one it gets.
+ * What the landing and the sheets share: the handover's progress, and the sheet's height (a sheet over a sheet grows from it). Made on first use, on the JS thread, so a test's Reanimated is the one it gets.
  */
 export const emailSheet = (): Shared =>
-  (shared ??= { progress: makeMutable(0), top: makeMutable(NO_SHEET), height: makeMutable(0) })
+  (shared ??= { progress: makeMutable(0), height: makeMutable(0) })
 
-/** The landing, while it is mounted: its Dock's height (the sheet grows from it). Null when there is no landing under. */
-let landing: { dockHeight: number } | null = null
+/** Whether the landing is drawn under the sheet. A link straight to a form has none. */
+let landing = false
 export const landingUnder = () => landing
-export const setLandingUnder = (next: { dockHeight: number } | null) => {
-  landing = next
+export const setLandingUnder = (under: boolean) => {
+  landing = under
 }

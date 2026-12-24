@@ -3,10 +3,11 @@
  * server's failure and the wait as a tinted card, the one H.success on the server's yes, the Check your inbox page with its
  * draining Resend, the toasts, and the refusals' one H.error each.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
-import { Linking } from 'react-native'
+import { AccessibilityInfo, Keyboard, Linking, ScrollView, View } from 'react-native'
 
+import { DURATION } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -104,6 +105,16 @@ describe('the entry', () => {
     expect(screen.queryByText('Check your inbox')).toBeNull()
   })
 
+  it('an address refused after a failure takes the card away: the one thing to fix is the one told', async () => {
+    mockForgot.mockResolvedValue({ success: false, error: 'No', errorCode: 'SERVER' })
+    await sent()
+    expect(screen.getByTestId('forgot-error')).toBeTruthy()
+    await fireEvent.changeText(screen.getByTestId('forgot-email-input'), 'sam')
+    await send()
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy()
+    expect(screen.queryByTestId('forgot-error')).toBeNull()
+  })
+
   it('a rate limit says the wait in the card', async () => {
     mockForgot.mockResolvedValue({ success: false, error: 'Too many requests', errorCode: 'RATE_LIMITED', retryAfter: 720 })
     await sent()
@@ -191,6 +202,29 @@ describe('Check your inbox', () => {
     await fireEvent.press(screen.getByTestId('forgot-different'))
     expect(screen.getByText('Forgot your password?')).toBeTruthy()
   })
+
+  it('a screen reader is taken to the new heading once its sheet has risen, both ways (control: not when the page opens, nor on Resend)', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {})
+    const settle = () => act(async () => jest.advanceTimersByTime(DURATION.long))
+    const on = (heading: string) => [expect.objectContaining({ props: expect.objectContaining({ children: heading }) }), 'focus'] as const
+    await render(<ForgotPassword />)
+    await settle()
+    expect(focus).not.toHaveBeenCalled()
+    await send()
+    await settle()
+    expect(focus).toHaveBeenCalledTimes(1)
+    expect(focus).toHaveBeenLastCalledWith(...on('Check your inbox'))
+    await wait(30)
+    await userEvent.press(screen.getByTestId('forgot-resend'))
+    await settle()
+    expect(mockForgot).toHaveBeenCalledTimes(2)
+    expect(focus).toHaveBeenCalledTimes(1)
+    await userEvent.press(screen.getByTestId('forgot-different'))
+    await settle()
+    expect(focus).toHaveBeenCalledTimes(2)
+    expect(focus).toHaveBeenLastCalledWith(...on('Forgot your password?'))
+    focus.mockRestore()
+  })
 })
 
 describe('the sheet over the landing (Flow 1c, option C)', () => {
@@ -234,5 +268,67 @@ describe('Check your inbox is a sheet of its own (a drive, 2026-11-05)', () => {
     mockMounts.length = 0
     await sent()
     expect(mockMounts).toEqual(['forgot', 'forgot-sent'])
+  })
+})
+
+/*
+ * The card is the last of the sheet's stack. At the largest text it came in under the button (a simulator drive of the
+ * sign-in sheet, 2026-12-22; this page draws its card the same way), so the sheet scrolls to it.
+ */
+describe('the card over the button at the largest text', () => {
+  /** Where the field and the card are in the stack; what the scroll shows of it. */
+  const BOXES: Record<string, { top: number; height: number }> = { 'forgot-email': { top: 100, height: 84 }, 'forgot-error': { top: 200, height: 120 } }
+  const PAD = 24
+  const VISIBLE = 240
+  const STACK = { before: 184, after: 320 }
+  type Child = { props?: { testID?: string; children?: Child } }
+  let spies: jest.SpyInstance[] = []
+  afterEach(() => {
+    spies.forEach((spy) => spy.mockRestore())
+    spies = []
+  })
+
+  it.each([
+    ['on the entry, the keyboard up', 'forgot'],
+    ['on Check your inbox', 'forgot-sent'],
+  ])('%s', async (_where, sheet) => {
+    const entry = sheet === 'forgot'
+    const scrollTo = jest.spyOn(ScrollView.prototype as unknown as ScrollView, 'scrollTo').mockImplementation(() => {})
+    const measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: Child } }, _to: unknown, found: (x: number, y: number, w: number, h: number) => void) {
+      // The piece's own child, or the card inside its presence.
+      const child = this.props.children?.props
+      const box = BOXES[child?.testID ?? child?.children?.props?.testID ?? '']
+      if (box) found(0, box.top, 342, box.height)
+    } as never)
+    spies = [scrollTo, measure, jest.spyOn(Keyboard, 'isVisible').mockReturnValue(entry)]
+    if (entry) await render(<ForgotPassword />)
+    else {
+      await sent()
+      await wait(30)
+    }
+    // A child of the stack; the stack is the first above it that listens for its size.
+    const stackOf = () => {
+      let node = screen.getByText(entry ? /send a link to reset it/ : /a reset link is on its way/)
+      while (!node.props.onLayout) node = node.parent!
+      return node
+    }
+    const sized = async (height: number) => {
+      await fireEvent(screen.getByTestId(`${sheet}-scroll`), 'contentSizeChange', 390, height + PAD)
+      await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height } } })
+    }
+    await fireEvent(screen.getByTestId(`${sheet}-scroll`), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: VISIBLE } } })
+    await sized(STACK.before)
+
+    mockForgot.mockResolvedValue({ success: false, error: 'No', errorCode: 'SERVER' })
+    await userEvent.press(screen.getByTestId(entry ? 'forgot-send' : 'forgot-resend'))
+    expect(screen.getByTestId('forgot-error')).toBeTruthy()
+    scrollTo.mockClear()
+    jest.useFakeTimers()
+    await sized(STACK.after)
+    await act(async () => {
+      jest.advanceTimersByTime(1000)
+    })
+
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: STACK.after + PAD - VISIBLE }))
   })
 })
