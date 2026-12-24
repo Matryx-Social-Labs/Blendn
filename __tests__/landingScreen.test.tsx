@@ -531,14 +531,14 @@ describe('the pin on the map, clear of the credit (SCRUM-1779)', () => {
   })
 
   it.each([
-    ['the map’s height first', [442, 0], [0, 324]],
-    ['the room’s first', [0, 324], [442, 0]],
-  ] as const)('it is not shown before both heights are known, so nobody sees it move: %s', async (_, first, then) => {
+    ['the map’s height first', 442, 0, 0, 324],
+    ['the room’s first', 0, 324, 442, 0],
+  ])('it is not shown before both heights are known, so nobody sees it move: %s', async (_, map, room, thenMap, thenRoom) => {
     await draw()
     expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
-    await laidOut(...first)
+    await laidOut(map, room)
     expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
-    await laidOut(...then)
+    await laidOut(thenMap, thenRoom)
     expect(at('landing-pin')).toBeTruthy()
   })
 
