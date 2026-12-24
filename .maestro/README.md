@@ -57,6 +57,8 @@ keyboard is up, and leaves the app).
 
 - Bundle id `com.matryxsociallabs.blendn`. Text selectors are full-string
   regex: `"Check in"` does not match "Check in now".
+- Signed in = the tab bar is up: wait for `"Pulse"`, the first tab's label (`components/ds/TabBar.tsx`).
+  Not "The Pulse": the app no longer draws that title, so a wait for it can only time out.
 - iOS then Android, never both at once — the host can't feed both, and the
   guest ANRs. Lock the device: `npm run -s qa lock <device> <tag>` (blendn-admin).
 - Android: reap a zombie driver before a run —

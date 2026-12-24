@@ -1,15 +1,17 @@
 import { useFocusEffect } from 'expo-router'
 
 import { ScreenProfiler } from '../../lib/perf'
-import { useCallback, useState } from 'react'
-import { AccessibilityInfo, BackHandler, StyleSheet, View } from 'react-native'
+import { useCallback, useRef, useState } from 'react'
+import { BackHandler, StyleSheet, Text, View } from 'react-native'
 
 import { Button } from '../../components/ds/Button'
 import { DateField, type DateParts } from '../../components/ds/DateField'
+import { font, useBoldText } from '../../components/ds/shared'
 import { Sheet } from '../../components/ds/Sheet'
 import { TextField } from '../../components/ds/TextField'
 import { OnboardingScreen } from '../../components/onboarding/OnboardingScreen'
 import { useRefusedPulse } from '../../components/onboarding/useRefusedPulse'
+import { Icon, type IconName } from '../../components/ui/Icon'
 import {
   ADULTS_ONLY,
   canContinue,
@@ -22,14 +24,15 @@ import {
   nameTooShort,
   splitDateOfBirth,
 } from '../../lib/onboarding'
-import { SPACE } from '../../lib/design/tokens'
+import { COLOR, ICON, MAX_FONT_SCALE, SIZE, SPACE } from '../../lib/design/tokens'
+import { useFocusWhen } from '../../lib/focusReturn'
 import { useOnboarding } from '../../lib/useOnboarding'
 import { signOut, useAuth } from '../../lib/useAuth'
 import { counterLimit, overCapMessage, PROFILE_LIMITS, serverLength } from '../../lib/profileLimits'
 import { Swap } from '../../components/motion/Swap'
 
 /**
- * Step one: a name and a birth date, as two screens inside the one step (direction A, one question per screen): the name,
+ * Step one: a name and a birth date, as two screens inside the one step (mock-up 22, one question per screen): the name,
  * then the birthday. Stored as one step, so resume and the five segments are unchanged. No gender: it was read only for
  * dating, which is not an intent in 1.0 (register D-002, SCRUM-1192).
  *
@@ -38,11 +41,34 @@ import { Swap } from '../../components/motion/Swap'
  * event with a minimum age, permanently and silently.
  */
 
+const BIRTHDAY = 'When’s your birthday?'
 /** Under the birthday question. Profiles show the age (`/profiles/:id`), never the date. */
 const DOB_SUBTITLE = 'Blend’n is 18+. People see your age, never your birthday.'
-/** Under the name question: what rooms show of it (SCRUM-493). */
-const NAME_HINT = 'In rooms you’re a made-up name. If you show yours, people there see your first name. Your full name is for people you match or talk with.'
+/** Under the name question: who sees which name (SCRUM-493), a line each. */
+const NAME_SEEN: readonly { icon: IconName; line: string }[] = [
+  { icon: 'venetian-mask', line: 'In rooms you’re a made-up name.' },
+  { icon: 'eye', line: 'If you show yours, people there see your first name.' },
+  { icon: 'message-circle', line: 'Your full name is for people you match or talk with.' },
+]
 const NOT_A_DATE = 'That is not a date we recognise.'
+/** Word for word what sign-up says to a blank name. */
+const NAME_MISSING = 'Enter your name.'
+
+function NameSeen() {
+  const bold = useBoldText()
+  return (
+    <View testID="onboarding-name-seen" style={styles.seen}>
+      {NAME_SEEN.map(({ icon, line }) => (
+        <View key={icon} style={styles.seenRow}>
+          <Icon name={icon} size={ICON.control} color={COLOR.textPrimary} />
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('body', bold), styles.seenLine]}>
+            {line}
+          </Text>
+        </View>
+      ))}
+    </View>
+  )
+}
 
 function BasicsScreenInner() {
   const { draft, loaded, saving, commit, update } = useOnboarding('basics')
@@ -53,6 +79,10 @@ function BasicsScreenInner() {
   const { refused, refuse } = useRefusedPulse()
   const [dob, setDob] = useState({ day: '', month: '', year: '' })
   const [page, setPage] = useState<'name' | 'birthday'>('name')
+  // The page changes in place under the same button: a screen reader is taken to the new question, but not to the first.
+  const [turned, setTurned] = useState(false)
+  const heading = useRef<Text>(null)
+  useFocusWhen(heading, turned && page)
   // Android's back on the birthday screen goes to the name, as the header's back does, not out of the flow. Only while this
   // screen is focused: under the next step it stays mounted, and a listener there took that step's back (Android drive).
   useFocusEffect(
@@ -89,7 +119,7 @@ function BasicsScreenInner() {
     setPrefilled(true)
     setName(draft.name ?? user?.name ?? '')
     // A name already there (a resume, the account's) has been left: its sentence, if it needs one, shows at once.
-    setNameLeft(!!(draft.name ?? user?.name))
+    setNameLeft(!!(draft.name ?? user?.name)?.trim())
     setDob(splitDateOfBirth(draft.dateOfBirth))
   }
 
@@ -118,7 +148,9 @@ function BasicsScreenInner() {
   const patch = { name: name.trim(), dateOfBirth }
   // Never cut for the person: a paste past the server's cap stays on screen, says by how much, and Continue waits.
   const nameOverCap = serverLength(name) > PROFILE_LIMITS.name
-  const nameReady = !nameTooShort(name) && !nameOverCap
+  const nameProblem = !patch.name ? NAME_MISSING : nameTooShort(name) ? NAME_LENGTH_SENTENCE : undefined
+  const nameReady = !nameProblem && !nameOverCap
+  const nameError = nameOverCap ? overCapMessage(PROFILE_LIMITS.name) : nameLeft ? nameProblem : undefined
   const ready = canContinue('basics', patch) && !nameOverCap
   // Continue commits only when it could, and `commit` refuses a second save while one is running.
   const submit = () => {
@@ -129,8 +161,7 @@ function BasicsScreenInner() {
     if (!nameReady) return
     update({ name: patch.name })
     setPage('birthday')
-    // The page changes in place under the same button: a screen reader is told the new question.
-    AccessibilityInfo.announceForAccessibility('When’s your birthday?')
+    setTurned(true)
   }
   const onName = page === 'name'
 
@@ -153,9 +184,10 @@ function BasicsScreenInner() {
   return (
     <OnboardingScreen
       step="basics"
-      title={onName ? 'What should we ' : 'When’s your '}
-      titleAccent={onName ? 'call you?' : 'birthday?'}
-      subtitle={onName ? NAME_HINT : DOB_SUBTITLE}
+      // Joined so that "you?" is never alone on the second line.
+      title={onName ? 'What should we\u00A0call\u00A0you?' : BIRTHDAY}
+      titleRef={heading}
+      subtitle={onName ? undefined : DOB_SUBTITLE}
       ctaLabel="Continue"
       ctaDisabled={onName ? !nameReady : !ready}
       // Tapping the dead button says why, when why is the name: the sentence under it, and the primary's refusal.
@@ -164,6 +196,7 @@ function BasicsScreenInner() {
         refuse()
       }}
       ctaRefused={refused}
+      refusal={onName ? nameError : dateError}
       ctaBusy={saving}
       onContinue={onName ? toBirthday : submit}
       onBack={onName ? undefined : () => setPage('name')}
@@ -180,13 +213,15 @@ function BasicsScreenInner() {
       regardless — a full name is only ever seen by someone who has matched,
       opened a conversation, or been revealed to.
     */}
+        {onName ? <NameSeen /> : null}
         {onName ? (
           <TextField
+            size="large"
             label="Your name"
             placeholder="First and last name"
             value={name}
             onChangeText={setName}
-            error={nameOverCap ? overCapMessage(PROFILE_LIMITS.name) : nameLeft && nameTooShort(name) ? NAME_LENGTH_SENTENCE : undefined}
+            error={nameError}
             onBlur={() => setNameLeft(true)}
             limit={counterLimit(name, PROFILE_LIMITS.name)}
             measure={serverLength}
@@ -245,6 +280,18 @@ function BasicsScreenInner() {
 }
 
 const styles = StyleSheet.create({
+  // 40 over the field's label: the body's own gap, and the rest here.
+  seen: { borderTopWidth: 1, borderTopColor: COLOR.hairline, marginBottom: SPACE.lg },
+  seenRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.lg,
+    minHeight: SIZE.rowTwoLine,
+    paddingVertical: SPACE.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLOR.hairline,
+  },
+  seenLine: { flex: 1, color: COLOR.textSecondary },
   date: { gap: SPACE.sm },
 })
 

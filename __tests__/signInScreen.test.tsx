@@ -4,9 +4,11 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { StyleSheet } from 'react-native'
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
+import { COLOR } from '../lib/design/tokens'
+import { SHEET } from '../lib/emailSheet'
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -301,6 +303,182 @@ describe('forgot and the keyboard', () => {
   })
 })
 
+describe('the focused field over the keyboard', () => {
+  /*
+   * The sign-up stack on a 390 pt iPhone with the keys up, as driven on 2026-12-22: where each piece is in the stack
+   * (`top`), and the y of its own layout event (`own`), which is from the wrapper Name and Age share, not from the stack.
+   */
+  const PIECES: Record<string, { top: number; own: number; height: number }> = {
+    'sign-in-mode': { top: 0, own: 0, height: 48 },
+    'sign-in-email': { top: 64, own: 64, height: 84 },
+    'sign-in-password': { top: 164, own: 164, height: 112 },
+    'sign-in-name': { top: 292, own: 0, height: 84 },
+    'sign-in-age': { top: 392, own: 100, height: 112 },
+  }
+  /** The server's sentence for the whole form, at the largest text: the last of the stack, a gap under Age. */
+  const FORM_ERROR = { top: 520, height: 144 }
+  const VISIBLE = 316
+  const CONTENT = 528
+  const STACK = 504
+  let scrollTo: jest.SpyInstance
+  let measure: jest.SpyInstance
+  /** What an error line has added under a field since it was laid out. */
+  let grown: Record<string, number>
+  type Child = { props?: { testID?: string; children?: Child } }
+  const stackOf = () => screen.getByTestId('sign-in-mode').parent!.parent!.parent!
+
+  beforeEach(async () => {
+    grown = {}
+    scrollTo = jest.spyOn(ScrollView.prototype as unknown as ScrollView, 'scrollTo').mockImplementation(() => {})
+    // The tops are the stack's, so only the stack may be measured from: the switch, its wrap, its piece, then the stack.
+    const stackLayout = () => stackOf().props.onLayout
+    measure = jest.spyOn(View.prototype as unknown as View, 'measureLayout').mockImplementation(function (this: { props: { children?: Child } }, to: { props: { onLayout?: unknown } }, found: (x: number, y: number, w: number, h: number) => void) {
+      // The piece's own child, or the card inside its presence.
+      const child = this.props.children?.props
+      const id = child?.testID ?? child?.children?.props?.testID ?? ''
+      const piece = id === 'sign-in-error' ? FORM_ERROR : PIECES[id]
+      if (piece && to.props.onLayout && to.props.onLayout === stackLayout()) found(0, piece.top, 342, piece.height + (grown[id] ?? 0))
+    } as never)
+    await render(<SignIn />)
+    await createAccount()
+    for (const [id, { own, height }] of Object.entries(PIECES)) {
+      await fireEvent(screen.getByTestId(id).parent!, 'layout', { nativeEvent: { layout: { x: 0, y: own, width: 342, height } } })
+    }
+    await fireEvent(screen.getByTestId('sign-in-scroll'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: VISIBLE } } })
+    await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT)
+    await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: STACK } } })
+    scrollTo.mockClear()
+  })
+  let keysUp: jest.SpyInstance | undefined
+  afterEach(() => {
+    jest.useRealTimers()
+    scrollTo.mockRestore()
+    measure.mockRestore()
+    keysUp?.mockRestore()
+  })
+
+  it.each([
+    ['age', CONTENT - VISIBLE],
+    // Clear of the switch: 24 over the stack, the switch's 48 and the gap of 16.
+    ['name', 88],
+    ['password', 0],
+    ['email', 0],
+  ])('%s is scrolled into the room left (%i pt)', async (field, y) => {
+    await fireEvent(screen.getByTestId(`sign-in-${field}-input`), 'focus')
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y }))
+  })
+
+  /** The stack takes its new size, and the sheet eases to it. */
+  const stackGrows = async (by: number) => {
+    jest.useFakeTimers()
+    await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT + by)
+    await fireEvent(stackOf(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: STACK + by } } })
+    await act(async () => {
+      jest.advanceTimersByTime(1000)
+    })
+  }
+
+  // The Android drive of 2026-12-22, largest text: a refused Name took the focus, the scroll went to its box, and
+  // "Enter your name." arrived after it, half under the button.
+  const errorArrives = async (field: string, by: number, keys = true) => {
+    keysUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keys)
+    await fireEvent(screen.getByTestId(`sign-in-${field}-input`), 'focus')
+    scrollTo.mockClear()
+    grown = { [`sign-in-${field}`]: by }
+    await stackGrows(by)
+  }
+
+  it.each([
+    ['name', 64, 148],
+    ['age', 40, CONTENT + 40 - VISIBLE],
+  ])('an error line that arrives under a focused %s is scrolled to as well', async (field, by, y) => {
+    await errorArrives(field, by)
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y }))
+  })
+
+  it('with the keyboard away nothing is scrolled: the title stays in view', async () => {
+    await errorArrives('age', 40, false)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('a stack that only moved, the title stepping aside, is not scrolled', async () => {
+    await errorArrives('age', 0)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  /*
+   * The simulator drive of 2026-12-22, largest text: the server's sentence for the whole form came in under the last
+   * field, the scroll stayed on the field with the focus, and the sentence was under the button.
+   */
+  describe('the sentence for the whole form', () => {
+    const FORM_ERROR_Y = FORM_ERROR.top + FORM_ERROR.height + (CONTENT - STACK) - VISIBLE
+    const serverRefuses = async (focused: string, keys = true) => {
+      keysUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keys)
+      mockSignUp.mockResolvedValue({ success: false, error: 'That email is already registered.' })
+      await type('sign-in-email', 'asha@example.com')
+      await type('sign-in-password', 'correct horse battery')
+      await type('sign-in-name', 'Asha')
+      await type('sign-in-age', '27')
+      await fireEvent(screen.getByTestId(`sign-in-${focused}-input`), 'focus')
+      scrollTo.mockClear()
+      await submit()
+      expect(screen.getByTestId('sign-in-error')).toBeTruthy()
+      await stackGrows(FORM_ERROR.top + FORM_ERROR.height - STACK)
+    }
+    /** The sheet's own listener is the newest: it is set again with each focus. */
+    const keyboard = async (event: 'keyboardDidShow' | 'keyboardDidHide') => {
+      const heard = (KeyboardEvents.addListener as jest.Mock).mock.calls.filter((call) => call[0] === event)
+      await act(async () => {
+        heard[heard.length - 1][1]()
+      })
+    }
+
+    it.each([
+      ['with the keyboard up', true],
+      ['when "go" has put the keyboard away', false],
+    ])('is scrolled over the button %s', async (_when, keys) => {
+      await serverRefuses('password', keys)
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: FORM_ERROR_Y }))
+    })
+
+    it('stays in view as the keyboard goes and the title steps back in over it', async () => {
+      await serverRefuses('password')
+      const title = 40
+      await fireEvent(screen.getByTestId('sign-in-title'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: title } } })
+      await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, FORM_ERROR_Y + VISIBLE + title + SHEET.titleGap)
+      scrollTo.mockClear()
+      // React Native's own word on the keyboard may still be the old one: the event is what counts.
+      await keyboard('keyboardDidHide')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: FORM_ERROR_Y + title + SHEET.titleGap }))
+    })
+
+    it('gives way to the next field with the focus', async () => {
+      await serverRefuses('age')
+      await fireEvent(screen.getByTestId('sign-in-name-input'), 'focus')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 88 }))
+    })
+
+    it('gives way to the same field when the keyboard comes back for it, and does not return as it goes', async () => {
+      await serverRefuses('password')
+      await keyboard('keyboardDidShow')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }))
+      scrollTo.mockClear()
+      await keyboard('keyboardDidHide')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }))
+    })
+
+    it('gives way to a field refused after it, which had the focus all along', async () => {
+      await serverRefuses('name')
+      await type('sign-in-name', '')
+      await submit()
+      expect(screen.queryByTestId('sign-in-error')).toBeNull()
+      grown = { 'sign-in-name': 64 }
+      await stackGrows(64)
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 148 }))
+    })
+  })
+})
+
 describe('an empty form (GO-15, D10)', () => {
   it('Sign in stays pressable on empty fields and refuses with its reasons, one H.error, no round trip', async () => {
     await render(<SignIn />)
@@ -350,14 +528,28 @@ describe('the Return key walks the form (Flow 1c)', () => {
 })
 
 describe('the sheet over the landing (Flow 1c, option C)', () => {
-  it('is the email sheet, with Back, and draws no sky of its own while the landing is under it', async () => {
+  it('is the email sheet, with Back, and lets the landing under it show', async () => {
     const { setLandingUnder } = require('../lib/emailSheet') as typeof import('../lib/emailSheet')
-    setLandingUnder({ dockHeight: 314 })
+    setLandingUnder(true)
     await render(<SignIn />)
     expect(screen.getByTestId('sign-in-sheet', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByLabelText('Back')).toBeTruthy()
-    expect(screen.queryByTestId('galaxy-remnant', { includeHiddenElements: true })).toBeNull()
-    setLandingUnder(null)
+    expect(screen.queryByTestId('sign-in-ink', { includeHiddenElements: true })).toBeNull()
+    setLandingUnder(false)
+  })
+
+  it('opened from a link, with no landing under it, it stands on plain ink: no sky', async () => {
+    await render(<SignIn />)
+    expect(StyleSheet.flatten(screen.getByTestId('sign-in-ink', { includeHiddenElements: true }).props.style).backgroundColor).toBe(COLOR.ink)
+    expect(screen.queryByTestId(/^galaxy-/, { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('labels its fields in sentence case, as every form does since mock-up 01', async () => {
+    await render(<SignIn />)
+    for (const label of ['Email', 'Password']) {
+      expect(screen.getByText(label)).toBeTruthy()
+      expect(screen.queryByText(label.toUpperCase())).toBeNull()
+    }
   })
 
   it('the title keeps its own height while the keys squeeze it away, so it comes back when they go', async () => {
@@ -373,10 +565,5 @@ describe('the sheet over the landing (Flow 1c, option C)', () => {
     expect(sky.props.accessible).toBe(false)
     await fireEvent.press(sky)
     expect(dismiss).toHaveBeenCalled()
-  })
-
-  it('a link straight to it (no landing under): the remnant behind the sheet', async () => {
-    await render(<SignIn />)
-    expect(screen.getByTestId('galaxy-remnant', { includeHiddenElements: true })).toBeTruthy()
   })
 })
