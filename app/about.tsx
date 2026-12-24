@@ -11,7 +11,7 @@ import { useToast } from '../components/Toast'
 import { Icon } from '../components/ui/Icon'
 import { COLOR, FONT_FAMILY, ICON, MATERIAL, MAX_FONT_SCALE, PRESS, RADIUS, SPACE } from '../lib/design/tokens'
 import { BLENDN_LINKS, openInApp } from '../lib/links'
-import { MAP_CREDITS } from '../lib/mapStyleEmber'
+import { MAP_DATA } from '../lib/mapStyleEmber'
 import { appVersionLabel, GRIEVANCE_LINE, grievanceMailto } from '../lib/support'
 import { useCopy } from '../lib/useCopy'
 import { useTopBarOverlay } from '../lib/useTopBarState'
@@ -21,13 +21,6 @@ const MARK = 48
 const PILL_HEIGHT = 36
 /** The credit line the two typefaces' licences ask for, at the foot. */
 const FONT_CREDIT = 'Satoshi © Indian Type Foundry · Geist Mono © Vercel'
-
-/** Who the map is drawn from, with their licences (the map's own credit fades: this is where it stays). */
-const MAP_DATA = Object.values(MAP_CREDITS).map((c) => ({
-  // A non-breaking space inside the licence keeps "(CC BY 4.0)" whole when the row wraps.
-  title: 'licence' in c ? `${c.text} (${c.licence.replace(/ /g, '\u00A0')})` : c.text,
-  url: c.href,
-}))
 
 /**
  * About Blend'n (mock-up 19): a short, quiet page on flat ink, from the left gutter. The gradient mark beside the name, the
