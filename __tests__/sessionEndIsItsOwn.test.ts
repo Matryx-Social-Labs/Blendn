@@ -78,12 +78,13 @@ it('a reason kept from one session is not given when the next one ends', async (
   expect(await consumeSessionEnd()).toEqual({ reason: 'expired', sentence: undefined })
 })
 
-it('the end of a session that lands late leaves the session in place alone', async () => {
+it('a clear that lands late leaves the session that began after it alone', async () => {
   const { clear, land } = slowClear()
   server(refused)
   const waiting = apiClient.getSession()
   await settle()
   expect(clear).toHaveBeenCalledTimes(1)
+  signedOut.mockClear()
   await anotherSession()
 
   land()
@@ -94,12 +95,12 @@ it('the end of a session that lands late leaves the session in place alone', asy
   expect(await consumeSessionEnd()).toBeNull()
 })
 
-it('negative control: a slow end of the session in place still ends it, once, with its reason', async () => {
+it('the end of a session does not wait for a slow clear, and is told once, with its reason (SCRUM-1699)', async () => {
   const { land } = slowClear()
   server(refusedWithSentence)
   const waiting = apiClient.getSession()
   await settle()
-  expect(signedOut).not.toHaveBeenCalled()
+  expect(signedOut).toHaveBeenCalledTimes(1)
 
   land()
   await waiting
