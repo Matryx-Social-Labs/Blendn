@@ -320,7 +320,7 @@ describe('the card over the button at the largest text', () => {
     await sized(STACK.before)
 
     mockForgot.mockResolvedValue({ success: false, error: 'No', errorCode: 'SERVER' })
-    await fireEvent.press(screen.getByTestId(entry ? 'forgot-send' : 'forgot-resend'))
+    await userEvent.press(screen.getByTestId(entry ? 'forgot-send' : 'forgot-resend'))
     expect(screen.getByTestId('forgot-error')).toBeTruthy()
     scrollTo.mockClear()
     jest.useFakeTimers()
