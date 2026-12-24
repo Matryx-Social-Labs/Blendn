@@ -152,9 +152,10 @@ describe('the ways in', () => {
   })
 
   // Apple's button draws its own label on iOS: capitals 15 pt tall at every text size (measured, SCRUM-1758). Ours, at 0.754 of the
-  // font size, stay within 1 pt of it: 15.1 at the default size, 15.8 at the largest.
+  // font size, are within 1 pt of it at the default size (15.1). Above it they grow on, to 22 pt, and stand up to 1.6 pt taller:
+  // larger text never gets smaller words for the sake of the match.
   it.each([
-    ['ios', TYPE.heading, 1.05],
+    ['ios', TYPE.heading, 1.1],
     ['android', TYPE.button, 1.3],
   ] as const)('on %s Google and email say their name at the size that reads alike there, 8 from their mark', async (os, role, grows) => {
     on(os)
