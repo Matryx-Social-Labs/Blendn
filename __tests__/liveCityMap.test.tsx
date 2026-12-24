@@ -113,6 +113,12 @@ describe('LiveCityMap', () => {
     expect(mockStops).toHaveLength(1)
   })
 
+  it('carries no credit of its own: the step’s stays over it (SCRUM-1745)', async () => {
+    await render(<LiveCityMap you={null} />)
+    await fire('onDidFinishRenderingMapFully')
+    expect(screen.queryByText(/OpenStreetMap/, { includeHiddenElements: true })).toBeNull()
+  })
+
   it('lights the places one by one, every band of a place at once, and stops there (no loop)', async () => {
     await render(<LiveCityMap you={null} />)
     expect(mockBands).toEqual([])
