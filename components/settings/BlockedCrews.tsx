@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { COLOR, MAX_FONT_SCALE, SPACE, TYPE } from '../../lib/design/tokens'
 import { noteCrewUnblocked } from '../../lib/crewWaveBack'
@@ -17,15 +17,19 @@ import { font, minTarget, useBoldText } from '../ds/shared'
 export const BLOCKED_CREWS_FIRST = 3
 /** "Show all": the server's page cap. */
 const ALL_PAGE = 50
+const FAILED_LINE = 'Blocked crews didn’t load. Tap to try again.'
 
 type Read = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; crews: HiddenCrew[]; total: number; hasMore: boolean; page: number; limit: number }
+
+/** For the page's Try again and its pull: the crews again, resolved once they answered or failed. */
+export type BlockedCrewsHandle = { reread: () => Promise<void> }
 
 /**
  * Settings → Blocked, the crews you blocked (task 17 b1, advisor B-A 2026-11-25): "Crews · N" above People, the caption, a
  * row per crew (its emblem, never a face; the name wraps to two lines) with a neutral Unblock behind a confirm. The first
  * few, then "Show all N". Nothing at all when there are none. `onCount` hears null until they are read: not known is not none.
  */
-export function BlockedCrews({ onCount }: { onCount?: (count: number | null) => void }) {
+export function BlockedCrews({ onCount, ref }: { onCount?: (count: number | null) => void; ref?: Ref<BlockedCrewsHandle> }) {
   const bold = useBoldText()
   const [read, setRead] = useState<Read>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
@@ -45,10 +49,15 @@ export function BlockedCrews({ onCount }: { onCount?: (count: number | null) => 
     })
   }, [])
 
+  /** Every read but the first: somebody asked for it. */
   const load = async (page: number, limit: number) => {
     const mine = ++seq.current
-    const result = await crewsApi.hiddenCrews(page, limit)
-    if (mine === seq.current) settle(result, page, limit)
+    // The request queue rejects what still waits at sign-out: a failed read like any other, so no spinner waits on it.
+    const result = await crewsApi.hiddenCrews(page, limit).catch((error) => ({ success: false, error: String(error) }))
+    if (mine !== seq.current) return
+    settle(result, page, limit)
+    // With no crews on screen the line looks as it did before: unsaid, a screen reader hears no answer to the press.
+    if (!result.success && read.status !== 'ready') AccessibilityInfo.announceForAccessibilityWithOptions(FAILED_LINE, { queue: true })
   }
 
   useEffect(() => {
@@ -56,7 +65,14 @@ export function BlockedCrews({ onCount }: { onCount?: (count: number | null) => 
     void crewsApi.hiddenCrews(1, BLOCKED_CREWS_FIRST).then((result) => {
       if (mine === seq.current) settle(result, 1, BLOCKED_CREWS_FIRST)
     })
+    // Once the page is left, an answer still on its way is dropped, so it is not said over the next screen.
+    return () => {
+      seq.current += 1
+    }
   }, [settle])
+
+  // At the size on screen: after "Show all" a refresh does not fold the list back to the first few (past one full page it starts over, as the people do).
+  useImperativeHandle(ref, () => ({ reread: () => load(1, read.status === 'ready' ? read.limit : BLOCKED_CREWS_FIRST) }))
 
   const total = read.status === 'ready' ? read.total : null
   useEffect(() => onCount?.(total), [onCount, total])
@@ -106,7 +122,7 @@ export function BlockedCrews({ onCount }: { onCount?: (count: number | null) => 
         style={({ pressed }) => [styles.group, pressed && styles.pressed]}
         testID="blocked-crews-retry"
       >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.quiet]}>Blocked crews didn’t load. Tap to try again.</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.quiet]}>{FAILED_LINE}</Text>
       </Pressable>
     )
   }

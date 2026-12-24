@@ -10,7 +10,7 @@ import { StateScreen } from '../components/ds/StateScreen'
 import { TopBar } from '../components/ds/TopBar'
 import { PersonRow } from '../components/friends/PersonRow'
 import { SectionHeader } from '../components/ds/SectionHeader'
-import { BlockedCrews } from '../components/settings/BlockedCrews'
+import { BlockedCrews, type BlockedCrewsHandle } from '../components/settings/BlockedCrews'
 import { SkeletonCircle, SkeletonLine } from '../components/Skeleton'
 import { COLOR, SIZE, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
 import { Logger } from '../lib/logger'
@@ -64,6 +64,7 @@ function BlockedUsersContent() {
   const [found, setFound] = useState(0)
   /** The crews you blocked (advisor B-A): their group goes first; with any, People gets its own heading and no empty state. Null: not read. */
   const [crewCount, setCrewCount] = useState<number | null>(null)
+  const crews = useRef<BlockedCrewsHandle>(null)
   const bar = useTopBarState()
   const insets = useSafeAreaInsets()
   const reduceMotion = useReducedMotion()
@@ -190,9 +191,10 @@ function BlockedUsersContent() {
     })
   }
 
+  /** Try again and a pull: the people and the crews. With the people alone, crews that had not loaded kept "Nobody blocked" away. */
   const onRefresh = async () => {
     setRefreshing(true)
-    await loadBlockedUsers()
+    await Promise.all([loadBlockedUsers(), crews.current?.reread()])
     setRefreshing(false)
   }
 
@@ -291,7 +293,7 @@ function BlockedUsersContent() {
               {total > 0 && !crewCount ? (
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.lede]}>{PEOPLE_LINE}</Text>
               ) : null}
-              {searched ? null : <BlockedCrews onCount={setCrewCount} />}
+              {searched ? null : <BlockedCrews ref={crews} onCount={setCrewCount} />}
               {crewCount && total > 0 ? <SectionHeader title="People" count={total} caption={PEOPLE_LINE} /> : null}
               {total > BLOCKED_SEARCH_FROM ? (
                 <SearchField
