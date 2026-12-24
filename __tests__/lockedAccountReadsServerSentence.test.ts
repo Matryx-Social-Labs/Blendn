@@ -27,7 +27,7 @@ const { consumeSessionEnd } = require('../lib/sessionEvents') as typeof import('
 const { accountRefusalOf } = require('../lib/sessionEnd') as typeof import('../lib/sessionEnd')
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-/** The server's answer, word for word: sent by admin `lib/account-refusal.ts:31`, its sentence is `UNDER_18_ACCOUNT` in admin `lib/age.ts:68`. */
+/** The server's answer, word for word: sent by `accountRefusal` in admin `lib/account-refusal.ts`; the sentence is `UNDER_18_ACCOUNT` in admin `lib/age.ts`. */
 const LOCKED = {
   success: false,
   error: 'Blend’n is for people 18 and over. If your date of birth is wrong, write to grievance@blendn.app.',
