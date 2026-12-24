@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Platform, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type ScrollViewProps } from 'react-native'
 import { KeyboardAwareScrollView, KeyboardEvents, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 
@@ -6,6 +6,7 @@ import { Dock } from '../ds/Dock'
 import { SolidBarFade } from '../ui/GradientFill'
 import { COLOR, MAX_FONT_SCALE, SPACE } from '../../lib/design/tokens'
 import { useKeyboardGone } from '../../lib/keyboard'
+import { useReducedMotion } from '../../lib/motion'
 
 /** Room kept under the focused field for its hint (two or three lines of small print), over the dock, at the default size. */
 export const HINT_ROOM = 72
@@ -72,12 +73,15 @@ export function KeyboardPage({
   dock,
   dockProps,
   scrollProps,
+  refusal,
 }: {
   children: ReactNode
   /** The dock's content: the primary and what goes with it. */
   dock: ReactNode
   dockProps?: DockProps
   scrollProps: Omit<ScrollViewProps, 'children'>
+  /** The error sentence the page ends with. At the largest type it lands under the dock, so the page goes to its end for it. */
+  refusal?: string
 }) {
   const [dockHeight, setDockHeight] = useState(0)
   const [scrollHeight, setScrollHeight] = useState(0)
@@ -89,6 +93,11 @@ export function KeyboardPage({
     setFade(moreBelow(measured.current.content, measured.current.scroll, measured.current.offset))
   }
   const scroll = useRef<KeyboardAwareScrollViewRef>(null)
+  // A keyboard dragged away is someone reading the page: it stays where they put it.
+  const dragged = useRef(false)
+  const onScrollBeginDrag = () => {
+    dragged.current = true
+  }
   // The Strong Password sheet closes without the hide the library listens for (RC drive 2 D-4): the page rests then.
   const keyboardGone = useKeyboardGone()
   /*
@@ -96,9 +105,22 @@ export function KeyboardPage({
    * library's own follow needs the focused input it tracks. Once the keyboard has landed, ask it to look again.
    */
   useEffect(() => {
-    const sub = KeyboardEvents.addListener('keyboardDidShow', () => scroll.current?.assureFocusedInputVisible?.())
+    const sub = KeyboardEvents.addListener('keyboardDidShow', () => {
+      dragged.current = false
+      scroll.current?.assureFocusedInputVisible?.()
+    })
     return () => sub.remove()
   }, [])
+  const reducedMotion = useReducedMotion()
+  const toEnd = useCallback(() => scroll.current?.scrollToEnd({ animated: !reducedMotion }), [reducedMotion])
+  // As the keyboard hides, the library puts the scroll back where it was before the keyboard: the sentence is shown after that.
+  useEffect(() => {
+    if (!refusal) return
+    const sub = KeyboardEvents.addListener('keyboardDidHide', () => {
+      if (!dragged.current) toEnd()
+    })
+    return () => sub.remove()
+  }, [refusal, toEnd])
   const onLayout = (e: LayoutChangeEvent) => {
     setScrollHeight(e.nativeEvent.layout.height)
     measure({ scroll: e.nativeEvent.layout.height })
@@ -122,22 +144,25 @@ export function KeyboardPage({
           extraKeyboardSpace={EXTRA_SCROLL_ROOM - HINT_ROOM + hintRoom}
           scrollEventThrottle={16}
           {...scrollProps}
+          onScrollBeginDrag={onScrollBeginDrag}
           onScroll={(e) => {
             measure({ offset: e.nativeEvent.contentOffset.y })
             onScroll?.(e)
           }}
           onContentSizeChange={(w, h) => {
+            // Over the keyboard the library already keeps the field and its sentence in view. The first size is the page opening, not the sentence arriving.
+            const grew = measured.current.content > 0 && h > measured.current.content
+            if (refusal && !dockProps?.keyboardUp && grew) toEnd()
             measure({ content: h })
             onContentSizeChange?.(w, h)
           }}
         >
           {children}
         </KeyboardAwareScrollView>
-        {fade ? (
-          <SolidBarFade testID="keyboard-page-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} />
-        ) : null}
       </View>
-      <KeyboardStickyView testID="keyboard-page-dock-frame" enabled={!keyboardGone}>
+      {/* The dock has no panel (D-070): carried up over the form it still needs the page's ink behind it, and the fade over its edge. */}
+      <KeyboardStickyView testID="keyboard-page-dock-frame" enabled={!keyboardGone} style={styles.dockFrame}>
+        {fade ? <SolidBarFade testID="keyboard-page-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} /> : null}
         <Dock {...dockProps} onHeight={setDockHeight}>
           {dock}
         </Dock>
@@ -148,5 +173,6 @@ export function KeyboardPage({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: SPACE.xl },
+  dockFrame: { backgroundColor: COLOR.ink },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: '100%', height: SPACE.xl },
 })

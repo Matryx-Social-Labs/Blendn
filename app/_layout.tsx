@@ -591,7 +591,7 @@ function RootLayout() {
         */}
       {/*
         Flow 1c, option C (owner's pick, 2026-11-04): over the landing, not in its place. Transparent modals with no
-        animation of their own: the landing keeps turning behind the glass sheet, which grows out of its Dock
+        animation of their own: the sheet rises over the landing from the foot of the screen
         (components/onboarding/EmailSheet.tsx). Forgot-password goes over sign-in the same way.
       */}
       <Stack.Screen name="sign-in" options={{ headerShown: false, presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />

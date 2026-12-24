@@ -119,6 +119,51 @@ describe('<StateScreen>', () => {
     expect(strokes(SELECTION.rose.glyph)).toBe(0)
   })
 
+  describe('in a list (01b item 27): the same page, and the list scrolls', () => {
+    const page = <StateScreen icon="bell-off" title="No muted rooms" body="Mute a room." actions={[{ label: 'Go to the Banter', onPress: jest.fn() }]} variant="screen" testID="s" />
+    const within = (inList: boolean) => render(React.cloneElement(page, { inList }))
+    const drawn = () => ({
+      title: text('No muted rooms'),
+      body: text('Mute a room.'),
+      dock: flat('s-dock'),
+      cta: StyleSheet.flatten(screen.getByRole('button', { name: 'Go to the Banter' }).props.style),
+    })
+
+    it('fills the list from its foot, 56 from the bottom, with no scroller of its own and no sides of its own', async () => {
+      await within(true)
+      expect(screen.queryByTestId('s-scroll')).toBeNull()
+      expect(flat('s')).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: 56 })
+      expect(flat('s').paddingHorizontal).toBeUndefined()
+      // It may grow past the page at the largest text, so it is never held to the page's height.
+      expect(flat('s').flex).toBeUndefined()
+    })
+
+    it('draws the same column and dock as the page does', async () => {
+      await within(false)
+      const alone = drawn()
+      await screen.unmount()
+      await within(true)
+      expect(drawn()).toEqual(alone)
+    })
+
+    it('is said as a list’s state is, queued behind what is being read; the page alone still interrupts (control)', async () => {
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+      await within(true)
+      expect(announce).toHaveBeenLastCalledWith('No muted rooms. Mute a room.', { queue: true })
+      await screen.unmount()
+      await within(false)
+      expect(announce).toHaveBeenLastCalledWith('No muted rooms. Mute a room.', { queue: false })
+    })
+
+    it('without the prop the page keeps its own scroller, gutter and foot (control)', async () => {
+      await within(false)
+      expect(StyleSheet.flatten(screen.getByTestId('s-scroll').props.contentContainerStyle)).toEqual({
+        flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 56,
+      })
+      expect(flat('s')).toEqual({ flex: 1 })
+    })
+  })
+
   it('inline keeps the centred well (control)', async () => {
     await render(<StateScreen icon="bell-off" title="No muted rooms" actions={[{ label: 'Go to the Banter', onPress: jest.fn() }]} testID="s" />)
     expect(flat('s-well').width).toBe(56)

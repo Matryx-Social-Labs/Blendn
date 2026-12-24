@@ -8,17 +8,15 @@ appId: com.matryxsociallabs.blendn
     timeout: 60000
 - tapOn: "Continue with email"
 - extendedWaitUntil:
-    visible: "you@example.com"
+    visible:
+      id: "sign-in-email-input"
     timeout: 20000
-- tapOn: "you@example.com"
+# By id: the fields show no placeholder. The primary rides the keyboard, so nothing has to put the keyboard away.
+- tapOn:
+    id: "sign-in-email-input"
 - inputText: ${EMAIL}
-- runFlow: keyboard-done.yaml
-# The password field draws its own placeholder, hidden from accessibility (r7 H3): tap the input itself.
 - tapOn:
     id: "sign-in-password-input"
 - inputText: ${PASSWORD}
-- runFlow: keyboard-done.yaml
 - tapOn:
-    text: "Sign in"
-    index: 1
-    optional: true
+    id: "sign-in-primary"
