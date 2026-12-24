@@ -100,7 +100,20 @@ jest.mock('../components/pulse/PulseBanners', () => ({
 }))
 jest.mock('../components/motion/FadeInUp', () => ({ children }: { children: React.ReactNode }) => children)
 jest.mock('../components/pulse/CityPicker', () => ({ CityPicker: () => null }))
-jest.mock('../components/pulse/PulsePeek', () => ({ PulsePeek: () => null }))
+/** The peek's way to the check-out sheet, and that sheet's yes. */
+let mockCheckOut: { ask: (action: 'checkOut', event: object) => void; yes: () => void }
+jest.mock('../components/pulse/PulsePeek', () => ({
+  PulsePeek: (p: { onAction: typeof mockCheckOut.ask }) => {
+    mockCheckOut = { ...mockCheckOut, ask: p.onAction }
+    return null
+  },
+}))
+jest.mock('../components/chat/RoomSheets', () => ({
+  CheckOutSheet: (p: { onCheckedOut: () => void }) => {
+    mockCheckOut = { ...mockCheckOut, yes: p.onCheckedOut }
+    return null
+  },
+}))
 // The list as the page handed it over: a row far down is drawn from here, a test's window never reaches it.
 type Rows = { data: { key: string }[]; renderItem: (row: { item: object; index: number }) => React.ReactElement; onEndReached: () => Promise<void> }
 let mockRows: Rows
@@ -262,7 +275,7 @@ describe('the chips say where you are checked in (SCRUM-1327, SCRUM-1767)', () =
     await settle()
   })
 
-  it('a check-in or check-out made anywhere else (the monitor’s check-out for leaving) re-reads them, in one request', async () => {
+  it('a check-in or check-out made anywhere else (the monitor’s check-out for leaving) re-reads them, with one read', async () => {
     expect(await saysCheckedIn('p0-3')).toBe(true)
 
     await changed(inRooms())
@@ -283,6 +296,16 @@ describe('the chips say where you are checked in (SCRUM-1327, SCRUM-1767)', () =
     expect(await saysCheckedIn('p2-7')).toBe(true)
     expect(await saysCheckedIn('p2-8')).toBe(false)
     expect(reads).toHaveBeenCalledTimes(1)
+  })
+
+  it('a check-out from the Pulse’s own sheet shows at once, and adds no read to the signal’s', async () => {
+    reads.mockClear()
+    await act(async () => mockCheckOut.ask('checkOut', { id: 'p0-3' }))
+    await act(async () => mockCheckOut.yes())
+    await settle()
+
+    expect(await saysCheckedIn('p0-3')).toBe(false)
+    expect(reads).not.toHaveBeenCalled()
   })
 
   it.each<[string, () => Promise<object>]>([
