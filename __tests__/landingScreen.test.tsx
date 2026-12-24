@@ -498,6 +498,23 @@ describe('the pin on the map, clear of the credit (SCRUM-1779)', () => {
     expect(pinTop()).toBe(top)
   })
 
+  it('that place is counted from the top of the map: the pin is in the picture, which fills the map and moves it by nothing of its own', async () => {
+    await draw()
+    await laidOut(442, 118)
+    const picture = screen.getByTestId('landing-picture', HIDDEN)
+    expect(within(picture).getByTestId('landing-pin', HIDDEN)).toBeTruthy()
+    // Every style it has: a padding or a justify here would move the pin off the place asked for above.
+    expect(StyleSheet.flatten(picture.props.style)).toEqual({ ...StyleSheet.absoluteFill, alignItems: 'center', overflow: 'hidden' })
+  })
+
+  it('an invite that comes later moves it, or takes it away; when the invite goes, it is back', async () => {
+    await draw()
+    for (const [notes, top] of [[118, 118], [158, 158], [214, null], [118, 118]] as const) {
+      await laidOut(242, notes)
+      expect(pinTop()).toBe(top)
+    }
+  })
+
   it('a credit on two lines at the largest text size: it stands right under the credit’s target, 8 under the plate', async () => {
     await draw()
     await laidOut(257, 140)
