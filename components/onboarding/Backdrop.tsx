@@ -7,7 +7,7 @@ import { GalaxyBackdrop, type Shelf } from './GalaxyBackdrop'
 
 /**
  * How strong the sky is behind each kind of screen: the landing is the hero (full), the forms and system screens sit
- * back. (`onboarding` is the steps' level; they draw their own lights, StepLights, not this.)
+ * back. (`onboarding` is the steps' level; they draw plain ink, not this.)
  */
 export const ORB_LEVEL = { landing: 1, form: 0.6, onboarding: 0.45 } as const
 
