@@ -433,8 +433,10 @@ describe('a silent load after a failed first one (SCRUM-1720)', () => {
     await render(<Events />)
     await settle()
     let answer: (r: unknown) => void = () => {}
-    pageOne = () => new Promise((resolve) => (answer = resolve))
+    const read = jest.fn(() => new Promise((resolve) => (answer = resolve)))
+    pageOne = read
     await act(async () => void mockSync())
+    expect(read).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('pulse-skeleton')).toBeNull()
     await act(async () => answer(FAILED))
     await settle()
