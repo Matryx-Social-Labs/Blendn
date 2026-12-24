@@ -206,7 +206,7 @@ interface AuthState {
 2. Reads `blendn_access_token` from SecureStore.
 3. If token exists → `GET /api/mobile/auth/session` to validate.
 4. If 401 → attempt `POST /api/mobile/auth/refresh`.
-5. If the server refuses the refresh → clear tokens, user=null → redirect to login. If it never answers, the tokens are kept and the stored user stays signed in.
+5. If the server itself refuses the refresh (a 401 or 403 in its JSON envelope) → clear tokens, user=null → redirect to login. On any other answer, or none, the tokens are kept and the stored user stays signed in.
 
 There is no refresh timer: the session is refreshed on a 401 (`lib/apiClient.ts`) and before a socket connects (`lib/socketAuth.ts`).
 
@@ -279,7 +279,7 @@ GET requests with identical URL+auth are deduplicated — concurrent callers sha
 
 - `GET` requests retry up to 2× with exponential backoff (800 ms base, max 6 s).
 - Mutations do not retry.
-- 401 → attempt single token refresh → retry once. Tokens are cleared only if the server refuses the refresh; if it never answers they are kept.
+- 401 → attempt single token refresh → retry once. Tokens are cleared only if the server itself refuses the refresh; on any other answer, or none, they are kept.
 - Network error → `markOffline()`, return `{ success: false, error: 'No internet...' }`.
 
 ### Key exported types
