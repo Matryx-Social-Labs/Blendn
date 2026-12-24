@@ -16,7 +16,7 @@ tags:
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: ".*(Continue with email|The Pulse).*"
+    visible: ".*(Continue with email|Pulse).*"
     timeout: 60000
 - runFlow:
     when:
@@ -26,7 +26,7 @@ tags:
     text: "Not Now"
     optional: true
 - extendedWaitUntil:
-    visible: "The Pulse"
+    visible: "Pulse"
     timeout: 60000
 - runFlow: ../subflows/dismiss-tip.yaml
 # Somebody not going has no Going row for it: they find it by searching the
