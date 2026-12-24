@@ -27,8 +27,8 @@ describe('the account floor is 18', () => {
   })
 
   it('sign-up requires an age, and refuses under 18 with the reason', () => {
-    expect(accountAgeError('', { required: true })).toBe("Enter your age. Blend’n is for people 18 and over.")
-    expect(accountAgeError('  ', { required: true })).toBe("Enter your age. Blend’n is for people 18 and over.")
+    expect(accountAgeError('', { required: true })).toBe('Enter your age.')
+    expect(accountAgeError('  ', { required: true })).toBe('Enter your age.')
     expect(accountAgeError('17', { required: true })).toBe(ADULTS_ONLY)
     expect(accountAgeError('13', { required: true })).toBe(ADULTS_ONLY)
     expect(accountAgeError('18', { required: true })).toBeNull()
@@ -125,11 +125,11 @@ describe('one age rule for every form that takes an age', () => {
     expect(src).not.toContain('Used for age-restricted events')
   })
 
-  it('tells "The basics" why Continue is off: under 18, too old, or not a usable date', () => {
+  it('tells "The basics" why Continue is off: too old, or not a usable date; under 18 only once it is pressed (D-027b)', () => {
     const src = read('app/onboarding/basics.tsx')
     // The date field announces its own sentence as it appears (assertive, with the ring), so the screen only chooses it.
     expect(src).toContain('const underAge = isUnderAccountAge(dateOfBirth)')
-    expect(src).toContain('const dateError = underAge ? ADULTS_ONLY : tooOld ? DOB_TOO_OLD : notADate ? NOT_A_DATE : undefined')
+    expect(src).toContain('const dateError = ageLocked ? ADULTS_ONLY : tooOld ? DOB_TOO_OLD : notADate ? NOT_A_DATE : undefined')
     expect(src).toContain("const NOT_A_DATE = 'That is not a date we recognise.'")
     // `!dateOfBirth` is never true once the boxes are full, so 30 February showed nothing.
     expect(src).toMatch(/const notADate = !underAge && !tooOld && !!dateOfBirth && !isCompleteDateOfBirth\(dateOfBirth\)/)

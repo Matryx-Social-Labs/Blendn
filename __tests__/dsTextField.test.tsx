@@ -92,6 +92,12 @@ describe('<TextField>', () => {
     for (const h of haptics) expect(h).not.toHaveBeenCalled()
   })
 
+  it('disabled by its own refusal: not dimmed, so the sentence reads', async () => {
+    await render(field({ value: '', disabled: true, error: 'No.' }))
+    expect(flat('f').opacity).toBeUndefined()
+    expect(input().props.editable).toBe(false)
+  })
+
   it('disabled: 45%, not editable, announced', async () => {
     await render(field({ value: 'sam@blendn.app', disabled: true }))
     expect(flat('f').opacity).toBe(OPACITY.disabled)
@@ -341,6 +347,35 @@ describe('a long value at rest ends in an ellipsis', () => {
   })
 })
 
+/*
+ * 01b item 28, seen on the iPhone: the focused value sat 5 pt under where it rests and lost the tails of "y" and "p".
+ * React Native centres text in its line height only for <Text>; the one-line iOS input gets no such offset.
+ */
+describe('a one-line input on iOS has no line height, so its tails are whole', () => {
+  const lineHeight = () => StyleSheet.flatten(input().props.style).lineHeight
+  const SIZES = [['compact', 'body'], ['regular', 'lede'], ['large', 'entry']] as const
+  afterEach(() => Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true }))
+
+  it.each(SIZES)('%s: none on the input, focused or not; the text at rest keeps its own', async (size, role) => {
+    await render(field({ value: 'happy.gypsy', size }))
+    expect(lineHeight()).toBeUndefined()
+    expect(StyleSheet.flatten(screen.getByTestId('f-rest', { includeHiddenElements: true }).props.style).lineHeight).toBe(TYPE[role].lineHeight)
+    await fireEvent(input(), 'focus')
+    expect(lineHeight()).toBeUndefined()
+  })
+
+  it('a password: none either', async () => {
+    await render(field({ value: 'hunter22', secure: true }))
+    expect(lineHeight()).toBeUndefined()
+  })
+
+  it.each(SIZES)('control, Android, %s: the line height stays', async (size, role) => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true })
+    await render(field({ value: 'happy.gypsy', size }))
+    expect(lineHeight()).toBe(TYPE[role].lineHeight)
+  })
+})
+
 /* Mock 09 (edit profile, `.bl-field > span`): the editors' labels in sentence case, Satoshi 14/20 400 in textSecondary, not SHOUTED. */
 describe('sentence-case labels inside FieldLabelCase "sentence"', () => {
   const label = () => screen.getByText('Job title · shown once you reveal')
@@ -371,6 +406,14 @@ describe('sentence-case labels inside FieldLabelCase "sentence"', () => {
     expect(StyleSheet.flatten(screen.getByText('Bio').props.style).fontFamily).toBe(FONT_FAMILY.brand[400])
   })
 
+  it('starts where the field starts (mock-ups 09, 22, 24), and the mono label keeps its 4 (control)', async () => {
+    await render(<FieldLabelCase.Provider value="sentence">{field({ label: 'Your name' })}</FieldLabelCase.Provider>)
+    await settle()
+    expect(StyleSheet.flatten(screen.getByText('Your name').props.style).paddingLeft).toBe(0)
+    await render(field({ label: 'Your name' }))
+    expect(StyleSheet.flatten(screen.getByText('Your name').props.style).paddingLeft).toBe(4)
+  })
+
   it('control: outside it, the DS label stays Geist Mono uppercase', async () => {
     await render(field({ label: 'Job title · shown once you reveal' }))
     expect(StyleSheet.flatten(label().props.style)).toMatchObject({ textTransform: 'uppercase' })
@@ -389,6 +432,21 @@ describe('the field’s sizes (mock 09 compact, 15 regular, 22 large)', () => {
     await act(async () => {})
     expect(flat('f-box')).toMatchObject({ height, paddingHorizontal: pad })
     expect(StyleSheet.flatten(input().props.style)).toMatchObject({ fontSize, fontFamily: FONT_FAMILY.brand[weight] })
+  })
+
+  // The gap a label keeps over its field: the field's own gap, and what the box takes back of it.
+  const labelGap = () => (flat('f').gap as number) + ((flat('f-box').marginTop as number | undefined) ?? 0)
+  it.each([
+    ['compact', 4],
+    ['regular', 8],
+    ['large', 8],
+  ] as const)('%s: the label %i over the field (09 draws 4; 22 and 24 draw 8, the control)', async (size, gap) => {
+    await render(<FieldLabelCase.Provider value="sentence">{field({ size, label: 'Your name' })}</FieldLabelCase.Provider>)
+    expect(labelGap()).toBe(gap)
+  })
+  it('a compact field with no label is not pulled up', async () => {
+    await render(field({ size: 'compact', label: undefined }))
+    expect(flat('f-box').marginTop ?? 0).toBe(0)
   })
 
   it('the default is regular (control): the 56 pt field of mock 15', async () => {

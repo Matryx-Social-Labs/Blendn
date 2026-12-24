@@ -133,8 +133,8 @@ export default function LocationScreen() {
   return (
     <OnboardingScreen
       step="location"
-      title="See what’s on "
-      titleAccent="near you"
+      fill
+      title={'See what’s on near\u00A0you'}
       subtitle="Used to show what’s nearby and to check you in at the door. Never shared with strangers."
       ctaLabel="Allow location"
       ctaBusy={saving || asking}
@@ -151,7 +151,7 @@ export default function LocationScreen() {
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.noticeText]}>{PRECISE_OFF_NOTICE}</Text>
         </View>
       ) : null}
-      <LocationIllustration notice={precise.off} you={you} onShown={() => shown.current?.()} onLive={setMapLive} mapOn={focused} />
+      <LocationIllustration you={you} onShown={() => shown.current?.()} onLive={setMapLive} mapOn={focused} />
       <SettingsTray
         visible={settingsPrompt}
         icon="map-pin-off"

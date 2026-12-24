@@ -378,7 +378,8 @@ export function accountAgeError(
   opts: { required?: boolean; stored?: number | null } = {}
 ): string | null {
   const typed = age.trim()
-  if (!typed) return opts.required ? `Enter your age. ${ADULTS_ONLY}` : null
+  // Not the rule too: read before an age is typed, it tells a child what to type (D-027).
+  if (!typed) return opts.required ? 'Enter your age.' : null
   const years = Number(typed)
   if (years === opts.stored) return null
   if (Number.isInteger(years) && years >= 0 && years < ACCOUNT_MIN_AGE) return ADULTS_ONLY
@@ -435,7 +436,7 @@ export function isOverAccountAge(value: string | undefined): boolean {
 }
 
 /** Whole years from a `YYYY-MM-DD` to today (UTC), or `null` if it is not a real date. */
-export function wholeYearsSince(value: string | undefined): number | null {
+function wholeYearsSince(value: string | undefined): number | null {
   if (!value) return null
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) return null

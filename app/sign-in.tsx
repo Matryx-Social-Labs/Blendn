@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 
 import { LegalLine } from '../components/LegalLine'
@@ -22,7 +22,8 @@ import { accountRefusalOf } from '../lib/sessionEnd'
 import { signInWithEmail, signUp } from '../lib/useAuth'
 import { H } from '../lib/haptics'
 import { useKeyboardShown } from '../lib/keyboard'
-import { accountAgeError, NAME_LENGTH_SENTENCE, nameTooShort } from '../lib/onboarding'
+import { accountAgeError, ADULTS_ONLY, NAME_LENGTH_SENTENCE, nameTooShort } from '../lib/onboarding'
+import { useUnderAgeLock } from '../lib/underAgeLock'
 import { PendingInvite } from '../components/friends/PendingInvite'
 import { forgetHeldForm, heldForm } from '../lib/heldSignInForm'
 
@@ -98,6 +99,7 @@ export default function SignIn() {
   const ageRef = useRef<TextInput>(null)
   const refs: Record<Field, React.RefObject<TextInput | null>> = { name: nameRef, email: emailRef, password: passwordRef, age: ageRef }
   const { refused, refuse } = useRefusedPulse()
+  const { locked: ageLocked, lock: lockAge } = useUnderAgeLock()
   // The page has moved under the header: it wears the bar (r7 M11).
   /** The field with the focus, for the sheet to keep in view while the keyboard is up. */
   const [focusedField, setFocusedField] = useState<Field | null>(null)
@@ -147,7 +149,7 @@ export default function SignIn() {
     if (isSignup && !name.trim()) problems.name = 'Enter your name.'
     else if (isSignup && nameTooShort(name)) problems.name = NAME_LENGTH_SENTENCE
     if (isSignup) {
-      const ageProblem = accountAgeError(age, { required: true })
+      const ageProblem = ageLocked ? ADULTS_ONLY : accountAgeError(age, { required: true })
       if (ageProblem) problems.age = ageProblem
     }
     if (!password) problems.password = 'Enter your password.'
@@ -160,12 +162,23 @@ export default function SignIn() {
   const submit = async () => {
     if (inFlight.current) return
     const problems = validate()
+    // Create account with an age under 18: both age entries are held for a day (D-027b).
+    const heldAge = problems.age === ADULTS_ONLY
+    if (heldAge && !ageLocked) {
+      lockAge()
+      setAge('')
+    }
     const first = FIELD_ORDER.find((field) => problems[field])
     if (first) {
-      setFieldErrors(problems)
+      // The hold says its own sentence, and takes it away when the day is over.
+      setFieldErrors(heldAge ? { ...problems, age: undefined } : problems)
       setError(null)
-      // The first bad field takes focus; the primary shakes with the one H.error.
-      refs[first].current?.focus()
+      // The first bad field takes focus; the primary shakes with the one H.error. A held Age takes none: the keys go.
+      if (first === 'age' && heldAge) {
+        Keyboard.dismiss()
+        // The sentence spoke as it appeared. On a later press nothing on the page changes, so it is said again.
+        if (ageLocked) AccessibilityInfo.announceForAccessibility(ADULTS_ONLY)
+      } else refs[first].current?.focus()
       refuse()
       return
     }
@@ -374,22 +387,22 @@ export default function SignIn() {
               autoCorrect={false}
               autoComplete="name"
               textContentType="name"
-              returnKeyType="next"
+              returnKeyType={ageLocked ? 'go' : 'next'}
               submitBehavior="submit"
-              onSubmitEditing={() => ageRef.current?.focus()}
+              onSubmitEditing={() => (ageLocked ? void submit() : ageRef.current?.focus())}
               onFocus={() => setFocusedField('name')}
               testID="sign-in-name"
             />
           </SheetItem>
-          {/* Required: Blend'n is 18+ (SCRUM-330). A number, not a yes (A31): the rule is the hint under it. */}
+          {/* Required: Blend'n is 18+ (SCRUM-330). A number, not a yes (A31), and no hint: the rule read first tells a child what to type (D-027). */}
           <SheetItem name="age">
             <TextField
               inputRef={ageRef}
               label="Age"
-              value={age}
+              value={ageLocked ? '' : age}
+              disabled={ageLocked}
               onChangeText={edit('age', (value) => setAge(value.replace(/[^0-9]/g, '').slice(0, AGE_DIGITS)))}
-              error={fieldErrors.age}
-              hint="You need to be 18 or over to join."
+              error={ageLocked ? ADULTS_ONLY : fieldErrors.age}
               keyboardType="number-pad"
               returnKeyType="go"
               onSubmitEditing={() => void submit()}
