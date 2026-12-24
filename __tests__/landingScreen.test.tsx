@@ -474,71 +474,81 @@ describe('the entry at large text and its parallel verbs (GO-12, A7/A27/A28)', (
   })
 })
 
-/** The map and what sits on it (a held link, an invite, the credit) are given their heights, as the phone does after its first layout. */
-const laidOut = async (map: number, notes: number) => {
-  for (const [id, height] of [['landing-map', map], ['landing-notes', notes]] as const) {
+/** What the phone says after a layout: the height of the map, and what the map has left from the pin's upper edge down. */
+const laidOut = async (map: number, room: number) => {
+  for (const [id, height] of [['landing-map', map], ['landing-pin-room', room]] as const) {
     if (height) await fireEvent(screen.getByTestId(id, HIDDEN), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 402, height } } })
   }
 }
 
-// The heights are the ones measured on a simulator and an emulator on 24 December 2026.
 describe('the pin on the map, clear of the credit (SCRUM-1779)', () => {
-  /** The pin's upper edge from the top of the map; null when it is not drawn. */
-  const pinTop = () => {
-    const pin = screen.queryByTestId('landing-pin', HIDDEN)
-    return pin && StyleSheet.flatten(pin.props.style).top
-  }
+  const at = (id: string) => screen.getByTestId(id, HIDDEN)
+  const styleOf = (id: string) => StyleSheet.flatten(at(id).props.style)
+  it('it follows the invite and the credit in the one column of the map, so what moves them moves it in the same frame', async () => {
+    await draw()
+    await laidOut(442, 241)
+    expect(at('landing-map').children.map((child) => typeof child !== 'string' && child.props.testID)).toEqual(['landing-picture', 'landing-notes', 'landing-pin-room'])
+    expect(within(at('landing-notes')).getByText('Priya invited you')).toBeTruthy()
+    expect(within(at('landing-notes')).getByTestId('map-credit')).toBeTruthy()
+    expect(within(at('landing-pin-room')).getByTestId('landing-pin', HIDDEN)).toBeTruthy()
+    // The picture is out of the column, and the column has nothing of its own that would move the pin.
+    expect(styleOf('landing-picture').position).toBe('absolute')
+    expect(styleOf('landing-map')).toEqual({ flexGrow: 1, minHeight: 232 })
+    expect(styleOf('landing-pin-room')).toEqual({ height: 0, flexGrow: 1, marginTop: -20, alignItems: 'center', overflow: 'hidden' })
+    for (const id of ['landing-notes', 'landing-pin-room', 'landing-pin']) {
+      for (const moved of ['position', 'top', 'transform'] as const) expect(styleOf(id)[moved]).toBeUndefined()
+    }
+    expect(styleOf('landing-pin').marginTop).toBeUndefined()
+  })
+
+  // The heights are the ones measured on a simulator and an emulator on 24 December 2026: of the map, and down to the foot of the credit's target.
+  it.each([
+    ['402 pt, as mock-up 01 has it', 442, 118, 201],
+    ['402 pt, an invite waiting', 442, 174, 201],
+    ['411 dp', 556, 109, 258],
+    ['411 dp, an invite waiting', 556, 165, 258],
+    ['402 pt at the largest text size, the credit on two lines', 257, 140, 140],
+    ['360 x 640 dp', 242, 102, 102],
+    ['360 x 640 dp, an invite waiting', 242, 158, 158],
+  ])('4 under the middle of the map, or right under the credit’s target where that reaches lower: %s', async (_, map, credit, top) => {
+    await draw()
+    await laidOut(map, map - top)
+    // The column's own sum: the notes are as tall as what is in them, or as their least height, and the pin comes next.
+    const { minHeight, paddingBottom } = styleOf('landing-notes')
+    expect(Math.max(minHeight as number, credit + (paddingBottom as number)) + (styleOf('landing-pin-room').marginTop as number)).toBe(top)
+    expect(at('landing-pin')).toBeTruthy()
+  })
+
+  it('no room for the whole pin: it is not drawn, and the map asks for no more height', async () => {
+    await draw()
+    await laidOut(242, 47)
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+    await laidOut(242, 48)
+    expect(at('landing-pin')).toBeTruthy()
+    // An invite that comes later can take the room away. Until the phone has said so, the pin is cut off at the map's foot.
+    await laidOut(242, 18)
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+  })
 
   it.each([
-    ['402 pt', 442, 118, 201],
-    ['411 dp', 556, 109, 258],
-  ])('at the default text size it stands 4 under the middle of the map, as mock-up 01 has it: %s', async (_, map, notes, top) => {
+    ['the map’s height first', [442, 0], [0, 324]],
+    ['the room’s first', [0, 324], [442, 0]],
+  ] as const)('it is not shown before both heights are known, so nobody sees it move: %s', async (_, first, then) => {
     await draw()
-    await laidOut(map, notes)
-    expect(pinTop()).toBe(top)
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+    await laidOut(...first)
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+    await laidOut(...then)
+    expect(at('landing-pin')).toBeTruthy()
   })
 
-  it('that place is counted from the top of the map: the pin is in the picture, which fills the map and moves it by nothing of its own', async () => {
+  it('it is a picture: a screen reader passes it, and a touch goes through', async () => {
     await draw()
-    await laidOut(442, 118)
-    const picture = screen.getByTestId('landing-picture', HIDDEN)
-    expect(within(picture).getByTestId('landing-pin', HIDDEN)).toBeTruthy()
-    // Every style it has: a padding or a justify here would move the pin off the place asked for above.
-    expect(StyleSheet.flatten(picture.props.style)).toEqual({ ...StyleSheet.absoluteFill, alignItems: 'center', overflow: 'hidden' })
-  })
-
-  it('an invite that comes later moves it, or takes it away; when the invite goes, it is back', async () => {
-    await draw()
-    for (const [notes, top] of [[118, 118], [158, 158], [214, null], [118, 118]] as const) {
-      await laidOut(242, notes)
-      expect(pinTop()).toBe(top)
-    }
-  })
-
-  it('a credit on two lines at the largest text size: it stands right under the credit’s target, 8 under the plate', async () => {
-    await draw()
-    await laidOut(257, 140)
-    expect(pinTop()).toBe(140)
-  })
-
-  it('a banner above the credit on a 360 x 640 phone: the same', async () => {
-    await draw()
-    await laidOut(242, 158)
-    expect(pinTop()).toBe(158)
-  })
-
-  it('no room for the whole pin under them: it is not drawn, and the map asks for no more height', async () => {
-    await draw()
-    await laidOut(242, 214)
-    expect(pinTop()).toBeNull()
-    expect(StyleSheet.flatten(screen.getByTestId('landing-map', HIDDEN).props.style)).toMatchObject({ flexGrow: 1, minHeight: 232 })
-  })
-
-  it('it is not shown before both heights are known, so nobody sees it move', async () => {
-    await draw()
-    expect(pinTop()).toBeNull()
-    await laidOut(257, 0)
-    expect(pinTop()).toBeNull()
+    await laidOut(442, 241)
+    expect(at('landing-pin')).toBeTruthy()
+    expect(screen.queryByTestId('landing-pin')).toBeNull()
+    // Each phone reads its own of the first two.
+    expect(at('landing-pin-room').props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', pointerEvents: 'none' })
   })
 })
 
@@ -550,7 +560,7 @@ describe('the map, the words and the buttons (mock-up 01)', () => {
     expect(StyleSheet.flatten(screen.getByTestId('landing-brand').props.style).alignItems).toBe('flex-start')
     // The map takes what the words and the buttons leave.
     expect(StyleSheet.flatten(screen.getByTestId('landing-map', HIDDEN).props.style).flexGrow).toBe(1)
-    await laidOut(442, 118)
+    await laidOut(442, 241)
     expect(screen.getByTestId('landing-pin', HIDDEN)).toBeTruthy()
     expect(screen.queryByTestId(/^galaxy-/, HIDDEN)).toBeNull()
   })
