@@ -2214,7 +2214,7 @@ class ApiClientClass {
         }
 
         // Any other answer is no refusal: both tokens stay, and it is asked again as after a 5xx.
-        Logger.warn('api', 'refresh:kept', { status: response.status })
+        Logger.error('api', 'refresh:kept', { status: response.status })
         return 'failed'
       } catch (error) {
         Logger.error('api', 'Token refresh failed', { error })

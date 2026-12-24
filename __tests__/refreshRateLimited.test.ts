@@ -290,7 +290,7 @@ describe('only the server’s own refusal ends a session (SCRUM-1767)', () => {
     expect(signedOut).not.toHaveBeenCalled()
     expect(await getCurrentUser()).not.toBeNull()
     expect(await consumeSessionEnd()).toBeNull()
-    expect(Logger.warn).toHaveBeenCalledWith('api', 'refresh:kept', { status })
+    expect(Logger.error).toHaveBeenCalledWith('api', 'refresh:kept', { status })
 
     await passInSteps(3)
     expect(asked).toEqual(['r1', 'r1'])
