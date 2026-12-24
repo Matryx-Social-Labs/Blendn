@@ -14,7 +14,7 @@ import { Icon } from '../components/ui/Icon'
 import { COLOR, ICON, MAX_FONT_SCALE, PRESS, RADIUS, SPACE } from '../lib/design/tokens'
 import { copyText } from '../lib/copyText'
 import { BLENDN_LINKS, openInApp } from '../lib/links'
-import { MAP_DATA } from '../lib/mapStyleEmber'
+import { MAP_CREDITS } from '../lib/mapStyleEmber'
 import { appVersionLabel, GRIEVANCE_LINE, grievanceMailto } from '../lib/support'
 import { useTopBarOverlay } from '../lib/useTopBarState'
 
@@ -23,6 +23,13 @@ const MARK_DISC = 96
 const MARK_HEIGHT = 62
 /** The credit line the two typefaces' licences ask for, at the foot. */
 const FONT_CREDIT = 'Satoshi © Indian Type Foundry · Geist Mono © Vercel'
+
+/** Who the map is drawn from, with their licences (the map's own credit fades: this is where it stays). */
+const MAP_DATA = Object.values(MAP_CREDITS).map((c) => ({
+  // A non-breaking space inside the licence keeps "(CC BY 4.0)" whole when the row wraps.
+  title: 'licence' in c ? `${c.text} (${c.licence.replace(/ /g, '\u00A0')})` : c.text,
+  url: c.href,
+}))
 
 /**
  * About Blend'n (guidelines/flow-7 `about`): a short, quiet page on the brand orbs. The mark on its gradient disc, the

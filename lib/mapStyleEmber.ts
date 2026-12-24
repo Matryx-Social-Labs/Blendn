@@ -14,7 +14,8 @@
  *
  * Free, no key: OpenFreeMap. Its credit is ours to show (`MAP_CREDITS`): the
  * native attribution button is off, and the OpenStreetMap licence is met by a
- * corner credit as the map opens plus About › Map data. OpenFreeMap has no SLA, so the style can be
+ * corner credit as the map opens plus About › Map data (on the landing and the
+ * location step the credit stays, and opens that list). OpenFreeMap has no SLA, so the style can be
  * moved without a release: `EXPO_PUBLIC_MAP_STYLE_URL` (a full style JSON URL,
  * e.g. this style self-hosted over our own tiles) replaces it when set. A
  * replacement must keep the `openmaptiles` source (its `building` layer is
@@ -187,7 +188,7 @@ export const MAP_CREDITS = {
 
 export type MapCredit = (typeof MAP_CREDITS)[keyof typeof MAP_CREDITS]
 
-/** Every source with its licence and its page, a row each: About › Map data, and the sheet a map's credit opens. */
+/** Every source with its licence and its page, a row each, for the sheet a map's credit opens: the rows of About › Map data. */
 export const MAP_DATA = Object.values(MAP_CREDITS).map((c) => ({
   // A non-breaking space inside the licence keeps "(CC BY 4.0)" whole when the row wraps.
   title: 'licence' in c ? `${c.text} (${c.licence.replace(/ /g, '\u00A0')})` : c.text,
