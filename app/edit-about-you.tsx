@@ -20,6 +20,7 @@ import {
   aboutYouUpdate,
   answersUpdate,
   answersWithin,
+  dayLimitSentence,
   withinOptions,
   NO_ABOUT_YOU,
   signName,
@@ -240,11 +241,12 @@ function EditAboutYouScreenContent() {
         const r = await apiClient.updateProfile(authUser.id, tierB)
         if (!r.success) {
           if (anySaved) invalidate(authUser.id)
-          // The sentence goes under the field the server refused (the limit is the server's: three a day); the toast only says what landed.
+          // The sentence goes under the field the server refused (the limit is the server's: three a day); the toast only says what landed,
+          // or, when nothing did and it was the day's limit, that sentence too: "Try again" would contradict the row.
           const refused = tierBRefusals(tierB, r)
           setTierBError(refused)
           scrollToFirstRefused(refused)
-          refuse(anySaved ? `Saved, except your ${tierBNames(tierB)}.` : 'Couldn’t save. Try again.')
+          refuse(anySaved ? `Saved, except your ${tierBNames(tierB)}.` : (dayLimitSentence(r) ?? 'Couldn’t save. Try again.'))
           return
         }
         setLoaded((l) => ({
