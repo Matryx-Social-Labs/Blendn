@@ -2,14 +2,16 @@
  * Location, Photos, Bring your friends, Preferences (Flow 2): the precise-location notice, the Settings sheet, a photo's
  * progress and its Retry, the friends primary that never dies, and the anonymity switch.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import React from 'react'
+import { StyleSheet } from 'react-native'
 
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 const mockCommit = jest.fn(async (_patch?: unknown) => true)
 let mockDraft: Record<string, unknown> = {}
+let mockSaving = false
 const mockPerm = jest.fn()
 const mockSelect = jest.fn()
 const mockUpload = jest.fn()
@@ -21,7 +23,7 @@ jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), re
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
 jest.mock('../lib/perf', () => ({ ScreenProfiler: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('../lib/useOnboarding', () => ({
-  useOnboarding: () => ({ draft: mockDraft, loaded: true, saving: false, commit: mockCommit, skip: jest.fn(), goBack: jest.fn() }),
+  useOnboarding: () => ({ draft: mockDraft, loaded: true, saving: mockSaving, commit: mockCommit, skip: jest.fn(), goBack: jest.fn() }),
 }))
 jest.mock('../lib/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }))
 jest.mock('../components/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }))
@@ -66,12 +68,18 @@ jest.mock('../lib/motion', () => ({ ...jest.requireActual('../lib/motion'), useR
 import LocationScreen from '../app/onboarding/location'
 import MediaScreen from '../app/onboarding/media'
 import { PhotoTile } from '../components/onboarding/PhotoTile'
+import { photoNote } from '../components/onboarding/photoTiles'
 import PreferencesScreen from '../app/onboarding/preferences'
+import { COLOR, RADIUS } from '../lib/design/tokens'
+import { mapCreditLine } from '../lib/mapStyleEmber'
 import { stepPayload } from '../lib/onboarding'
+
+const HIDDEN = { includeHiddenElements: true }
 
 beforeEach(() => {
   jest.clearAllMocks()
   mockDraft = {}
+  mockSaving = false
   mockReduce = false
   mockMapLive = true
   mockFocused = true
@@ -85,7 +93,8 @@ describe('location', () => {
     await render(<LocationScreen />)
     expect(screen.getByRole('header', { name: 'See what’s on near you' })).toBeTruthy()
     expect(await screen.findByTestId('location-map', { includeHiddenElements: true })).toBeTruthy()
-    expect(screen.queryByText(/BENGALURU|NEAR YOU|·/, { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByText(/bengaluru/i, HIDDEN)).toBeNull()
+    expect(screen.queryByText(/NEAR YOU/, HIDDEN)).toBeNull()
     expect(screen.queryByTestId('precise-off-notice')).toBeNull()
     expect(screen.getByText('Maybe later')).toBeTruthy()
     noCreature()
@@ -100,12 +109,22 @@ describe('location', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Allow location' }))
   }
 
+  it('the still carries the map’s own credit, pins the middle, and grows to the dock from a height it never goes under (mock-up 26)', async () => {
+    mockPerm.mockResolvedValue({ granted: false, canAskAgain: true })
+    await render(<LocationScreen />)
+    expect(screen.getAllByText(mapCreditLine(false), HIDDEN)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: `Map data, ${mapCreditLine(false)}` })).toBeTruthy()
+    expect(screen.getByTestId('location-pin', HIDDEN)).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('location-map', HIDDEN).props.style)).toMatchObject({ flexGrow: 1, minHeight: 232, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLOR.hairline })
+    expect(StyleSheet.flatten(screen.getByTestId('onboarding-body').props.style).flexGrow).toBe(1)
+  })
+
   it('the live map sits over the still, with nowhere to fly to before Allow, and neither is read by a screen reader', async () => {
     mockPerm.mockResolvedValue({ granted: false, canAskAgain: true })
     await render(<LocationScreen />)
     expect(lastLive().you).toBeNull()
-    expect(screen.getByTestId('location-map', { includeHiddenElements: true })).toBeTruthy()
-    expect(screen.queryByTestId('location-map')).toBeNull()
+    expect(screen.getByTestId('location-picture', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.queryByTestId('location-picture')).toBeNull()
   })
 
   it('covered by the next step (still mounted under it), the live map is let go', async () => {
@@ -113,6 +132,18 @@ describe('location', () => {
     mockFocused = false
     await render(<LocationScreen />)
     expect(mockLive).not.toHaveBeenCalled()
+  })
+
+  it('the credit’s sources, open as the step moves on, do not stay over the next step; the credit does', async () => {
+    mockPerm.mockResolvedValue({ granted: false, canAskAgain: true })
+    const view = await render(<LocationScreen />)
+    const credit = { name: `Map data, ${mapCreditLine(false)}` }
+    await userEvent.press(screen.getByRole('button', credit))
+    expect(screen.getAllByRole('link').length).toBeGreaterThan(0)
+    mockFocused = false
+    await view.rerender(<LocationScreen />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByRole('button', credit)).toBeTruthy()
   })
 
   it('Back during the wait: the step has gone, and nothing commits after it', async () => {
@@ -177,7 +208,7 @@ describe('location', () => {
     expect(screen.getByTestId('location-map', { includeHiddenElements: true })).toBeTruthy()
   })
 
-  it('Precise Location off is said above the map, and the map shortens to make room', async () => {
+  it('Precise Location off is said above the map, which takes what is left', async () => {
     mockPerm.mockResolvedValue({ granted: true, canAskAgain: true, ios: { accuracy: 'reduced' } })
     await render(<LocationScreen />)
     expect(await screen.findByTestId('precise-off-notice')).toBeTruthy()
@@ -195,6 +226,59 @@ describe('location', () => {
 
 describe('photos', () => {
   const picked = { ok: true, uri: 'file://one.jpg' }
+
+  it('empty, the main place takes the page down to the dock and says what the main photo is (mock-up 25)', async () => {
+    await render(<MediaScreen />)
+    const well = screen.getByTestId('media-add-well')
+    expect(StyleSheet.flatten(well.props.style)).toMatchObject({ flexGrow: 1, minHeight: 232, borderRadius: RADIUS.card, backgroundColor: COLOR.surface })
+    expect(StyleSheet.flatten(screen.getByTestId('onboarding-body').props.style).flexGrow).toBe(1)
+    // Said once, inside the place: not again over the grid. The button reads it as its hint.
+    expect(screen.getAllByText(photoNote(0))).toHaveLength(1)
+    expect(within(well).getByText(photoNote(0))).toBeTruthy()
+    expect(screen.getByLabelText('Add your main photo').props.accessibilityHint).toBe(photoNote(0))
+  })
+
+  it('with a photo up the page is a grid again: the note goes over it and nothing grows (control)', async () => {
+    mockDraft = { photos: ['https://cdn/one.jpg'] }
+    await render(<MediaScreen />)
+    expect(StyleSheet.flatten(screen.getByTestId('onboarding-body').props.style).flexGrow).toBeUndefined()
+    expect(screen.getByText(photoNote(1))).toBeTruthy()
+    expect(within(screen.getByTestId('media-add-well')).queryByText(/Main photo/)).toBeNull()
+  })
+
+  it('a small empty place opens the picker too, and only the main one is offered to a screen reader', async () => {
+    mockSelect.mockResolvedValue({ ok: false, cancelled: true })
+    await render(<MediaScreen />)
+    expect(screen.queryByTestId('media-slot-hint-3')).toBeNull()
+    await userEvent.press(screen.getByTestId('media-slot-hint-3', HIDDEN))
+    expect(mockSelect).toHaveBeenCalledTimes(1)
+  })
+
+  it('a small empty place opens nothing while a photo is on its way (control)', async () => {
+    mockSelect.mockResolvedValue(picked)
+    mockUpload.mockImplementation(() => new Promise(() => {}))
+    await render(<MediaScreen />)
+    void userEvent.press(screen.getByLabelText('Add your main photo'))
+    await screen.findByLabelText('Uploading photo')
+    await userEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
+    expect(mockSelect).toHaveBeenCalledTimes(1)
+  })
+
+  it('while Continue or Skip saves, neither the well nor a small place opens the picker over the next step', async () => {
+    mockSaving = true
+    mockSelect.mockResolvedValue(picked)
+    await render(<MediaScreen />)
+    await userEvent.press(screen.getByLabelText('Add your main photo'))
+    await userEvent.press(screen.getByTestId('media-slot-hint-1', HIDDEN))
+    expect(mockSelect).not.toHaveBeenCalled()
+  })
+
+  it('a small place is no stop for a keyboard (it has no name; the well does the same), and its ripple keeps to its corners', async () => {
+    await render(<MediaScreen />)
+    const slot = screen.getByTestId('media-slot-hint-0', HIDDEN)
+    expect(slot.props.focusable).toBe(false)
+    expect(StyleSheet.flatten(slot.props.style).overflow).toBe('hidden')
+  })
 
   it('an empty step is one large well, and its primary is Choose a photo: the picker, never a save of nothing', async () => {
     mockSelect.mockResolvedValue({ ok: false, cancelled: true })
@@ -234,7 +318,7 @@ describe('photos', () => {
     await render(<MediaScreen />)
     const pair = screen.getByTestId('media-you-they')
     expect(pair.props.accessibilityLabel).toBe('Your photo, and how it looks to people before you show who you are: blurred')
-    expect(screen.getByText('YOU SEE · THEY SEE', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText('You see · They see', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByTestId('media-they-see', { includeHiddenElements: true }).props.blurRadius).toBeGreaterThan(0)
     expect(screen.getByTestId('media-you-see', { includeHiddenElements: true }).props.blurRadius ?? 0).toBe(0)
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
@@ -417,7 +501,12 @@ describe('photos', () => {
 })
 
 describe('preferences', () => {
-  it('asks one question, its key words lit, with no creature anywhere on the step', async () => {
+  it('Just here is the one-line row under the pictures (mock-up 23)', async () => {
+    await render(<PreferencesScreen />)
+    expect(StyleSheet.flatten(screen.getByTestId('looking-for-just_here').props.style)).toMatchObject({ flexDirection: 'row', minHeight: 72 })
+  })
+
+  it('asks one question, with no creature anywhere on the step', async () => {
     await render(<PreferencesScreen />)
     expect(screen.getByRole('header', { name: 'What brings you out?' })).toBeTruthy()
     noCreature()
@@ -430,10 +519,19 @@ describe('preferences', () => {
     expect(screen.getByText('Use a nickname at events')).toBeTruthy()
     // Printed under the switch, not only a screen-reader hint: what the switch does is the SCRUM-493 promise.
     expect(screen.getByText('Join rooms under a made-up name. Off, we’ll offer to show your name and photo when you check in.')).toBeTruthy()
-    await fireEvent.press(row)
+    await userEvent.press(row)
     expect(screen.getByTestId('onboarding-anonymous').props.accessibilityState).toMatchObject({ checked: false })
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
     expect(mockCommit).toHaveBeenCalledWith(expect.objectContaining({ reveal_by_default: true }))
+  })
+
+  it('a tap on the switch’s knob flips it too: the row takes it (the switch on its own did nothing)', async () => {
+    await render(<PreferencesScreen />)
+    const row = screen.getByTestId('onboarding-anonymous')
+    // One switch to a screen reader, the row.
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    await userEvent.press(within(row).getAllByRole('switch', HIDDEN).at(-1)!)
+    expect(screen.getByTestId('onboarding-anonymous').props.accessibilityState).toMatchObject({ checked: false })
   })
 
   it('asks an adult no orientation (D-002: it was for dating), and sends none from a resumed draft', async () => {
@@ -510,12 +608,12 @@ describe('preferences', () => {
   it('Just here means not looking: it clears the tiles, and a tile clears it (the server refuses the mix, SCRUM-518)', async () => {
     mockDraft = { dateOfBirth: '1990-01-01' }
     await render(<PreferencesScreen />)
-    await fireEvent.press(tile('friendship'))
-    await fireEvent.press(tile('just_here'))
+    await userEvent.press(tile('friendship'))
+    await userEvent.press(tile('just_here'))
     expect(picked('friendship')).toBe(false)
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
     expect(sentOnContinue(mockDraft).intent_default).toEqual(['just_here'])
-    await fireEvent.press(tile('networking'))
+    await userEvent.press(tile('networking'))
     await fireEvent.press(screen.getByTestId('onboarding-primary'))
     expect(sentOnContinue(mockDraft).intent_default).toEqual(['networking'])
   })

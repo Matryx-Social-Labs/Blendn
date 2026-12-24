@@ -1,14 +1,14 @@
 /*
  * `/` (Flow 1 landing 01 to 10): auth resolving (the mark alone), unreachable (Try again, answered once when it fails
- * again), the three ways in on the glass dock, Google and Apple busy (the others dim), a refusal inline with its one
- * H.error (a cancelled chooser has none), and the session-ended notice. Since 2026-11-02 (Flow 1b) the old layout again:
- * the lockup at 27% and its line over two galaxies colliding, with an ink shelf behind the line.
+ * again), the three ways in, Google and Apple busy (the others dim), a refusal inline with its one H.error (a cancelled
+ * chooser has none), and the session-ended notice. Laid out as mock-up 01: the map on top, the lockup and its line on the
+ * left over the buttons, on the page itself.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native'
 import React from 'react'
-import { AppState, Dimensions, Platform, StyleSheet } from 'react-native'
+import { AppState, Platform, StyleSheet } from 'react-native'
 
-import { COLOR, MAX_FONT_SCALE } from '../lib/design/tokens'
+import { DURATION, MAX_FONT_SCALE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
@@ -18,9 +18,8 @@ const mockGoogle = jest.fn()
 const mockSignInWithGoogle = jest.fn()
 const mockSignInWithApple = jest.fn()
 const mockNotice = jest.fn()
-let mockFocused = true
 let mockPath = '/'
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: () => mockFocused, usePathname: () => mockPath }))
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => mockPath }))
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
 jest.mock('../lib/perf', () => ({ ScreenProfiler: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('../lib/logger', () => ({ Logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } }))
@@ -47,22 +46,29 @@ jest.mock('expo-apple-authentication', () => {
     AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
   }
 })
-// Wrapped to read what the landing hands its sky (`paused`); it still draws.
-jest.mock('../components/onboarding/Backdrop', () => {
-  const actual = jest.requireActual('../components/onboarding/Backdrop')
-  return { ...actual, Backdrop: jest.fn(actual.Backdrop) }
-})
 jest.mock('../components/friends/PendingInvite', () => {
   const { Text } = jest.requireActual('react-native')
   return { PendingInvite: () => <Text>Priya invited you</Text> }
 })
 
+// Any glass or blur says so: a bare dock draws neither (control: the same dock with its bar).
+jest.mock('expo-glass-effect', () => {
+  const { View: V } = jest.requireActual('react-native')
+  return { GlassView: ({ children, ...props }: { children?: React.ReactNode }) => <V {...props}><V testID="glass" />{children}</V>, isGlassEffectAPIAvailable: () => true, isLiquidGlassAvailable: () => true }
+})
+jest.mock('expo-blur', () => {
+  const { View: V } = jest.requireActual('react-native')
+  return { BlurView: ({ children, ...props }: { children?: React.ReactNode }) => <V {...props}><V testID="glass" />{children}</V> }
+})
+
 import { router } from 'expo-router'
 import Index from '../app/index'
-import { Backdrop } from '../components/onboarding/Backdrop'
 import { setAccountState } from '../lib/accountState'
+import { mapCreditLine } from '../lib/mapStyleEmber'
 import { openWhenReady, resetPendingRoute } from '../lib/pendingRoute'
 
+const HIDDEN = { includeHiddenElements: true }
+const TAGLINE = 'Same place. Same vibe. Instant connections.'
 const signedOut = { user: null, loading: false, unreachable: false }
 const on = (os: 'ios' | 'android') => Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
 let error: jest.SpyInstance
@@ -70,7 +76,6 @@ let success: jest.SpyInstance
 beforeEach(() => {
   jest.clearAllMocks()
   jest.useFakeTimers()
-  mockFocused = true
   mockPath = '/'
   on('ios')
   mockAuth.mockReturnValue(signedOut)
@@ -92,6 +97,7 @@ describe('holding states', () => {
     mockAuth.mockReturnValue({ ...signedOut, loading: true })
     await draw()
     expect(screen.getByTestId('auth-resolving').props.accessibilityState).toMatchObject({ busy: true })
+    expect(screen.queryByTestId(/^galaxy-/, { includeHiddenElements: true })).toBeNull()
     expect(screen.queryByLabelText('Continue with Google')).toBeNull()
   })
 
@@ -130,8 +136,13 @@ describe('the ways in', () => {
     expect(screen.getByTestId('apple-button')).toBeTruthy()
     expect(screen.getByLabelText('Continue with email')).toBeTruthy()
     expect(screen.getByText(/By continuing you/)).toBeTruthy()
-    expect(screen.getByText('Same place. Same vibe. Instant connections.')).toBeTruthy()
+    expect(screen.getByText(TAGLINE)).toBeTruthy()
     expect(screen.getByText('Priya invited you')).toBeTruthy()
+  })
+
+  it('its line is the page’s one heading, for a screen reader', async () => {
+    await draw()
+    expect(screen.getAllByRole('header').map((h) => h.props.children)).toEqual(['Same place. Same vibe.\nInstant connections.'])
   })
 
   it('the legal line never breaks inside "Privacy Policy" or after "Terms"', async () => {
@@ -140,14 +151,12 @@ describe('the ways in', () => {
     expect(screen.getByText(/By continuing you/).props.children).toContain('\u00A0and ')
   })
 
-  it('the lockup starts at the frame\'s 27% of the window, not 27% less the inset (the root is not inset)', async () => {
-    // At an ordinary text size (jest's window is at 2, an accessibility size: GO-12 moves the lockup up there).
-    const window = Dimensions.get('window')
-    Dimensions.set({ window: { ...window, fontScale: 1 }, screen: { ...window, fontScale: 1 } })
+  it('Google and email say their name in the button role, 8 from their mark', async () => {
     await draw()
-    const brand = screen.getByTestId('landing-brand')
-    expect(StyleSheet.flatten(brand.props.style).paddingTop).toBeCloseTo(window.height * 0.27, 1)
-    Dimensions.set({ window, screen: window })
+    for (const label of ['Continue with Google', 'Continue with email']) {
+      expect(StyleSheet.flatten(screen.getByText(label).props.style)).toMatchObject({ fontFamily: TYPE.button.fontFamily, fontSize: TYPE.button.fontSize })
+      expect(StyleSheet.flatten(screen.getByLabelText(label).props.style).gap).toBe(8)
+    }
   })
 
   it('Android has no Apple button', async () => {
@@ -170,6 +179,26 @@ describe('the ways in', () => {
     await fireEvent.press(screen.getByLabelText('Continue with email'))
     expect(router.push).toHaveBeenCalledWith('/sign-in')
   })
+
+  it('two quick taps on email open the form once (control: a later tap opens it again)', async () => {
+    await draw()
+    const email = screen.getByLabelText('Continue with email')
+    await userEvent.press(email)
+    await userEvent.press(email)
+    expect(router.push).toHaveBeenCalledTimes(1)
+    jest.advanceTimersByTime(DURATION.long)
+    await userEvent.press(email)
+    expect(router.push).toHaveBeenCalledTimes(2)
+  })
+
+  it('a clock set back between two taps does not lock email out', async () => {
+    await draw()
+    const email = screen.getByLabelText('Continue with email')
+    await userEvent.press(email)
+    jest.setSystemTime(Date.now() - 60 * 60 * 1000)
+    await userEvent.press(email)
+    expect(router.push).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('the success haptic on the server\'s yes (OUT-04)', () => {
@@ -180,7 +209,7 @@ describe('the success haptic on the server\'s yes (OUT-04)', () => {
     mockGoogle.mockResolvedValue({ data: { idToken: 't' } })
     mockSignInWithGoogle.mockResolvedValue({ success: true, isNewUser: false })
     await draw()
-    await fireEvent.press(google())
+    await userEvent.press(google())
     expect(success).toHaveBeenCalledTimes(1)
 
     jest.clearAllMocks()
@@ -404,76 +433,108 @@ describe('the entry at large text and its parallel verbs (GO-12, A7/A27/A28)', (
     expect(screen.getByTestId('apple-button').props.buttonType).toBe(1)
   })
 
-  it('the tagline stops at body’s cap; the brand block gives up its top room at the accessibility sizes', async () => {
+  it('the tagline is a display line at display’s cap, and the page scrolls rather than cut it when it does not fit', async () => {
     await draw()
-    expect(screen.getByText('Same place. Same vibe. Instant connections.').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.body)
-    // Jest's window is at fontScale 2: past AX_FONT_SCALE, so the lockup sits higher than its frame's 27%.
-    const top = StyleSheet.flatten(screen.getByTestId('landing-brand').props.style).paddingTop as number
-    expect(top).toBeLessThan(Dimensions.get('window').height * 0.27)
+    expect(screen.getByText(TAGLINE).props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.display)
+    expect(StyleSheet.flatten(screen.getByTestId('landing-scroll').props.contentContainerStyle)).toMatchObject({ flexGrow: 1 })
+    expect(screen.getByTestId('landing-scroll').props.scrollEnabled).not.toBe(false)
   })
 
-  it('the "or" between the ways in reads at 4.5:1: textSecondary, not tertiary', async () => {
+  it('a held link and an invite sit on the map and give it its least height, so they never land on the lockup', async () => {
+    openWhenReady('/event/e1' as never)
     await draw()
-    expect(StyleSheet.flatten(screen.getByText('or', { includeHiddenElements: true }).props.style).color).toBe(COLOR.textSecondary)
+    const map = screen.getByTestId('landing-map')
+    expect(within(map).getByTestId('held-link')).toBeTruthy()
+    expect(within(map).getByText('Priya invited you')).toBeTruthy()
+    // In the flow: the map grows for them. And never so short that the pin goes under the clock.
+    expect(StyleSheet.flatten(screen.getByTestId('landing-notes').props.style).position).not.toBe('absolute')
+    expect(StyleSheet.flatten(map.props.style).minHeight).toBe(232)
+    resetPendingRoute()
+  })
+
+  it('a screen reader hears whose invite is waiting before the ways in', async () => {
+    await draw()
+    const order = JSON.stringify(screen.toJSON())
+    expect(order.indexOf('Priya invited you')).toBeGreaterThan(-1)
+    expect(order.indexOf('Priya invited you')).toBeLessThan(order.indexOf('Continue with Google'))
+  })
+
+  it('no "or" between the ways in (mock-up 01)', async () => {
+    await draw()
+    expect(screen.queryByText('or', HIDDEN)).toBeNull()
   })
 })
 
-describe('the old landing over the galaxies (Flow 1b, owner 2026-11-02)', () => {
-  const HIDDEN = { includeHiddenElements: true }
-  const TAGLINE = 'Same place. Same vibe. Instant connections.'
-
-  it('the lockup and its line, the collision playing behind them; no intro mark or wordmark', async () => {
+describe('the map, the words and the buttons (mock-up 01)', () => {
+  it('the lockup and its line on the left, under a still of the map with a pin on it; no sky', async () => {
     await draw()
     expect(screen.getByTestId('landing-lockup', HIDDEN).props.accessibilityElementsHidden).toBe(true)
     expect(screen.getByText(TAGLINE)).toBeTruthy()
-    expect(screen.getByTestId('galaxy-live', HIDDEN)).toBeTruthy()
-    expect(screen.queryByTestId('landing-mark', HIDDEN)).toBeNull()
-    expect(screen.queryByTestId('landing-wordmark', HIDDEN)).toBeNull()
+    expect(StyleSheet.flatten(screen.getByTestId('landing-brand').props.style).alignItems).toBe('flex-start')
+    // The map takes what the words and the buttons leave.
+    expect(StyleSheet.flatten(screen.getByTestId('landing-map', HIDDEN).props.style).flexGrow).toBe(1)
+    expect(screen.getByTestId('landing-pin', HIDDEN)).toBeTruthy()
+    expect(screen.queryByTestId(/^galaxy-/, HIDDEN)).toBeNull()
   })
 
-  it('the sky draws its ink shelf behind the tagline once the line is laid out', async () => {
+  const credit = () => screen.queryByRole('button', { name: `Map data, ${mapCreditLine(false)}` })
+
+  it('the map carries its credit for as long as it shows, as a button; the picture itself is not read by a screen reader', async () => {
     await draw()
-    const shelf = () => screen.getByTestId('galaxy-live', HIDDEN).queryAll((n) => n.type === 'sk-Group' && !!n.props.transform)[0]
-    expect(shelf()).toBeUndefined()
-    await act(async () => {
-      screen.getByText(TAGLINE).props.onLayout({ nativeEvent: { layout: { x: 24, y: 304, width: 342, height: 24 } } })
-    })
-    expect(shelf().props.transform).toEqual(expect.arrayContaining([{ translateX: 195 }, { translateY: 316 }]))
+    expect(credit()).toBeTruthy()
+    await act(async () => jest.advanceTimersByTime(60 * 60 * 1000))
+    expect(credit()).toBeTruthy()
+    expect(screen.queryByTestId('landing-picture')).toBeNull()
+    expect(screen.getByTestId('landing-picture', HIDDEN)).toBeTruthy()
   })
 
-  const paused = () => (Backdrop as jest.Mock).mock.calls.at(-1)?.[0].paused
-
-  it('the sky turns while the landing is the screen, and holds under any other screen', async () => {
+  it('the credit takes a finger on the landing, and none under the sheet or while a sign-in runs', async () => {
+    const touches = () => screen.getByTestId('landing-notes', HIDDEN).props.pointerEvents
     await draw()
-    expect(paused()).toBe(false)
-    mockFocused = false
-    mockPath = '/about'
+    expect(touches()).toBe('box-none')
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(credit()!)
+    expect(screen.getByRole('link', { name: /^OpenFreeMap, / })).toBeTruthy()
+    await screen.unmount()
+
+    mockGoogle.mockReturnValue(new Promise(() => {}))
     await draw()
-    expect(paused()).toBe(true)
+    await fireEvent.press(google())
+    expect(touches()).toBe('none')
+    await screen.unmount()
+
+    mockPath = '/sign-in'
+    await draw()
+    expect(touches()).toBe('none')
   })
 
-  it('keeps turning under the email sheet, sign-in and forgot-password, until they sign in (owner, 2026-11-04: C)', async () => {
-    mockFocused = false
-    for (const path of ['/sign-in', '/forgot-password']) {
-      mockPath = path
-      await draw()
-      expect(paused()).toBe(false)
-    }
+  it('the buttons sit on the page: no glass behind them', async () => {
+    await draw()
+    expect(screen.queryByTestId('glass', HIDDEN)).toBeNull()
   })
 
-  it('hands the sheet its Dock’s height to grow from, and takes it back when it goes', async () => {
+  it('with the sheet up what is over the map leaves with the buttons: its Back sits there, and it says the invite itself', async () => {
+    const { emailSheet } = require('../lib/emailSheet') as typeof import('../lib/emailSheet')
+    emailSheet().progress.set(1)
+    mockPath = '/sign-in'
+    await draw()
+    const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(id, HIDDEN).props.style).opacity
+    expect(opacity('landing-notes')).toBe(0)
+    emailSheet().progress.set(0)
+  })
+
+  it('says it is there for the sheet to go over once it is drawn, and takes that back when it goes', async () => {
     const { landingUnder } = require('../lib/emailSheet') as typeof import('../lib/emailSheet')
+    expect(landingUnder()).toBe(false)
     const { unmount } = await render(<Index />)
     await act(async () => {
-      screen.getByTestId('landing-dock').props.onLayout?.({ nativeEvent: { layout: { x: 0, y: 530, width: 402, height: 314 } } })
+      screen.getByTestId('landing-dock').props.onLayout?.({ nativeEvent: { layout: { x: 0, y: 610, width: 402, height: 264 } } })
     })
-    expect(landingUnder()).toEqual({ dockHeight: 314 })
+    expect(landingUnder()).toBe(true)
     await unmount()
-    expect(landingUnder()).toBeNull()
+    expect(landingUnder()).toBe(false)
   })
 
   it('under the sheet it is not read: a screen reader stays on the form', async () => {
-    mockFocused = false
     mockPath = '/sign-in'
     await draw()
     const root = screen.getByTestId('landing-root', { includeHiddenElements: true })

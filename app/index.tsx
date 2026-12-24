@@ -5,29 +5,32 @@ import {
   statusCodes
 } from '@react-native-google-signin/google-signin'
 import * as AppleAuthentication from 'expo-apple-authentication'
-import { router, useIsFocused, usePathname } from 'expo-router'
+import { Image } from 'expo-image'
+import { router, usePathname } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
-import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated'
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { currentDeviceInfo } from '../components/onboarding/authForm'
-import { Backdrop, ORB_LEVEL } from '../components/onboarding/Backdrop'
-import type { Shelf } from '../components/onboarding/GalaxyBackdrop'
 import { Dock } from '../components/ds/Dock'
 import { GoogleMark } from '../components/onboarding/GoogleMark'
-import { Lockup, LOCKUP_HEIGHT } from '../components/onboarding/Lockup'
-import { emailSheet, handover, lockupShown, setLandingUnder } from '../lib/emailSheet'
+import { Lockup } from '../components/onboarding/Lockup'
+import { emailSheet, handover, setLandingUnder } from '../lib/emailSheet'
+import { mapCreditLine } from '../lib/mapStyleEmber'
+import { MAP_STILL } from '../lib/onboardingAssets'
+import { MapCredit } from '../components/home/MapCredit'
 import { useSettleIn } from '../components/onboarding/useSettleIn'
 import FadeInUp from '../components/motion/FadeInUp'
 import { bannerFadeIn, bannerOut } from '../components/motion/presence'
 import ScalePress from '../components/motion/ScalePress'
 import { DiscMark } from '../components/ds/DiscMark'
 import { Spinner } from '../components/ds/Loader'
-import { font, PRESSED_WASH, useBoldText, useLargeText, useAnnounced } from '../components/ds/shared'
+import { font, PRESSED_WASH, useBoldText, useAnnounced } from '../components/ds/shared'
+import { GradientFill, SolidBarFade } from '../components/ui/GradientFill'
 import { Icon } from '../components/ui/Icon'
 import { LegalLine } from '../components/LegalLine'
 import { Logger } from '../lib/logger'
-import { COLOR, DURATION, FONT_FAMILY, ICON, MAX_FONT_SCALE, PRESS, RADIUS, RISE, SIZE, SPACE, STAGGER } from '../lib/design/tokens'
+import { COLOR, DURATION, ICON, MAX_FONT_SCALE, PRESS, RADIUS, RISE, SIZE, SPACE, STAGGER } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 import { setAccountState, useAccountState } from '../lib/accountState'
@@ -45,10 +48,14 @@ import { HeldLink } from '../components/system/HeldLink'
 
 /** The mark alone, used only on the brief holding state (Flow 1 landing 08). */
 const MONOGRAM_HEIGHT = 96
-/** The lockup sits at 27% of the screen's height (Flow 1 landing 01). */
-const LOCKUP_TOP = 0.27
-/** At the accessibility sizes the lockup gives up most of its top room, so the tagline stays clear of the dock (audit A7). */
-const LOCKUP_TOP_LARGE = 0.1
+/** The still is whole down to 60% of its box, then gone into the ink by its foot (mock-up 01). */
+const MAP_FADE = '40%'
+/** Its least height, where the words and the buttons take the phone: the pin stays clear of the clock. */
+const MAP_MIN = 232
+/** The provider labels stop here: the system's Apple button beside them does not grow at all. */
+const PROVIDER_LABEL_CAP = 1.3
+/** Laid out: a sheet that opens now goes over the landing. */
+const markDrawn = () => setLandingUnder(true)
 /** The buttons rise 12 pt from 200 ms in, 40 ms apart (motion #1). */
 const ENTRANCE_AT = 200
 
@@ -66,35 +73,16 @@ function IndexInner() {
   // An account the server refused: a screen of its own, with no sign-in buttons on it (Flow 15 15.1 to 15.3).
   const accountState = useAccountState()
   const bold = useBoldText()
-  const largeText = useLargeText()
   const insets = useSafeAreaInsets()
-  const window = useWindowDimensions()
   const settle = useSettleIn()
-  /*
-   * The sky turns until they sign in or sign up (owner, 2026-11-03), and on under the email sheet, which is drawn over
-   * this screen rather than in its place (Flow 1c, option C, 2026-11-04). Any other screen over it holds it.
-   */
-  const focused = useIsFocused()
+  // The email sheet is drawn over this screen rather than in its place (Flow 1c, option C, 2026-11-04).
   const pathname = usePathname()
   const underSheet = pathname === '/sign-in' || pathname === '/forgot-password'
-  /*
-   * The handover to the sheet (lib/emailSheet): the tagline and the Dock leave as it grows out of the Dock, the lockup as
-   * its edge comes up to it. The Dock's height is what it grows from.
-   */
+  // The handover to the sheet (lib/emailSheet): the words and the buttons leave as it rises over them.
   const sheet = emailSheet()
-  const [dockHeight, setDockHeight] = useState(0)
-  useEffect(() => {
-    if (dockHeight > 0) setLandingUnder({ dockHeight })
-  }, [dockHeight])
-  useEffect(() => () => setLandingUnder(null), [])
-  const lockupBottom = window.height * (largeText ? LOCKUP_TOP_LARGE : LOCKUP_TOP) + LOCKUP_HEIGHT.landing
-  const lockupFade = useAnimatedStyle(() => ({ opacity: lockupShown(sheet.top.get(), lockupBottom) }))
-  const taglineFade = useAnimatedStyle(() => ({ opacity: handover(sheet.progress.get()).tagline }))
+  useEffect(() => () => setLandingUnder(false), [])
+  const wordsFade = useAnimatedStyle(() => ({ opacity: handover(sheet.progress.get()).tagline }))
   const dockFade = useAnimatedStyle(() => ({ opacity: handover(sheet.progress.get()).dock }))
-  // The ink shelf is the tagline's: it goes with it.
-  const shelfFade = useDerivedValue(() => handover(sheet.progress.get()).tagline)
-  /** The tagline's box, for the ink shelf the sky draws behind it (Flow 1b: a star crossing the words stays at AA). */
-  const [shelf, setShelf] = useState<Shelf | null>(null)
   /*
    * Which provider is in flight, not just whether one is. With one boolean,
    * tapping Apple put Google's button into its spinner — the wrong button
@@ -147,6 +135,8 @@ function IndexInner() {
   const [tries, setTries] = useState(0)
   /** Try again on the unreachable screen: a second failure is answered once (the first was the primary's press-in). */
   const retrying = useRef(false)
+  /** When email was last pressed: a second tap before the form has risen opened it twice, one on the other. */
+  const emailAt = useRef(0)
   /** One try at a time, by hand or by itself: a second while one runs is dropped, not stacked. */
   const attempt = async () => {
     if (retrying.current) return null
@@ -316,12 +306,11 @@ function IndexInner() {
 
   /*
    * Auth is still resolving: the mark alone, for the frame or two the root layout takes to decide where to send
-   * them, on what the landing's collision leaves. Authenticated is the same frame, held so nothing flashes on the way out.
+   * them, on ink. Authenticated is the same frame, held so nothing flashes on the way out.
    */
   if (loading || user) {
     return (
       <View style={styles.root}>
-        <Backdrop level={ORB_LEVEL.landing} />
         <View
           accessible
           testID="auth-resolving"
@@ -337,9 +326,9 @@ function IndexInner() {
   }
 
   /*
-   * Signed out: two galaxies colliding as the hero (Flow 1b), the lockup and its line, the ways in on a glass dock. The
-   * brand colour arrives through the mark and the sky rather than through a button, because Google's mark has to sit on Google's chrome and
-   * Apple's button is Apple's.
+   * Signed out (mock-up 01): the city's map with a pin on it, the lockup and its line on the left under it, and the ways in
+   * on the page itself. The brand colour arrives through the mark and the pin rather than through a button, because Google's
+   * mark has to sit on Google's chrome and Apple's button is Apple's.
    */
   const google = signingIn === 'google'
   const apple = signingIn === 'apple'
@@ -355,28 +344,41 @@ function IndexInner() {
       accessibilityElementsHidden={underSheet}
       importantForAccessibility={underSheet ? 'no-hide-descendants' : 'auto'}
     >
-      <Backdrop level={ORB_LEVEL.landing} enter shelf={shelf} shelfFade={shelfFade} paused={!focused && !underSheet} />
-
-      {/* A link tapped while signed out is held through sign-in; say so (Flow 15 15.12 02). */}
-      {pendingEventLink() ? (
-        <View style={[styles.held, { top: insets.top + SPACE.md }]}>
-          <HeldLink eventId={pendingEventId()} />
+      {/* At rest it fills the screen; when the words and the buttons outgrow it (large text), the page scrolls. */}
+      <ScrollView testID="landing-scroll" contentContainerStyle={styles.page} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
+      {/* The map takes what the words and the buttons leave. */}
+      <View testID="landing-map" style={styles.map}>
+        {/* A picture: none of it is read. */}
+        <View testID="landing-picture" style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Image source={MAP_STILL} contentFit="cover" transition={DURATION.medium} style={StyleSheet.absoluteFill} />
+          <SolidBarFade color={COLOR.ink} pointerEvents="none" style={styles.mapFade} />
+          <View testID="landing-pin" style={styles.pinRing}>
+            <GradientFill style={styles.pin}>
+              <Icon name="map-pin" size={ICON.control} color={COLOR.textPrimary} />
+            </GradientFill>
+          </View>
         </View>
-      ) : null}
-
-      <Animated.View style={[styles.brand, { paddingTop: window.height * (largeText ? LOCKUP_TOP_LARGE : LOCKUP_TOP) }, settle]} testID="landing-brand">
-        <Animated.View style={lockupFade}>
-          <Lockup size="landing" testID="landing-lockup" />
+        {/* In the flow, so the map is never shorter than what sits on it. Gone under the sheet: its Back sits here, and it says the invite itself. */}
+        <Animated.View testID="landing-notes" style={[styles.notes, { paddingTop: insets.top + SPACE.md }, dockFade]} pointerEvents={underSheet || signingIn ? 'none' : 'box-none'}>
+          {/* A link tapped while signed out is held through sign-in; say so (Flow 15 15.12 02). */}
+          {pendingEventLink() ? <HeldLink eventId={pendingEventId()} /> : null}
+          {/* Whose invite is waiting, when an invite link brought them here. */}
+          <PendingInvite />
+          <MapCredit text={mapCreditLine(false)} stays />
         </Animated.View>
-        <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('body', bold), styles.tagline, taglineFade]} onLayout={(e) => setShelf(e.nativeEvent.layout)}>
-          Same place. Same vibe. Instant connections.
-        </Animated.Text>
-        {/* Whose invite is waiting, when an invite link brought them here. */}
-        <PendingInvite />
+      </View>
+
+      <Animated.View style={[styles.brand, settle]} testID="landing-brand">
+        <Animated.View style={[styles.words, wordsFade]}>
+          <Lockup testID="landing-lockup" />
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', bold), styles.tagline]}>
+            {'Same place. Same vibe.\nInstant connections.'}
+          </Text>
+        </Animated.View>
       </Animated.View>
 
       <Animated.View style={dockFade} pointerEvents={underSheet ? 'none' : 'auto'}>
-      <Dock gap={SPACE.md} testID="landing-dock" onHeight={setDockHeight}>
+      <Dock glass={false} gap={SPACE.md} testID="landing-dock" onHeight={markDrawn}>
         {/*
           * Said to screen readers as it arrives (`useAnnounced`, the live region on Android), so someone mid-gesture is
           * told rather than left waiting. A toast would auto-dismiss and be missed entirely.
@@ -421,7 +423,7 @@ function IndexInner() {
             ) : (
               <>
                 <GoogleMark />
-                <Text style={styles.providerLabel} maxFontSizeMultiplier={1.3}>Continue with Google</Text>
+                <Text style={[font('button', bold), styles.googleLabel]} maxFontSizeMultiplier={PROVIDER_LABEL_CAP}>Continue with Google</Text>
               </>
             )}
           </ScalePress>
@@ -451,25 +453,20 @@ function IndexInner() {
           </FadeInUp>
         )}
 
-        <FadeInUp {...rise(2)}>
-          <View style={[styles.dividerRow, signingIn ? styles.dim : null]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={styles.divider} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.caption} style={[font('caption', bold), styles.dividerText]}>or</Text>
-            <View style={styles.divider} />
-          </View>
-        </FadeInUp>
-
         {/* Outlined rather than filled: email is the third option, and the same weight as the two providers would make the screen three shouts. */}
-        <FadeInUp {...rise(3)}>
+        <FadeInUp {...rise(2)}>
           <ScalePress
             /*
              * The notice goes with them. Somebody the server signed out who
              * picks email lands on a form that otherwise says nothing about
              * why they are there.
              */
-            onPress={() =>
+            onPress={() => {
+              // abs: a phone clock set back would otherwise hold email off until it caught up.
+              if (Math.abs(Date.now() - emailAt.current) < DURATION.long) return
+              emailAt.current = Date.now()
               router.push(notice ? { pathname: '/sign-in', params: { notice } } : '/sign-in')
-            }
+            }}
             disabled={!!signingIn}
             pressedScale={Platform.OS === 'android' ? 1 : PRESS.scale}
             android_ripple={{ color: PRESSED_WASH.android }}
@@ -479,15 +476,16 @@ function IndexInner() {
             style={[styles.emailButton, signingIn ? styles.dim : null]}
           >
             <Icon name="mail" size={ICON.control} color={COLOR.textPrimary} />
-            <Text style={[styles.providerLabel, styles.emailLabel]} maxFontSizeMultiplier={1.3}>Continue with email</Text>
+            <Text style={[font('button', bold), styles.emailLabel]} maxFontSizeMultiplier={PROVIDER_LABEL_CAP}>Continue with email</Text>
           </ScalePress>
         </FadeInUp>
 
-        <FadeInUp {...rise(4)}>
+        <FadeInUp {...rise(3)}>
           <LegalLine lead="By continuing you" />
         </FadeInUp>
       </Dock>
       </Animated.View>
+      </ScrollView>
     </View>
   )
 }
@@ -496,9 +494,19 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLOR.ink },
   resolving: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 
-  held: { position: 'absolute', left: SPACE.gutter, right: SPACE.gutter, zIndex: 1 },
-  brand: { flex: 1, alignItems: 'center', gap: SPACE.lg, paddingHorizontal: SPACE.gutter },
-  tagline: { color: COLOR.textSecondary, textAlign: 'center' },
+  page: { flexGrow: 1 },
+  map: { flexGrow: 1, minHeight: MAP_MIN },
+  // The pin sits 4 under the middle, as mock-up 01 has it.
+  picture: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: SPACE.sm, overflow: 'hidden' },
+  // A held link, an invite, then the map's credit under them.
+  notes: { gap: SPACE.sm, paddingHorizontal: SPACE.gutter },
+  mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: MAP_FADE },
+  // An ink ring round the disc, so it reads on any street. Not a border on the gradient: Android paints the gradient over it.
+  pinRing: { width: SIZE.control, height: SIZE.control, padding: SPACE.xs, borderRadius: RADIUS.capsule, backgroundColor: COLOR.ink },
+  pin: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.capsule, overflow: 'hidden' },
+  brand: { alignItems: 'flex-start', paddingTop: SPACE.sm, paddingBottom: SPACE.xl, paddingHorizontal: SPACE.gutter },
+  words: { alignItems: 'flex-start', gap: SPACE.lg },
+  tagline: { color: COLOR.textPrimary },
 
   // Centred under the buttons like the notice (owner, 2026-10-21: the frame's left-aligned refusal read as off-centre).
   message: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: SPACE.sm },
@@ -508,34 +516,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACE.md,
+    gap: SPACE.sm,
     height: SIZE.primary,
     borderRadius: RADIUS.button,
     backgroundColor: GOOGLE_FILL,
     overflow: 'hidden',
   },
-  /*
-   * 21, to sit level with the Apple button beside it.
-   *
-   * `AppleAuthentication.AppleAuthenticationButton` draws its own label — the system renders it and there is no prop for the
-   * type. Measured on device at 56pt tall it puts 20pt of glyph on screen; ours at 16 put 15, a third smaller, side by side,
-   * on the first screen anybody sees. Glyphs render about a point under the font size, so 21 is what draws the Apple
-   * button's 20. If the Apple button ever changes size, this is the number that has to follow it — and the way to check is
-   * to measure a screenshot, not to look at one.
-   */
-  // design-exception: sized to the system-drawn Apple button label, which has no size prop
-  providerLabel: { fontFamily: FONT_FAMILY.brand[500], fontSize: 21, lineHeight: 24, color: GOOGLE_INK },
+  googleLabel: { color: GOOGLE_INK },
   emailLabel: { color: COLOR.textPrimary },
   appleButton: { width: '100%', height: SIZE.primary },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
-  divider: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: COLOR.hairlineStrong },
-  // The one word between the ways in: textSecondary, 4.5:1 on ink (tertiary was under it, A28).
-  dividerText: { color: COLOR.textSecondary },
   emailButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACE.md,
+    gap: SPACE.sm,
     height: SIZE.primary,
     borderRadius: RADIUS.button,
     borderWidth: 1,

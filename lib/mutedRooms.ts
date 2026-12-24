@@ -6,6 +6,7 @@ import { Logger } from './logger'
 import { roomDisplayTitle } from './placeRoom'
 import { isMuted, muteFrom, muteLabel, useRoomMembership } from './roomMembership'
 import { useAuth } from './useAuth'
+import { userMessage } from './userMessage'
 
 /**
  * The rooms you silenced (Flow 9 · 9.6, Settings › Notifications › Muted rooms).
@@ -94,6 +95,8 @@ export function mutedRoomsFromServer(data: unknown, now: Date = new Date()): Mut
   return mutedRoomsFrom({ groups: rows.filter((r) => !crewOrBlend(r)), rooms: rows.filter(crewOrBlend) }, now)
 }
 
+const spoken = (refused: { error?: string; errorCode?: string }) => userMessage(refused, '') || null
+
 const cursorOf = (data: unknown): string | null => {
   const c = (data as { nextCursor?: unknown } | null)?.nextCursor
   return typeof c === 'string' && c ? c : null
@@ -128,12 +131,16 @@ type Scan = {
   capped: boolean
   /** A later page did not come: what is here is true, but not all of it. */
   partial: boolean
+  /** The server's own sentence for what did not come, when it wrote one for the person. */
+  said: string | null
   /** The server's own count, when it sends one. */
   serverCount: number | null
+  /** Asked again by hand over a list that had been read whole: what it said stands until the answer. */
+  again: boolean
   at: number
 }
 
-const EMPTY: Scan = { userId: null, rooms: [], loading: true, failed: false, scanning: false, capped: false, partial: false, serverCount: null, at: 0 }
+const EMPTY: Scan = { userId: null, rooms: [], loading: true, failed: false, scanning: false, capped: false, partial: false, said: null, serverCount: null, again: false, at: 0 }
 let scan: Scan = EMPTY
 let run = 0
 /** `GET /me/muted-rooms` answered 404 or the like: not there yet, so do not ask again this session. */
@@ -178,7 +185,7 @@ async function scanServerList(mine: number): Promise<boolean> {
         if (result.errorCode === 'NOT_FOUND') endpointMissing = true
         return false
       }
-      return put({ partial: true, scanning: false }), true
+      return put({ partial: true, said: spoken(result), scanning: false }), true
     }
     const have = new Set(found.map((r) => r.id))
     found = [...found, ...rooms.filter((r) => !have.has(r.id))]
@@ -196,7 +203,7 @@ async function scanBanter(mine: number, force: boolean) {
   if (run !== mine) return
   if (!first.success) {
     Logger.warn('chat', 'Could not read the rooms for the muted list', { error: first.error })
-    return put({ failed: true, loading: false, scanning: false })
+    return put({ failed: true, said: spoken(first), loading: false, scanning: false })
   }
   let found = mutedRoomsFrom(first.data)
   let more = hasMorePages(first.data)
@@ -207,7 +214,7 @@ async function scanBanter(mine: number, force: boolean) {
     const next = await apiClient.queuedRequest<unknown>(`/api/mobile/chat/groups?page=${page}&limit=${limit}`)
     if (run !== mine) return
     // A page that does not come ends the scan with what was found, and says so: the rooms read are true, not all of them.
-    if (!next.success) return put({ partial: true, scanning: false })
+    if (!next.success) return put({ partial: true, said: spoken(next), scanning: false })
     const have = new Set(found.map((r) => r.id))
     found = [...found, ...mutedRoomsFrom(next.data).filter((r) => !have.has(r.id))]
     more = hasMorePages(next.data)
@@ -215,11 +222,13 @@ async function scanBanter(mine: number, force: boolean) {
   }
 }
 
-async function startScan(userId: string | null, force: boolean) {
+async function startScan(userId: string | null, force: boolean, byHand = false) {
   const mine = ++run
   const same = scan.userId === userId
+  const reading = scan.loading || scan.scanning
+  const again = byHand && same && (reading ? scan.again : !scan.failed && !scan.partial)
   // A refresh keeps the rooms on screen while it reads (`loading` is then a refresh, not an empty first read).
-  scan = { ...EMPTY, userId, rooms: force && same ? scan.rooms : [], loading: true, serverCount: same ? scan.serverCount : null, at: Date.now() }
+  scan = { ...EMPTY, userId, rooms: force && same ? scan.rooms : [], loading: true, serverCount: same ? scan.serverCount : null, again, at: Date.now() }
   listeners.forEach((l) => l())
   void readServerCount(mine)
   try {
@@ -244,6 +253,10 @@ export type MutedRoomsState = {
   scanning: boolean
   capped: boolean
   partial: boolean
+  /** The server's own sentence for what did not come, when it wrote one. */
+  said: string | null
+  /** A pull over a list already read whole is on its way: an empty page keeps its words, never a skeleton. */
+  again: boolean
   /** The count to say: the server's when it sent one, else the rooms read (`atLeast` when that is not all of them). */
   count: number
   atLeast: boolean
@@ -279,7 +292,7 @@ export function useMutedRooms(): MutedRoomsState {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change to what the store holds asks
   }, [membership.mutes])
 
-  const refresh = useCallback(() => void startScan(userId, true), [userId])
+  const refresh = useCallback(() => void startScan(userId, true, true), [userId])
 
   /** What the store has heard since the scan wins: a room unmuted or left one screen over is gone at once. */
   const rooms = state.rooms.filter((r) => !membership.left.has(r.id) && isMuted(membership.mutes.get(r.id) ?? r.mute))
@@ -291,6 +304,8 @@ export function useMutedRooms(): MutedRoomsState {
     scanning: state.scanning,
     capped: state.capped,
     partial: state.partial,
+    said: state.said,
+    again: state.again && (state.loading || state.scanning),
     count: exact ? (state.serverCount as number) : rooms.length,
     atLeast: !exact && (state.capped || state.partial || state.scanning),
     refresh,
