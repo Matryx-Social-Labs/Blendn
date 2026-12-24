@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { AccessibilityInfo, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ds/Button'
@@ -10,7 +10,7 @@ import { StateScreen } from '../components/ds/StateScreen'
 import { TopBar } from '../components/ds/TopBar'
 import { PersonRow } from '../components/friends/PersonRow'
 import { SectionHeader } from '../components/ds/SectionHeader'
-import { BlockedCrews } from '../components/settings/BlockedCrews'
+import { BlockedCrews, type BlockedCrewsHandle } from '../components/settings/BlockedCrews'
 import { SkeletonCircle, SkeletonLine } from '../components/Skeleton'
 import { COLOR, SIZE, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
 import { Logger } from '../lib/logger'
@@ -19,6 +19,7 @@ import { BLOCKED_SEARCH_FROM, BLOCKED_SEARCH_MAX, blockedCountLine, fetchBlocked
 import { unblockUser, type BlockedUser } from '../lib/safetyUtils'
 import { showSheet } from '../lib/sheet'
 import { useTopBarState } from '../lib/useTopBarState'
+import { userMessage } from '../lib/userMessage'
 import { emptyAfterRowOut, rowOut, rowReflow } from '../components/motion/presence'
 import { useReducedMotion } from '../lib/motion'
 import { useSkeletonCrossfade } from '../components/motion/useSkeletonCrossfade'
@@ -26,6 +27,8 @@ import { useSkeletonCrossfade } from '../components/motion/useSkeletonCrossfade'
 /** Empty pages with a cursor after them, followed on in one go before the foot waits for the next end-reach. */
 const PEOPLE_LINE = 'They can’t see you or message you. They aren’t told.'
 const MAX_EMPTY_HOPS = 5
+const FAILED_TITLE = 'Blocked didn’t load'
+const TRY_AGAIN = 'Check your connection and try again.'
 /** A search asks the server once typing pauses this long. */
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -48,7 +51,8 @@ function BlockedUsersContent() {
   const [loading, setLoading] = useState(true)
   const arrive = useSkeletonCrossfade(loading)
   const [refreshing, setRefreshing] = useState(false)
-  const [failed, setFailed] = useState(false)
+  /** What the last read's failure says: the server's own sentence when it wrote one. Null: it came. */
+  const [failed, setFailed] = useState<string | null>(null)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreFailed, setMoreFailed] = useState(false)
@@ -58,13 +62,26 @@ function BlockedUsersContent() {
   /** The server's count: of everybody (for the Search placeholder), and of what the search found. */
   const [total, setTotal] = useState(0)
   const [found, setFound] = useState(0)
-  /** The crews you blocked (advisor B-A): their group goes first; with any, People gets its own heading and no empty state. */
-  const [crewCount, setCrewCount] = useState(0)
+  /** The crews you blocked (advisor B-A): their group goes first; with any, People gets its own heading and no empty state. Null: not read. */
+  const [crewCount, setCrewCount] = useState<number | null>(null)
+  const crews = useRef<BlockedCrewsHandle>(null)
   const bar = useTopBarState()
   const insets = useSafeAreaInsets()
   const reduceMotion = useReducedMotion()
   /** The read in force: a refresh or a page that lands after a newer read began is dropped. */
   const read = useRef(0)
+  // Once the page is left, an answer still on its way is dropped too, so it is not said over the next screen.
+  useEffect(() => () => {
+    read.current += 1
+  }, [])
+
+  const didNotLoad = (said: string) => {
+    // Over people on screen nothing is drawn: kept, it would come up as the page's own state after the last unblock.
+    if (blockedUsers.length > 0) return
+    // The state says itself when it arrives. Still there after Try again, in the same words, it would say nothing.
+    if (failed === said) AccessibilityInfo.announceForAccessibilityWithOptions(`${FAILED_TITLE}. ${said}`, { queue: true })
+    setFailed(said)
+  }
 
   /*
    * The page's own read, not `getBlockedUsers` from safetyUtils: that one
@@ -86,16 +103,16 @@ function BlockedUsersContent() {
           setNextCursor(result.page.nextCursor)
           setLoadingMore(false)
           setMoreFailed(false)
-          setFailed(false)
+          setFailed(null)
         } else {
           Logger.warn('profile', 'Could not load blocked users', { error: result.error })
-          setFailed(true)
+          didNotLoad(userMessage(result, TRY_AGAIN))
         }
       })
       .catch((error) => {
         if (read.current !== mine) return
         Logger.error('profile', 'Error loading blocked users', { error })
-        setFailed(true)
+        didNotLoad(TRY_AGAIN)
       })
       .finally(() => {
         if (read.current === mine) setLoading(false)
@@ -174,9 +191,10 @@ function BlockedUsersContent() {
     })
   }
 
+  /** Try again and a pull: the people and the crews. With the people alone, crews that had not loaded kept "Nobody blocked" away. */
   const onRefresh = async () => {
     setRefreshing(true)
-    await loadBlockedUsers()
+    await Promise.all([loadBlockedUsers(), crews.current?.reread()])
     setRefreshing(false)
   }
 
@@ -201,19 +219,28 @@ function BlockedUsersContent() {
     )
   }
 
+  /** The page is one state with its own foot: nobody and no crew, or a read that did not come (D-107). A search's states stay under its field, clear of the keyboard. */
+  const atFoot = blockedUsers.length === 0 && !searched && (!!failed || crewCount === 0)
+
   const renderEmptyState = () =>
     failed ? (
       <StateScreen
+        variant={atFoot ? 'screen' : 'inline'}
+        inList={atFoot}
+        testID="blocked-failed"
         icon="cloud-off"
-        title="Blocked didn’t load"
-        body="Check your connection and try again."
+        title={FAILED_TITLE}
+        body={failed}
         actions={[{ label: 'Try again', onPress: () => void onRefresh(), loading: refreshing }]}
       />
     ) : (
       searched ? (
         <StateScreen testID="blocked-no-match" icon="search" title={`Nobody called “${searched}”`} body="Search by the name you saw them as, or where you blocked them." />
       ) : (
+        // The page's own state, at its foot (mock-up 18).
         <StateScreen
+          variant="screen"
+          inList
           testID="blocked-empty"
           icon="ban"
           title="Nobody blocked"
@@ -263,11 +290,11 @@ function BlockedUsersContent() {
           ListHeaderComponent={
             <View style={styles.head}>
               {/* Each group owns its line (advisor 2026-11-25): over the crews, the people's line said something false of them. */}
-              {total > 0 && crewCount === 0 ? (
+              {total > 0 && !crewCount ? (
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.lede]}>{PEOPLE_LINE}</Text>
               ) : null}
-              {searched ? null : <BlockedCrews onCount={setCrewCount} />}
-              {crewCount > 0 && total > 0 ? <SectionHeader title="People" count={total} caption={PEOPLE_LINE} /> : null}
+              {searched ? null : <BlockedCrews ref={crews} onCount={setCrewCount} />}
+              {crewCount && total > 0 ? <SectionHeader title="People" count={total} caption={PEOPLE_LINE} /> : null}
               {total > BLOCKED_SEARCH_FROM ? (
                 <SearchField
                   value={query}
@@ -283,11 +310,12 @@ function BlockedUsersContent() {
           keyExtractor={(item) => item.blocked_id}
           renderItem={renderBlockedUser}
           // The foot is the list's own padding: a wrapper that insets the screen cuts the scroll on a line above the home indicator.
-          contentContainerStyle={[blockedUsers.length === 0 && crewCount === 0 ? styles.emptyList : styles.listContent, { paddingBottom: insets.bottom + SPACE.xl }]}
+          contentContainerStyle={[styles.listContent, blockedUsers.length === 0 && styles.grow, { paddingBottom: atFoot && !footer ? 0 : insets.bottom + SPACE.xl }]}
           // After the last unblock it waits for the row's fade (emptyAfterRowOut).
           ListEmptyComponent={
-            // With crews blocked and nobody else, the People group is simply not there (B-A: an empty group is hidden).
-            crewCount > 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut}>{renderEmptyState()}</Animated.View>
+            // With crews blocked and nobody else, the People group is simply not there (B-A: an empty group is hidden). Not read, or not
+            // loaded, the crews may be there: "Nobody blocked" waits for them.
+            crewCount !== 0 && !searched && !failed ? null : <Animated.View entering={reduceMotion ? undefined : emptyAfterRowOut} style={atFoot && styles.grow}>{renderEmptyState()}</Animated.View>
           }
           onEndReached={onEndReached}
           onEndReachedThreshold={0.5}
@@ -309,8 +337,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLOR.ink },
   fill: { flex: 1 },
   listContent: { paddingHorizontal: SPACE.gutter, paddingVertical: SPACE.sm },
-  // Top-aligned, as Muted rooms' (D-L11): one empty state, one placement.
-  emptyList: { flexGrow: 1, paddingHorizontal: SPACE.gutter },
+  grow: { flexGrow: 1 },
   moreFailed: { alignItems: 'center', paddingVertical: SPACE.lg },
   head: { gap: SPACE.md, paddingBottom: SPACE.sm },
   lede: { color: COLOR.textSecondary },
