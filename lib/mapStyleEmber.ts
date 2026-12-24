@@ -187,6 +187,13 @@ export const MAP_CREDITS = {
 
 export type MapCredit = (typeof MAP_CREDITS)[keyof typeof MAP_CREDITS]
 
+/** Every source with its licence and its page, a row each: About › Map data, and the sheet a map's credit opens. */
+export const MAP_DATA = Object.values(MAP_CREDITS).map((c) => ({
+  // A non-breaking space inside the licence keeps "(CC BY 4.0)" whole when the row wraps.
+  title: 'licence' in c ? `${c.text} (${c.licence.replace(/ /g, '\u00A0')})` : c.text,
+  url: c.href,
+}))
+
 /** What the basemap draws from: OpenFreeMap's tiles, in the OpenMapTiles schema, of OpenStreetMap. */
 const BASEMAP_CREDITS: MapCredit[] = [MAP_CREDITS.openFreeMap, MAP_CREDITS.openMapTiles, MAP_CREDITS.openStreetMap]
 
