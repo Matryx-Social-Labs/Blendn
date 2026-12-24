@@ -2129,6 +2129,8 @@ class ApiClientClass {
     const work: Promise<RefreshOutcome> = (async () => {
       try {
         const refreshToken = await withinDeadline(TokenStorage.refreshTokenOrUnknown())
+        // The session ended during the read: what it brought may be the next one's token, which is not this refresh's to use.
+        if (epoch !== sessionEpoch) return 'failed'
         // A keychain that did not answer, or refused (locked, SCRUM-878), is not a missing token: 'failed', tried again,
         // never the sign-out a 'rejected' is.
         if (refreshToken === TIMED_OUT || refreshToken === undefined) return 'failed'
@@ -2148,6 +2150,11 @@ class ApiClientClass {
         // At launch the socket judges the new token before any other answer has told the time (SCRUM-1678).
         noteServerDate(response.headers?.get?.('date'))
 
+        if (epoch !== sessionEpoch) {
+          // The session it was for is over: storing a new pair would sign that account back in, and a refusal is not the next one's.
+          Logger.info('api', 'refresh:stale', { reason: 'session ended while it was in flight' })
+          return 'failed'
+        }
         if (!response.ok) {
           // 5xx is the server being unwell, not the token being bad.
           if (response.status >= 500) return 'failed'
@@ -2190,11 +2197,6 @@ class ApiClientClass {
         const data: ApiResponse<{ accessToken: string; refreshToken: string }> = JSON.parse(raw)
 
         if (data.success && data.data) {
-          if (epoch !== sessionEpoch) {
-            // The session it was for is over: storing these would sign that account back in. Not a refusal either.
-            Logger.info('api', 'refresh:stale', { reason: 'session ended while it was in flight' })
-            return 'failed'
-          }
           /*
            * In memory now, before anything else runs, so every request from here sends them; the keychain is written behind
            * (RC drive 2 D-A). Awaited, a native queue stuck behind another module failed the refresh and every request after.
