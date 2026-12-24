@@ -30,7 +30,7 @@ import { GradientFill, SolidBarFade } from '../components/ui/GradientFill'
 import { Icon } from '../components/ui/Icon'
 import { LegalLine } from '../components/LegalLine'
 import { Logger } from '../lib/logger'
-import { COLOR, DURATION, ICON, MAX_FONT_SCALE, PRESS, RADIUS, RISE, SIZE, SPACE, STAGGER, TYPE } from '../lib/design/tokens'
+import { COLOR, DURATION, ICON, MAX_FONT_SCALE, PRESS, RADIUS, RISE, SIZE, SPACE, STAGGER } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 import { setAccountState, useAccountState } from '../lib/accountState'
@@ -359,14 +359,12 @@ function IndexInner() {
           </View>
         </View>
         {/* In the flow, so the map is never shorter than what sits on it. Gone under the sheet: its Back sits here, and it says the invite itself. */}
-        <Animated.View testID="landing-notes" style={[styles.notes, { paddingTop: insets.top + SPACE.md }, dockFade]} pointerEvents="none">
+        <Animated.View testID="landing-notes" style={[styles.notes, { paddingTop: insets.top + SPACE.md }, dockFade]} pointerEvents={underSheet || signingIn ? 'none' : 'box-none'}>
           {/* A link tapped while signed out is held through sign-in; say so (Flow 15 15.12 02). */}
           {pendingEventLink() ? <HeldLink eventId={pendingEventId()} /> : null}
           {/* Whose invite is waiting, when an invite link brought them here. */}
           <PendingInvite />
-          <View style={styles.credit} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <MapCredit text={mapCreditLine(false)} top={0} gestures={0} />
-          </View>
+          <MapCredit text={mapCreditLine(false)} stays />
         </Animated.View>
       </View>
 
@@ -502,8 +500,6 @@ const styles = StyleSheet.create({
   picture: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: SPACE.sm, overflow: 'hidden' },
   // A held link, an invite, then the map's credit under them.
   notes: { gap: SPACE.sm, paddingHorizontal: SPACE.gutter },
-  // The credit places itself, 12 in: taken back, so its words start on the gutter; and it holds its line's room here.
-  credit: { marginHorizontal: -SPACE.md, height: TYPE.caption.lineHeight },
   mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: MAP_FADE },
   // An ink ring round the disc, so it reads on any street. Not a border on the gradient: Android paints the gradient over it.
   pinRing: { width: SIZE.control, height: SIZE.control, padding: SPACE.xs, borderRadius: RADIUS.capsule, backgroundColor: COLOR.ink },

@@ -477,12 +477,34 @@ describe('the map, the words and the buttons (mock-up 01)', () => {
     expect(screen.queryByTestId(/^galaxy-/, HIDDEN)).toBeNull()
   })
 
-  it('the map carries its credit, and none of it is read by a screen reader', async () => {
+  const credit = () => screen.queryByRole('button', { name: `Map data, ${mapCreditLine(false)}` })
+
+  it('the map carries its credit for as long as it shows, as a button; the picture itself is not read by a screen reader', async () => {
     await draw()
-    expect(screen.getByText(mapCreditLine(false), HIDDEN)).toBeTruthy()
-    expect(screen.queryByText(mapCreditLine(false))).toBeNull()
+    expect(credit()).toBeTruthy()
+    await act(async () => jest.advanceTimersByTime(60 * 60 * 1000))
+    expect(credit()).toBeTruthy()
     expect(screen.queryByTestId('landing-picture')).toBeNull()
     expect(screen.getByTestId('landing-picture', HIDDEN)).toBeTruthy()
+  })
+
+  it('the credit takes a finger on the landing, and none under the sheet or while a sign-in runs', async () => {
+    const touches = () => screen.getByTestId('landing-notes', HIDDEN).props.pointerEvents
+    await draw()
+    expect(touches()).toBe('box-none')
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(credit()!)
+    expect(screen.getByRole('link', { name: /^OpenFreeMap, / })).toBeTruthy()
+    await screen.unmount()
+
+    mockGoogle.mockReturnValue(new Promise(() => {}))
+    await draw()
+    await fireEvent.press(google())
+    expect(touches()).toBe('none')
+    await screen.unmount()
+
+    mockPath = '/sign-in'
+    await draw()
+    expect(touches()).toBe('none')
   })
 
   it('the buttons sit on the page: no glass behind them', async () => {

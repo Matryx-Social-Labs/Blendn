@@ -9,4 +9,6 @@ Drawn from:
 - © OpenMapTiles: the tiles' schema, CC BY 4.0. https://www.openmaptiles.org/
 - © OpenStreetMap contributors: the map data, ODbL 1.0. https://www.openstreetmap.org/copyright
 
+No person and no brand is in the picture: it shows streets, buildings and a park, with no names on them.
+
 The picture may be reused if this notice stays with it.
