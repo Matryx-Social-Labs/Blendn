@@ -51,8 +51,11 @@ The page is plain ink; the galaxy left onboarding, the landing and the email she
 ### The map still
 
 The landing and the location step share `assets/onboarding/map-still.webp` (402 × 440 pt at 3x, 43 KB): the app's own
-map with no place or road names, a decorative picture hidden from screen readers, with the map's credit over it
-(`MapCredit`). To make it again, load `EMBER_MAP_STYLE` and `CITY_BUILDINGS` in maplibre-gl (WebGL, a 402 × 440 page at
+map with no place or road names, a decorative picture hidden from screen readers. The map's credit stays over it
+(`MapCredit stays`): it never fades, a screen reader reads it as a button, and it opens the list of sources with their
+links, because neither page has a way to About.
+
+To make it again, load `EMBER_MAP_STYLE` and `CITY_BUILDINGS` in maplibre-gl (WebGL, a 402 × 440 page at
 device scale 3), put the buildings under `LABELS_FROM_LAYER_ID` with `MAP_THEME.light`, remove every layer of type
 `symbol`, look at 77.62135, 12.96290 at zoom 16.6, pitch 55, bearing 0, wait for `idle`, take the picture, and run
 `cwebp -lossless -m 6`.
