@@ -82,7 +82,7 @@ it('Continue on the name opens the birthday screen inside step 1: the name kept 
   await render(<BasicsScreen />)
   await toBirthday()
   expect(screen.getByRole('header', { name: 'When’s your birthday?' })).toBeTruthy()
-  expect(screen.getByText('Blend’n is 18+. People see your age, never your birthday.')).toBeTruthy()
+  expect(screen.getByText('People see your age, never your birthday.')).toBeTruthy()
   expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('Step 1 of 5')
   expect(mockUpdate).toHaveBeenCalledWith({ name: 'Sam Mehta' })
   expect(mockCommit).not.toHaveBeenCalled()
