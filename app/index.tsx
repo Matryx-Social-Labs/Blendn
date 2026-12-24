@@ -53,6 +53,15 @@ const MAP_FADE = '40%'
 /** Its least height, where the words and the buttons take the phone: the pin stays clear of the clock. */
 const MAP_MIN = 232
 /**
+ * The pin's upper edge on the map, from the heights of the map and of what sits on it: 4 under the middle, as mock-up 01 has it,
+ * or right under the credit where that reaches lower (large text, a banner on a small phone, SCRUM-1779). Null, so not drawn:
+ * no room left for all of it, since a picture never pushes a way to sign in down the page, or the heights are not known yet.
+ */
+function pinTop(map: number, notes: number): number | null {
+  const top = Math.max((map - SIZE.control) / 2 + SPACE.xs, notes)
+  return notes > 0 && top + SIZE.control <= map ? top : null
+}
+/**
  * Google's and email's labels. iOS draws Apple's button itself, label and all, at a size nobody can set and that never grows.
  * So on iOS ours take the role that reads alike beside it at the default text size (SCRUM-1758). They still grow, to 22 pt: a
  * person who sets larger text does not get smaller words for the sake of the match, so from there ours stand a little taller.
@@ -136,6 +145,10 @@ function IndexInner() {
   }, [user, loading, unreachable])
 
   // Navigation is handled centrally in RootLayout to avoid race conditions/loops
+
+  const [mapHeight, setMapHeight] = useState(0)
+  const [notesHeight, setNotesHeight] = useState(0)
+  const pinAt = pinTop(mapHeight, notesHeight)
 
   /** How many times the can't-reach screen has tried, by hand or by itself ("Tried 2×"). */
   const [tries, setTries] = useState(0)
@@ -353,19 +366,26 @@ function IndexInner() {
       {/* At rest it fills the screen; when the words and the buttons outgrow it (large text), the page scrolls. */}
       <ScrollView testID="landing-scroll" contentContainerStyle={styles.page} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
       {/* The map takes what the words and the buttons leave. */}
-      <View testID="landing-map" style={styles.map}>
+      <View testID="landing-map" style={styles.map} onLayout={(e) => setMapHeight(e.nativeEvent.layout.height)}>
         {/* A picture: none of it is read. */}
         <View testID="landing-picture" style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Image source={MAP_STILL} contentFit="cover" transition={DURATION.medium} style={StyleSheet.absoluteFill} />
           <SolidBarFade color={COLOR.ink} pointerEvents="none" style={styles.mapFade} />
-          <View testID="landing-pin" style={styles.pinRing}>
-            <GradientFill style={styles.pin}>
-              <Icon name="map-pin" size={ICON.control} color={COLOR.textPrimary} />
-            </GradientFill>
-          </View>
+          {pinAt === null ? null : (
+            <View testID="landing-pin" style={[styles.pinRing, { top: pinAt }]}>
+              <GradientFill style={styles.pin}>
+                <Icon name="map-pin" size={ICON.control} color={COLOR.textPrimary} />
+              </GradientFill>
+            </View>
+          )}
         </View>
         {/* In the flow, so the map is never shorter than what sits on it. Gone under the sheet: its Back sits here, and it says the invite itself. */}
-        <Animated.View testID="landing-notes" style={[styles.notes, { paddingTop: insets.top + SPACE.md }, dockFade]} pointerEvents={underSheet || signingIn ? 'none' : 'box-none'}>
+        <Animated.View
+          testID="landing-notes"
+          style={[styles.notes, { paddingTop: insets.top + SPACE.md }, dockFade]}
+          pointerEvents={underSheet || signingIn ? 'none' : 'box-none'}
+          onLayout={(e) => setNotesHeight(e.nativeEvent.layout.height)}
+        >
           {/* A link tapped while signed out is held through sign-in; say so (Flow 15 15.12 02). */}
           {pendingEventLink() ? <HeldLink eventId={pendingEventId()} /> : null}
           {/* Whose invite is waiting, when an invite link brought them here. */}
@@ -502,8 +522,8 @@ const styles = StyleSheet.create({
 
   page: { flexGrow: 1 },
   map: { flexGrow: 1, minHeight: MAP_MIN },
-  // The pin sits 4 under the middle, as mock-up 01 has it.
-  picture: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: SPACE.sm, overflow: 'hidden' },
+  // The pin is the one child in its flow: `pinTop` says how far down.
+  picture: { ...StyleSheet.absoluteFill, alignItems: 'center', overflow: 'hidden' },
   // A held link, an invite, then the map's credit under them.
   notes: { gap: SPACE.sm, paddingHorizontal: SPACE.gutter },
   mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: MAP_FADE },
