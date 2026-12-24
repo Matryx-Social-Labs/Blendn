@@ -211,6 +211,97 @@ describe('D-107: a failed read stands at the foot, where the empty page does', (
   })
 })
 
+describe('Try again and a pull read the crews too, not only the people (drive of #668, 2026-12-22)', () => {
+  const CREWS_FAILED = 'Blocked crews didn’t load. Tap to try again.'
+  const refresh = () => screen.getByTestId('blocked-users-list').props.refreshControl.props
+  const pull = () => act(async () => refresh().onRefresh())
+  const manyCrews = (n: number, total: number) => {
+    const { data } = crewsAnswer(n)
+    return { success: true, data: { ...data, pagination: { ...data.pagination, totalCount: total, hasMore: n < total } } }
+  }
+
+  it('offline at first, then nobody blocked: one press on Try again says so', async () => {
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText(CREWS_FAILED)
+    mockHiddenCrews.mockResolvedValue(crewsAnswer(0))
+    mockFetch.mockResolvedValue(ok([]))
+    await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Nobody blocked')).toBeTruthy()
+    expect(screen.queryByText('Blocked didn’t load')).toBeNull()
+    expect(screen.queryByText(CREWS_FAILED)).toBeNull()
+  })
+
+  it('only the crews did not come: a pull says "Nobody blocked"', async () => {
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await screen.findByText(CREWS_FAILED)
+    expect(mockHiddenCrews).toHaveBeenCalledTimes(1)
+    mockHiddenCrews.mockResolvedValue(crewsAnswer(0))
+    await pull()
+    expect(screen.getByText('Nobody blocked')).toBeTruthy()
+    expect(screen.queryByText(CREWS_FAILED)).toBeNull()
+  })
+
+  it('a pull whose crews do not come keeps the ones on screen', async () => {
+    mockHiddenCrews.mockResolvedValueOnce(crewsAnswer(1)).mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await screen.findByText('Crew 0')
+    await pull()
+    expect(mockHiddenCrews).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Crew 0')).toBeTruthy()
+    expect(screen.queryByText(CREWS_FAILED)).toBeNull()
+    expect(screen.queryByText('Nobody blocked')).toBeNull()
+  })
+
+  it('after "Show all", a pull does not fold the crews back to the first few', async () => {
+    mockHiddenCrews.mockResolvedValueOnce(manyCrews(3, 5)).mockResolvedValue(manyCrews(5, 5))
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await userEvent.press(await screen.findByRole('button', { name: 'Show all 5' }))
+    await pull()
+    expect(mockHiddenCrews.mock.calls).toEqual([[1, 3], [1, 50], [1, 50]])
+    expect(screen.getByText('Crew 4')).toBeTruthy()
+  })
+
+  it('the people came, the crews did not again: that is said, but not once the page is left', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    mockHiddenCrews.mockResolvedValue({ success: false })
+    mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
+    await render(<BlockedUsers />)
+    await screen.findByText(CREWS_FAILED)
+    expect(say).not.toHaveBeenCalledWith(CREWS_FAILED, { queue: true })
+    mockFetch.mockResolvedValue(ok([]))
+    await userEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.queryByText('Blocked didn’t load')).toBeNull()
+    expect(say).toHaveBeenCalledWith(CREWS_FAILED, { queue: true })
+    let answer: (value: unknown) => void = () => {}
+    mockHiddenCrews.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    await act(async () => void refresh().onRefresh())
+    say.mockClear()
+    await screen.unmount()
+    await act(async () => answer({ success: false }))
+    expect(say).not.toHaveBeenCalled()
+    say.mockRestore()
+  })
+
+  it('the spinner waits for the crews, and a read that throws still ends it', async () => {
+    mockFetch.mockResolvedValue(ok([]))
+    await render(<BlockedUsers />)
+    await screen.findByText('Nobody blocked')
+    let fail: (reason: Error) => void = () => {}
+    mockHiddenCrews.mockReturnValueOnce(new Promise((_, reject) => { fail = reject }))
+    await act(async () => void refresh().onRefresh())
+    expect(refresh().refreshing).toBe(true)
+    await act(async () => fail(new Error('Request queue cleared')))
+    expect(refresh().refreshing).toBe(false)
+    expect(screen.getByText('Nobody blocked')).toBeTruthy()
+  })
+})
+
 it('a failed read says it did not load, never "no blocked users"', async () => {
   mockFetch.mockResolvedValue({ ok: false, error: 'offline' })
   await render(<BlockedUsers />)
