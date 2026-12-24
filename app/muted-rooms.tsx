@@ -16,6 +16,8 @@ import { useTopBarOverlay } from '../lib/useTopBarState'
 import { useSkeletonCrossfade } from '../components/motion/useSkeletonCrossfade'
 
 const SKELETON_ROWS = [0, 1, 2]
+/** Under a failed state, unless the server wrote its own sentence. */
+const TRY_AGAIN = 'Check your connection and try again.'
 /** Said when the scan stopped at its cap with more behind it. */
 const CAPPED_NOTE = `Showing rooms from your ${MUTED_SCAN_PAGES * MUTED_PAGE_SIZE} most recent.`
 
@@ -48,7 +50,10 @@ function MutedRoomsContent() {
     []
   )
 
-  const empty = muted.loading ? (
+  /** A pull on "No muted rooms": the page stays, with the spinner, until the read is back. */
+  const standing = muted.rooms.length === 0 && muted.again
+
+  const empty = muted.loading && !standing ? (
     <View accessible accessibilityLabel="Loading" style={styles.skeletons}>
       {SKELETON_ROWS.map((i) => (
         <View key={i} style={styles.skeletonRow}>
@@ -61,37 +66,43 @@ function MutedRoomsContent() {
       ))}
     </View>
   ) : muted.failed ? (
+    // Where the page's own state stands (D-107), so the page does not jump and Try again is in reach.
     <StateScreen
+      variant="screen"
+      inList
       icon="cloud-off"
       title="Your rooms didn’t load"
-      body="Check your connection and try again."
+      body={muted.said ?? TRY_AGAIN}
       actions={[{ label: 'Try again', onPress: muted.refresh }]}
       testID="muted-rooms-failed"
     />
-  ) : muted.scanning ? (
+  ) : muted.scanning && !standing ? (
     <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.foot]}>Checking your rooms…</Text>
   ) : muted.partial ? (
     // Nothing found, but not everything was read: "No muted rooms" would be a guess.
     <StateScreen
+      variant="screen"
+      inList
       icon="cloud-off"
       title="Some rooms didn’t load"
-      body="Check your connection and try again."
+      body={muted.said ?? TRY_AGAIN}
       actions={[{ label: 'Try again', onPress: muted.refresh }]}
       testID="muted-rooms-partial-empty"
     />
   ) : (
-    // Centred on the page: both ways to mute, and one neutral way on. The glyph unlit (mock 17; decided per advisor).
-    <View style={styles.centred}>
-      <StateScreen
-        icon="bell-off"
-        title="No muted rooms"
-        body="Mute a room from its info, or swipe a chat left in the Banter. It lands here, so you can turn it back on."
-        actions={[{ label: 'Go to the Banter', kind: 'secondary', onPress: () => router.navigate('/(tabs)/chat') }]}
-        fitActions
-        testID="muted-rooms-empty"
-      />
-    </View>
+    // The page's own state, at its foot (mock-up 17): both ways to mute, and the way there.
+    <StateScreen
+      variant="screen"
+      inList
+      icon="bell-off"
+      title="No muted rooms"
+      body="Mute a room from its info, or swipe a chat left in the Banter. It lands here, so you can turn it back on."
+      actions={[{ label: 'Go to the Banter', onPress: () => router.navigate('/(tabs)/chat') }]}
+      testID="muted-rooms-empty"
+    />
   )
+  /** The page is one state, empty or failed, which has its own foot. */
+  const atFoot = standing || (muted.rooms.length === 0 && !muted.loading && !muted.scanning)
 
   // Never a quietly short list: a page that did not come says so, with a way to read again.
   const foot =
@@ -114,12 +125,12 @@ function MutedRoomsContent() {
         renderItem={(info) => <Animated.View entering={arrive}>{renderRoom(info)}</Animated.View>}
         ListEmptyComponent={empty}
         ListFooterComponent={foot}
-        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: insets.bottom + SPACE.xl }, muted.rooms.length === 0 && styles.emptyContent]}
+        contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: atFoot ? 0 : insets.bottom + SPACE.xl }, muted.rooms.length === 0 && styles.emptyContent]}
         scrollIndicatorInsets={{ top: bar.indicatorTop }}
         showsVerticalScrollIndicator={false}
         initialNumToRender={12}
         windowSize={7}
-        refreshControl={<RefreshControl refreshing={muted.loading && muted.rooms.length > 0} onRefresh={muted.refresh} tintColor={COLOR.textSecondary} progressViewOffset={bar.indicatorTop} />}
+        refreshControl={<RefreshControl refreshing={standing || (muted.loading && muted.rooms.length > 0)} onRefresh={muted.refresh} tintColor={COLOR.textSecondary} progressViewOffset={bar.indicatorTop} />}
         {...bar.scrollProps}
       />
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
@@ -133,7 +144,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
   content: { paddingHorizontal: SPACE.gutter, gap: SPACE.md },
   emptyContent: { flexGrow: 1 },
-  centred: { flex: 1, justifyContent: 'center' },
   foot: { color: COLOR.textTertiary, textAlign: 'center', paddingVertical: SPACE.lg },
   partial: { alignItems: 'center' },
   skeletons: { gap: SPACE.lg },

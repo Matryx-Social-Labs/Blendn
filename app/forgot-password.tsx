@@ -18,7 +18,8 @@ import { GlyphWell } from '../components/ds/StateScreen'
 import { TextField } from '../components/ds/TextField'
 import { Title } from '../components/ds/Title'
 import { font, useBoldText } from '../components/ds/shared'
-import { COLOR, FONT_FAMILY, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
+import { COLOR, DURATION, FONT_FAMILY, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
+import { useFocusWhen } from '../lib/focusReturn'
 import { H } from '../lib/haptics'
 
 
@@ -74,6 +75,9 @@ export default function ForgotPassword() {
   const [invalid, setInvalid] = useState<string | null>(null)
   /** Successful sends: each one starts Resend's countdown afresh (its `key`). */
   const [sends, setSends] = useState(0)
+  // The two pages swap in place: a screen reader is taken to the new one's heading once its sheet has risen, but not on opening.
+  const heading = useRef<Text>(null)
+  useFocusWhen(heading, sends > 0 && (sent ? 'sent' : 'entry'), DURATION.long)
   const bold = useBoldText()
   const settle = useSettleIn(ENVELOPE_FROM_SCALE)
   // One shake, one H.error per refusal, on the button that asked (Resend is its own).
@@ -91,6 +95,7 @@ export default function ForgotPassword() {
     const refusedBy = asked === 'form' ? refuse : refuseResend
     if (!address.includes('@')) {
       setInvalid('Enter a valid email address.')
+      setError(null)
       refusedBy()
       return false
     }
@@ -162,7 +167,7 @@ export default function ForgotPassword() {
   }
 
   /*
-   * Flow 1c (owner's pick C): the same glass sheet as sign-in, over the landing that keeps turning, grown from the sign-in
+   * Flow 1c (owner's pick C): the same sheet as sign-in, over the landing, grown from the sign-in
    * sheet under it. The entry is a title, one line of why, the address and one action; sent, the envelope and the
    * actions it has always had (the board drew two of the three; Resend stays, decided 2026-11-04).
    */
@@ -173,6 +178,7 @@ export default function ForgotPassword() {
         key="sent"
         testID="forgot-sent"
         title={null}
+        error={error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
         dock={
           <>
             <Button label="Open mail app" onPress={() => void openMail()} testID="forgot-open-mail" />
@@ -196,7 +202,7 @@ export default function ForgotPassword() {
           <GlyphWell icon="mail" size="screen" testID="forgot-sent-well" />
         </Animated.View>
         <View style={styles.headline}>
-          <Title style={[styles.title, styles.centre]} accessibilityRole="header">
+          <Title ref={heading} style={[styles.title, styles.centre]} accessibilityRole="header">
             Check your inbox
           </Title>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.body} style={[font('body', bold), styles.body, styles.centre]} testID="forgot-sent-body">
@@ -206,7 +212,6 @@ export default function ForgotPassword() {
             has an account, a reset link is on its way. It opens in your browser and expires in an hour.
           </Text>
         </View>
-        {error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
       </EmailSheet>
     )
   }
@@ -216,8 +221,9 @@ export default function ForgotPassword() {
       key="entry"
       testID="forgot"
       reveal="email"
+      error={error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
       title={
-        <Title style={[styles.title, styles.centre]} accessibilityRole="header">
+        <Title ref={heading} style={[styles.title, styles.centre]} accessibilityRole="header">
           Forgot your password?
         </Title>
       }
@@ -249,7 +255,6 @@ export default function ForgotPassword() {
           testID="forgot-email"
         />
       </SheetItem>
-      {error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="forgot-error" /></BannerPresence> : null}
     </EmailSheet>
   )
 }

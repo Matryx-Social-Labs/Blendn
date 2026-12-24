@@ -281,6 +281,7 @@ export default function SignIn() {
       testID="sign-in"
       drivesLanding
       reveal={focusedField}
+      error={error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="sign-in-error" /></BannerPresence> : null}
       title={
         <Title accessibilityRole="header" style={styles.title}>
           {isSignup ? 'Create your account' : 'Sign in with email'}
@@ -399,8 +400,6 @@ export default function SignIn() {
           </SheetItem>
         </Animated.View>
       ) : null}
-
-      {error ? <BannerPresence><Banner kind="error" text={error} icon={waiting ? 'clock' : undefined} testID="sign-in-error" /></BannerPresence> : null}
     </EmailSheet>
   )
 }

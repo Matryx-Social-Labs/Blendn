@@ -1,64 +1,63 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 
-import { Chip } from '../ds/Chip'
 import { Title } from '../ds/Title'
-import { font, useBoldText, useSelection } from '../ds/shared'
+import { font, useBoldText } from '../ds/shared'
 import { OptimizedImage } from '../OptimizedImage'
-import { COLOR, MAX_FONT_SCALE, RADIUS, SPACE } from '../../lib/design/tokens'
+import { COLOR, RADIUS, SPACE } from '../../lib/design/tokens'
 
 /**
- * The payoff's card (direction A): the person as a card, their photo, "Émilie, 27" and one interest lit in the step's hue,
- * tilted; the step's two lights sit behind it (`StepLights` `hero`). Without a photo, their initial on a plate: never a creature (owner: no
- * creature glyphs on onboarding), never a placeholder name.
+ * The payoff's card (mock-up 27): the person as a card, their photo and first name. Without a photo, their initial, large:
+ * never a creature (owner: no creature glyphs on onboarding), never a placeholder name.
+ *
+ * It takes the height the words and the dock leave, and never less than `PICTURE_MIN` over the name: under that the page scrolls.
  */
 
-const CARD_WIDTH = 232
-const PHOTO_HEIGHT = 200
-const TILT = '-4deg'
+const PICTURE_MIN = 232
+/** The one letter, drawn as the picture. */
+const INITIAL = 128
+const INITIAL_LINE = 160
 
-export function PayoffCard({ first, age, photo, interest }: { first?: string; age?: number | null; photo?: string; interest?: string }) {
+export function PayoffCard({ first, photo }: { first?: string; photo?: string }) {
   const bold = useBoldText()
-  const sel = useSelection()
-  const name = first ? (age != null && age > 0 ? `${first}, ${age}` : first) : undefined
+  // The photo is asked for at the card's width, as a square: the card is about as tall as it is wide.
+  const width = useWindowDimensions().width - SPACE.gutter * 2
   return (
-    <View style={styles.stage}>
-      <View testID="ready-card" accessible accessibilityLabel={name ? `Your card: ${name}${interest ? `, ${interest}` : ''}` : 'Your card'} style={[styles.card, { borderColor: sel.edge }]}>
-        <View style={styles.photo} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {photo ? (
-            <View testID="ready-card-photo" style={StyleSheet.absoluteFill}>
-              <OptimizedImage source={photo} style={StyleSheet.absoluteFill} width={CARD_WIDTH} height={PHOTO_HEIGHT} contentFit="cover" />
-            </View>
-          ) : first ? (
-            <Text testID="ready-initial" maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', bold), styles.initial]}>
-              {Array.from(first)[0]}
-            </Text>
-          ) : null}
-        </View>
-        <View style={styles.body}>
-          {name ? (
-            <Title numberOfLines={2} style={styles.name}>
-              {name}
-            </Title>
-          ) : null}
-          {interest ? <Chip label={interest} selected /> : null}
-        </View>
+    <View testID="ready-card" accessible accessibilityLabel={first ? `Your card: ${first}` : 'Your card'} style={styles.card}>
+      <View style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {photo ? (
+          <View testID="ready-card-photo" style={StyleSheet.absoluteFill}>
+            <OptimizedImage source={photo} style={StyleSheet.absoluteFill} width={width} height={width} contentFit="cover" />
+          </View>
+        ) : first ? (
+          // A picture, not words to read: it keeps its size as text grows (the cap alone still grows the line on Android).
+          <Text testID="ready-initial" allowFontScaling={false} maxFontSizeMultiplier={1} style={[font('display', bold), styles.initial]}>
+            {Array.from(first)[0]}
+          </Text>
+        ) : null}
       </View>
+      {first ? (
+        <View style={styles.body}>
+          <Title variant="entry" numberOfLines={2} style={styles.name}>
+            {first}
+          </Title>
+        </View>
+      ) : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  stage: { alignItems: 'center', justifyContent: 'center', paddingVertical: SPACE.xl },
   card: {
-    width: CARD_WIDTH,
+    flexGrow: 1,
     borderRadius: RADIUS.card,
     borderWidth: 1,
+    borderColor: COLOR.hairline,
     overflow: 'hidden',
     backgroundColor: COLOR.surface,
-    transform: [{ rotate: TILT }],
   },
-  photo: { height: PHOTO_HEIGHT, backgroundColor: COLOR.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  initial: { color: COLOR.textSecondary },
-  body: { gap: SPACE.sm, padding: SPACE.lg, alignItems: 'flex-start' },
+  picture: { flexGrow: 1, minHeight: PICTURE_MIN, alignItems: 'center', justifyContent: 'center' },
+  // design-exception: the letter is the card's picture (mock-up 27), not a text role
+  initial: { fontSize: INITIAL, lineHeight: INITIAL_LINE, color: COLOR.textSecondary },
+  body: { borderTopWidth: 1, borderTopColor: COLOR.hairline, paddingVertical: SPACE.lg, paddingHorizontal: SPACE.lg + SPACE.xs },
   name: { color: COLOR.textPrimary },
 })
