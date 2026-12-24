@@ -608,54 +608,27 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   }, [latestInterestCountsRef, warmEvent])
 
   /*
-   * Re-reads the active check-ins after a check-in or out. Nothing here draws
-   * them: the read refreshes the SWR entry the tab bar's Blend'n button reads
-   * (`app/(tabs)/_layout.tsx`).
+   * Re-reads which rooms you are in, after a check-in or out anywhere in the app: that answers every card, whatever page it
+   * came with (SCRUM-1767). It is the tab bar's own read (`app/(tabs)/_layout.tsx`), so the two are one request. One that
+   * fails knows nothing new: the chips stay as they are.
    */
-  const loadCheckedInEvents = useCallback(async () => {
+  const loadCheckinStatuses = useCallback(async () => {
     if (!user) return
     try {
       Logger.journey('checkin', 'loadActiveCheckins:start', { userId: user.id })
-      const result = await apiClient.getActiveCheckins()
-      const count = result.success && result.data?.checkIns ? result.data.checkIns.filter((c: any) => c.event).length : 0
-      Logger.journey('checkin', 'loadActiveCheckins:done', { count })
+      const { success, data, error } = await apiClient.getActiveCheckins()
+      if (!success || !data?.checkIns) {
+        Logger.warn('events', 'Active check-ins did not load', { error })
+        return
+      }
+      setCheckinStatuses(
+        Object.fromEntries(data.checkIns.map((c) => [c.eventId, { status: 'checked_in', checkInId: c.id, checkInTime: c.checkInTime }]))
+      )
+      Logger.journey('checkin', 'loadActiveCheckins:done', { count: data.checkIns.length })
     } catch (e) {
       Logger.error('events', 'Unexpected error', { error: e as any })
     }
   }, [user])
-
-  const loadCheckinStatusesBatch = useCallback(async () => {
-    if (!user || events.length === 0) return
-
-    try {
-      Logger.journey('checkin', 'statusBatch:start', { eventCount: events.length })
-      const eventIds = events.map(e => e.id)
-      const result = await apiClient.getBatchCheckinStatuses(eventIds)
-
-      if (result.success && result.data?.statuses) {
-        const statusMap: { [eventId: string]: any } = {}
-        Object.entries(result.data.statuses).forEach(([eventId, statusData]: [string, any]) => {
-          statusMap[eventId] = {
-            status: statusData.status === 'checked_in' ? 'checked_in' : 'not_checked_in',
-            checkInId: statusData.checkInId,
-            checkInTime: statusData.checkInTime,
-          }
-        })
-        setCheckinStatuses(statusMap)
-        Logger.journey('checkin', 'statusBatch:done', { count: Object.keys(statusMap).length })
-      } else {
-        // Fallback: set all as not checked in
-        const statusMap: { [eventId: string]: any } = {}
-        events.forEach((ev) => {
-          statusMap[ev.id] = { status: 'not_checked_in' }
-        })
-        setCheckinStatuses(statusMap)
-      }
-    } catch (error) {
-      Logger.error('events', 'Unexpected error', { error: error as any })
-      setCheckinStatuses({})
-    }
-  }, [user, events])
 
   const toggleInterest = useCallback(async (event: Event) => {
     if (interestInFlightRef.current.has(event.id)) return
@@ -709,14 +682,12 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   }, [user, showToast, latestInterestStatusesRef, latestInterestCountsRef])
 
   // Checked in or out anywhere else — the presence monitor's check-out for leaving among them — re-reads the chips (SCRUM-1327).
-  useEffect(() => subscribeCheckInChanged(() => void loadCheckinStatusesBatch()), [loadCheckinStatusesBatch])
+  useEffect(() => subscribeCheckInChanged(() => void loadCheckinStatuses()), [loadCheckinStatuses])
 
-  /** The room's sheet said yes (it toasted the yes; `useCheckOut` toasts a refusal): out of the checked-in state, then refetch. */
+  /** The room's sheet said yes (it toasted the yes; `useCheckOut` toasts a refusal): shown as out at once. The signal above re-reads. */
   const onCheckedOut = useCallback(() => {
     if (checkingOut) setCheckinStatuses((prev) => ({ ...prev, [checkingOut.id]: { status: 'not_checked_in' } }))
-    loadCheckedInEvents()
-    loadCheckinStatusesBatch()
-  }, [checkingOut, loadCheckedInEvents, loadCheckinStatusesBatch])
+  }, [checkingOut])
 
   /** A card was held: lift it (its own `H.longPress` has played). The one-off coach mark is answered by the hold. */
   const openPeek = useCallback((event: Event, anchor: Peek['anchor'], kind: Peek['kind'], layout?: Peek['layout']) => {

@@ -3878,22 +3878,6 @@ class ApiClientClass {
     )
   }
 
-  // === BATCH ENDPOINTS ===
-
-  async getBatchCheckinStatuses(eventIds: string[]): Promise<ApiResponse<{
-    statuses: { [eventId: string]: { status: string; checkInId?: string; checkInTime?: string } }
-  }>> {
-    return this.queuedRequest(
-      '/api/mobile/events/checkins/batch',
-      {
-        method: 'POST',
-        body: JSON.stringify({ eventIds }),
-      },
-      true,
-      4
-    )
-  }
-
   async getActiveCheckins(options?: { force?: boolean }): Promise<ApiResponse<{
     checkIns: Array<{
       id: string
