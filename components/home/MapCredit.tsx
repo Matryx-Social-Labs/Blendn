@@ -7,7 +7,7 @@ import { MAP_THEME } from '../../lib/mapTheme'
 import { COLOR, MATERIAL, PRESS, RADIUS, SPACE } from '../../lib/design/tokens'
 import { SettingsGroup, SettingsRow } from '../ds/SettingsRow'
 import { Sheet } from '../ds/Sheet'
-import { minTarget, useReduceTransparency } from '../ds/shared'
+import { IC_HAIRLINE, minTarget, useIncreaseContrast, useReduceTransparency } from '../ds/shared'
 import ScalePress from '../motion/ScalePress'
 import { useToast } from '../Toast'
 import { Text } from '../ui/Text'
@@ -63,6 +63,7 @@ function FadingCredit({ text, top, gestures }: FadingProps) {
 function StayingCredit({ text }: { text: string }) {
   const { showToast } = useToast()
   const reduceTransparency = useReduceTransparency()
+  const contrast = useIncreaseContrast()
   const [open, setOpen] = useState(false)
   const openPage = (url: string) => () =>
     void Linking.openURL(url).catch(() => {
@@ -82,7 +83,10 @@ function StayingCredit({ text }: { text: string }) {
         style={[styles.target, { minHeight: minTarget() }]}
         testID="map-credit"
       >
-        <View testID="map-credit-plate" style={[styles.plate, { backgroundColor: reduceTransparency ? MATERIAL.scrimPillReduceTransparency : MATERIAL.scrimPill }]}>
+        <View
+          testID="map-credit-plate"
+          style={[styles.plate, { backgroundColor: reduceTransparency ? MATERIAL.scrimPillReduceTransparency : MATERIAL.scrimPill }, contrast && IC_HAIRLINE]}
+        >
           {/* White, not the map's grey: a lit roof can lie under the plate. */}
           <Text variant="caption" color={COLOR.textPrimary}>
             {text}
