@@ -1,23 +1,25 @@
 /*
- * <NotificationRow> and <NotificationVisual> (guidelines/components/NotificationRow.html,
- * Flow 9): one row per notification. The leading visual is chosen by who the
- * actor is to you; a title (700 while new, with the dot), one line of context
- * one line of context; a request adds 36 pt pills; stale rows dim and say so.
+ * <NotificationRow> and <NotificationVisual> (mock-up 06; the states it does not draw, Flow 9): one flat row per
+ * notification. The leading visual is chosen by who the actor is to you; a title, with the orange dot while new, and one line
+ * of context; a request adds 36 pt pills; stale rows dim and say so.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 
 import * as Reanimated from 'react-native-reanimated'
 
 import { NotificationRow, NotificationVisual } from '../components/ds/NotificationRow'
-import { HueProvider, SELECTION, type Hue } from '../components/ds/shared'
-import { COLOR, FONT_FAMILY } from '../lib/design/tokens'
+import { HueProvider, SELECTION, TWO_LINE_NAMES_FROM, type Hue } from '../components/ds/shared'
+import { COLOR, FONT_FAMILY, MATERIAL } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { isLitControl } from './helpers/lit'
 
 jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('react-native-reanimated'), __esModule: true, useReducedMotion: jest.fn(() => false) }))
 const reduceMotion = Reanimated.useReducedMotion as jest.Mock
+
+/** The phone's text size: the suite's default window is at 2. */
+const fontScale = (scale: number) => jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: scale })
 
 const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)
 
@@ -25,6 +27,8 @@ let success: jest.SpyInstance
 let primary: jest.SpyInstance
 beforeEach(() => {
   reduceMotion.mockReturnValue(false)
+  // The setting is kept between renders: the test that turns it on must not leave it on for the next.
+  jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false)
   success = jest.spyOn(H, 'success').mockImplementation(() => {})
   primary = jest.spyOn(H, 'primary').mockImplementation(() => {})
 })
@@ -37,20 +41,87 @@ describe('<NotificationVisual>', () => {
     ['emblem', { type: 'emblem', seed: 'nebula' }],
     ['event', { type: 'event', cover: 'https://example.com/c.jpg', badge: 'clock' }],
     ['stack', { type: 'stack', people: [{ pseudonym: 'Cosmic Panda' }, { pseudonym: 'Quiet Heron' }], extra: 1 }],
-  ] as const)('%s draws at 40, decorative', async (_, visual) => {
-    await render(<NotificationVisual visual={visual} size={40} testID="v" />)
-    expect(flat('v')).toMatchObject({ width: 40, height: 40 })
+  ] as const)('%s draws at 48, decorative', async (_, visual) => {
+    await render(<NotificationVisual visual={visual} size={48} testID="v" />)
+    expect(flat('v')).toMatchObject({ width: 48, height: 48 })
     expect(screen.getByTestId('v', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true)
   })
 
   it('a merged stack shows +N', async () => {
-    await render(<NotificationVisual visual={{ type: 'stack', people: [{ pseudonym: 'A' }, { pseudonym: 'B' }], extra: 1 }} size={40} testID="v" />)
+    await render(<NotificationVisual visual={{ type: 'stack', people: [{ pseudonym: 'A' }, { pseudonym: 'B' }], extra: 1 }} size={48} testID="v" />)
     expect(screen.getByText('+1', { includeHiddenElements: true })).toBeTruthy()
   })
 })
 
+describe('mock-up 06: the row', () => {
+  const event = { type: 'event', cover: 'https://example.com/c.jpg', badge: 'clock' } as const
+  const row = (over: Partial<React.ComponentProps<typeof NotificationRow>> = {}) => (
+    <NotificationRow visual={event} title="Starting in ~60 minutes at Atta Galatta" context="Author Evening · 24 Nov" fresh onPress={jest.fn()} testID="n" {...over} />
+  )
+  const styleOf = (text: string) => StyleSheet.flatten(screen.getByText(text, { includeHiddenElements: true }).props.style)
+  afterEach(() => jest.restoreAllMocks())
+
+  it('is 80 with its line, 8 above and below, 16 between its parts, and no side padding: the screen’s gutter is its inset', async () => {
+    fontScale(1)
+    await render(row())
+    expect(flat('n')).toMatchObject({ minHeight: 80, borderBottomWidth: 1, borderBottomColor: COLOR.divider })
+    const pressable = StyleSheet.flatten(screen.getByRole('button').props.style)
+    expect(pressable).toMatchObject({ flexGrow: 1, alignItems: 'center', gap: 16, paddingVertical: 8 })
+    expect(pressable.paddingHorizontal ?? 0).toBe(0)
+  })
+
+  it('its picture is 48 at radius 12, with a 20 pt ink badge 4 past the corner and a quiet 12 pt glyph', async () => {
+    await render(row())
+    expect(flat('n-art')).toMatchObject({ width: 48, height: 48 })
+    expect(flat('n-art-cover').borderRadius).toBe(12)
+    expect(flat('n-art-badge')).toMatchObject({ width: 20, height: 20, right: -4, bottom: -4, backgroundColor: COLOR.ink })
+    expect(screen.root!.queryAll((node) => node.props.stroke === COLOR.textSecondary && node.props.width === 12).length).toBeGreaterThan(0)
+  })
+
+  it('the title is 15/20 and the context 13/20 in the quiet ink, with nothing between them', async () => {
+    await render(row())
+    expect(styleOf('Starting in ~60 minutes at Atta Galatta')).toMatchObject({ fontSize: 15, lineHeight: 20, fontFamily: FONT_FAMILY.brand[500], color: COLOR.textPrimary })
+    expect(styleOf('Author Evening · 24 Nov')).toMatchObject({ fontSize: 13, lineHeight: 20, color: COLOR.textSecondary })
+  })
+
+  it('both still grow to twice their size', async () => {
+    await render(row())
+    for (const text of ['Starting in ~60 minutes at Atta Galatta', 'Author Evening · 24 Nov']) {
+      expect(screen.getByText(text, { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(2)
+    }
+  })
+
+  it('the unread dot is 8 and the brand orange in every world, at the row’s middle', async () => {
+    await render(<HueProvider value="rose">{row()}</HueProvider>)
+    expect(flat('n-dot')).toMatchObject({ width: 8, height: 8, backgroundColor: COLOR.brandOrange })
+    // Its own, so it stays at the middle where the row hangs from the first line.
+    expect(StyleSheet.flatten(screen.getByTestId('n-dot', { includeHiddenElements: true }).parent!.props.style).alignSelf).toBe('center')
+  })
+
+  it('Increase Contrast strengthens its line', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+    await render(row())
+    await act(async () => {})
+    expect(flat('n').borderBottomColor).toBe(MATERIAL.hairlineIncreaseContrast)
+  })
+
+  it('a request hangs from its title’s first line, its pills under the text', async () => {
+    fontScale(1)
+    await render(row({ actions: [{ label: 'Accept', kind: 'lit', onPress: jest.fn() }] }))
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: /^Starting/ }).props.style)).toMatchObject({ flexGrow: 0, alignItems: 'flex-start', paddingTop: 16 })
+    // The picture's 48 and the 16 beside it.
+    expect(flat('n-slot').marginLeft).toBe(64)
+  })
+
+  it('at the accessibility sizes the picture hangs from the first line too', async () => {
+    fontScale(2)
+    await render(row())
+    expect(StyleSheet.flatten(screen.getByRole('button').props.style).alignItems).toBe('flex-start')
+  })
+})
+
 describe('<NotificationRow>', () => {
-  it('reads title, context, new; the title is 700 while new, with the dot', async () => {
+  it('reads title, context, new, with the dot', async () => {
     await render(
       <NotificationRow visual={{ type: 'creature', pseudonym: 'Cosmic Panda' }} title="Cosmic Panda liked you" context="Vinyl Night" fresh onPress={jest.fn()} testID="n" />
     )
@@ -175,7 +246,7 @@ describe('<NotificationRow>', () => {
 })
 
 describe('unread → read (motion #29)', () => {
-  it('the title steps from 700 to 500 and the dot goes when the row is no longer fresh', async () => {
+  it('the dot goes when the row is no longer fresh', async () => {
     const visual = { type: 'glyph', icon: 'sparkles' } as const
     const view = await render(<NotificationRow visual={visual} title="It’s a Blend" context="Now" fresh testID="r" />)
     expect(screen.getByTestId('r-dot', { includeHiddenElements: true })).toBeTruthy()
@@ -207,19 +278,14 @@ describe('foundations C, part 2: the row in its world', () => {
     />
   )
 
-  it.each(['ember', 'rose', 'violet'] as const)('under %s the fallback glyph tile is that hue’s fill with its light glyph', async (hue) => {
+  // Mock-up 06 has one colour in its rows, the orange dot: the tile is grey in every world (D-070).
+  it.each(['ember', 'rose', 'violet'] as const)('under %s the glyph tile is grey with a white glyph', async (hue) => {
     await render(inWorld(hue, request()))
-    expect(flat('n-art-tile').backgroundColor).toBe(SELECTION[hue].fill)
-    expect(JSON.stringify(screen.toJSON())).toContain(SELECTION[hue].glyph)
+    expect(flat('n-art-tile').backgroundColor).toBe(COLOR.surfaceRaised)
+    expect(JSON.stringify(screen.toJSON())).not.toContain(SELECTION[hue].glyph)
   })
 
-  it('under rose the tile is selectionRoseFill with a selectionRoseGlyph glyph', async () => {
-    await render(inWorld('rose', request()))
-    expect(flat('n-art-tile').backgroundColor).toBe(COLOR.selectionRoseFill)
-    expect(JSON.stringify(screen.toJSON())).toContain(COLOR.selectionRoseGlyph)
-  })
-
-  it('the banner’s visual, which asks for no light, keeps the grey tile and the white glyph under any hue', async () => {
+  it('the banner’s visual keeps the grey tile and the white glyph under any hue', async () => {
     await render(inWorld('rose', <NotificationVisual visual={{ type: 'glyph', icon: 'bell' }} size={32} testID="v" />))
     expect(flat('v-tile').backgroundColor).toBe(COLOR.surfaceRaised)
     expect(JSON.stringify(screen.toJSON())).not.toContain(COLOR.selectionRoseGlyph)
@@ -232,30 +298,13 @@ describe('foundations C, part 2: the row in its world', () => {
     expect(isLitControl(screen.getByTestId('n-pill-1'))).toBe(false)
   })
 
-  describe('a request’s face takes the hue’s ring, outside the cut-out, only while it has actions', () => {
-    const photo = { type: 'photo', uri: 'https://example.com/p.jpg' } as const
-    it('a photo request: the rose ring outside the 2 pt cut-out of the ground', async () => {
-      await render(inWorld('rose', request({ visual: photo, ground: COLOR.surface })))
-      expect(flat('n-art-face-halo')).toMatchObject({ borderColor: COLOR.brandRose, borderWidth: 2 })
-      expect(flat('n-art-face-ring').backgroundColor).toBe(COLOR.surface)
-    })
-
-    it('a creature request takes it too', async () => {
-      await render(inWorld('rose', request({ visual: { type: 'creature', pseudonym: 'Velvet Heron' } })))
-      expect(screen.getByTestId('n-art-face-halo', { includeHiddenElements: true })).toBeTruthy()
-    })
-
-    it('a row with no actions (a notice, a match) draws no halo and no cut-out', async () => {
-      await render(inWorld('rose', request({ visual: photo, actions: undefined })))
-      expect(screen.queryByTestId('n-art-face-halo', { includeHiddenElements: true })).toBeNull()
-      expect(screen.queryByTestId('n-art-face-ring', { includeHiddenElements: true })).toBeNull()
-    })
-  })
-
-  it('the unread dot is the hue’s light glyph tone, not white', async () => {
-    await render(inWorld('rose', <NotificationRow visual={{ type: 'glyph', icon: 'heart' }} title="It’s a match" context="Now" fresh testID="n" />))
-    expect(flat('n-dot').backgroundColor).toBe(COLOR.selectionRoseGlyph)
-    expect(flat('n-dot')).toMatchObject({ width: 8, height: 8 })
+  it.each([
+    ['a photo', { type: 'photo', uri: 'https://example.com/p.jpg' }],
+    ['a creature', { type: 'creature', pseudonym: 'Velvet Heron' }],
+  ] as const)('%s asking for something draws no coloured ring: its pills say it is a request', async (_, visual) => {
+    await render(inWorld('rose', request({ visual })))
+    expect(screen.queryByTestId('n-art-face-halo', { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByTestId('n-art-face-ring', { includeHiddenElements: true })).toBeNull()
   })
 
   describe('You’re friends now: the moment a request is answered', () => {
@@ -336,8 +385,8 @@ describe('an event with no cover (rc7 ruling 5)', () => {
   })
 })
 
-describe('Flow 9 A: the title keeps its verb at the largest sizes; the context is one line', () => {
-  const dims = (fontScale: number) => jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 402, height: 874, scale: 3, fontScale })
+describe('Flow 9 A: the title keeps its verb at the largest sizes; the context keeps its time', () => {
+  const dims = fontScale
   const title = 'Marc-André Lefebvre-Desrosiers wants to be friends'
   afterEach(() => jest.restoreAllMocks())
 
@@ -352,14 +401,21 @@ describe('Flow 9 A: the title keeps its verb at the largest sizes; the context i
     expect(screen.getByText(title).props.numberOfLines).toBe(8)
   })
 
-  it('the context is clamped to one line, at every size', async () => {
-    dims(2)
-    await render(<NotificationRow visual={{ type: 'glyph', icon: 'clock' }} title="Time changed" context="Kerala Design Festival 2026: Late Night Print Fair, Riso Workshop & Closing Party Edition · 45 min ago" />)
+  it('the context is one line, two from 1.2x and three at the accessibility sizes, where one cut off when it happened', async () => {
+    const row = <NotificationRow visual={{ type: 'glyph', icon: 'clock' }} title="Time changed" context="Kerala Design Festival 2026 · 45 min ago" />
+    dims(1)
+    const view = await render(row)
     expect(screen.getByText(/^Kerala Design Festival/).props.numberOfLines).toBe(1)
+    dims(TWO_LINE_NAMES_FROM)
+    await view.rerender(React.cloneElement(row))
+    expect(screen.getByText(/^Kerala Design Festival/).props.numberOfLines).toBe(2)
+    dims(2)
+    await view.rerender(React.cloneElement(row))
+    expect(screen.getByText(/^Kerala Design Festival/).props.numberOfLines).toBe(3)
   })
 
   it('a named person with no photo is their initial', async () => {
-    await render(<NotificationVisual visual={{ type: 'initial', name: 'Marc-André' }} size={40} testID="v" />)
+    await render(<NotificationVisual visual={{ type: 'initial', name: 'Marc-André' }} size={48} testID="v" />)
     expect(screen.getByText('M', { includeHiddenElements: true })).toBeTruthy()
   })
 })
