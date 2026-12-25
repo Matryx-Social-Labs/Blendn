@@ -1,15 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { CrewRefusalSheet, type CrewRefusal } from '../../components/crews/CrewRefusalSheet'
 import { InviteCard } from '../../components/crews/InviteCard'
 import { Grain } from '../../components/ds/Grain'
-import { IconButton } from '../../components/ds/IconButton'
 import { Orbs } from '../../components/ds/Orbs'
 import { HueProvider, useSelection } from '../../components/ds/shared'
 import { StateScreen } from '../../components/ds/StateScreen'
+import { TopBar } from '../../components/ds/TopBar'
 import FadeInUp from '../../components/motion/FadeInUp'
 import { SkeletonBlock } from '../../components/Skeleton'
 import { RouteModal } from '../../components/system/RouteModal'
@@ -113,12 +112,10 @@ function CrewLinkScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <View style={styles.container}>
       <Orbs set="feed" tint={sel.edge} />
       <Grain />
-      <View style={styles.bar}>
-        <IconButton icon="x" accessibilityLabel="Close" onPress={close} />
-      </View>
+      <TopBar close onBack={close} testID="crew-link-top" />
       {load.kind === 'ready' ? (
         <FadeInUp style={styles.fill}>
           <InviteCard
@@ -164,13 +161,12 @@ function CrewLinkScreen() {
         </View>
       )}
       <CrewRefusalSheet refusal={refusal} onClose={() => setRefusal(null)} />
-    </SafeAreaView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLOR.ink },
-  bar: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.sm, flexDirection: 'row' },
   fill: { flex: 1 },
   state: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACE.gutter },
   stage: { alignItems: 'center', gap: SPACE.lg },

@@ -65,7 +65,9 @@ import { calendarDate } from '../../lib/time'
  * report is not a 4.2. The UI must never present it as the bottom of a scale.
  *
  * **A failed load is not "nothing to rate".** It says what failed and offers
- * to try again; "Nothing to rate" is only ever the server's real answer.
+ * to try again; "Nothing to rate" is only ever the server's real answer. When
+ * only the people fail, the night is still asked first, and their failure is
+ * said in their place.
  *
  * ## Deliberately absent
  *
@@ -161,6 +163,10 @@ type Load =
       venue: string | null
       /** Whether to ask about the night: not if it was already rated. */
       askEvent: boolean
+      /** The list of who you met did not come: said where they would be, after the night. */
+      peopleFailed: boolean
+      /** The night's step was already passed before a retry of the people: sent, or skipped. */
+      nightPast: boolean
       /** You rated this night already (here, or on another launch): said so, rather than "Nothing to rate". */
       rated: boolean
     }
@@ -204,6 +210,8 @@ function RatePeersContent() {
   const [attempt, setAttempt] = useState(0)
   /** -1 is the night itself; 0… are people. */
   const [index, setIndex] = useState(-1)
+  /** The night was sent or skipped on this screen: a retry of the people does not ask about it again. */
+  const nightPast = useRef(false)
   const [submitting, setSubmitting] = useState(false)
   /** How many things were actually sent, for the done state's words. */
   const [sent, setSent] = useState(0)
@@ -242,8 +250,10 @@ function RatePeersContent() {
   const chooseIssue = useCallback((value: PeerRatingIssue) => setIssue(value), [])
 
   /*
-   * Four reads, one of which decides the screen. The ratable list is the
-   * gate: if it fails, nothing here is true and the screen says so. The
+   * Four reads. The ratable list decides who is asked about. If it does not
+   * load, the night can still be rated (it needs none of them), as long as
+   * the server itself said it is not rated yet: a guess is not enough, or an
+   * offline phone would ask. Then the people's failure is said after it. The
    * conversation list (faces), the event (its title) and your own rating
    * (whether to ask about the night) only make it nicer — their failure costs
    * a name, a title or a guess from the event's `userStatus`, never the screen.
@@ -253,29 +263,31 @@ function RatePeersContent() {
     let cancelled = false
     const id = String(eventId)
     Promise.all([
-      apiClient.getRatablePeers(id),
+      apiClient.getRatablePeers(id).catch(() => null),
       apiClient.getConversations().catch(() => null),
       apiClient.getEvent(id).catch(() => null),
       apiClient.getMyEventRating(id).catch(() => null),
     ])
       .then(([peers, conversations, event, own]) => {
         if (cancelled) return
-        if (!peers.success || !peers.data) {
-          Logger.warn('match', 'Ratable peers refused', { error: peers.error })
-          setLoad({ kind: rateRefusal(peers).kind === 'gone' ? 'gone' : 'error' })
-          return
-        }
-        const people = ratePeople(peers.data.userIds, conversations?.success ? conversations.data ?? [] : [])
         const askEvent = askAboutNight(own, event?.data?.userStatus?.userRating)
         const rated = !!own?.data?.ratedAt || isNightRated(id)
+        const ask = askEvent && !rated && !nightPast.current
+        const ids = peers?.success && peers.data ? peers.data.userIds : null
+        if (!ids) {
+          Logger.warn('match', 'Ratable peers refused', { error: peers?.error })
+          const refusal = rateRefusal(peers)
+          if (refusal.kind === 'gone') return setLoad({ kind: 'gone' })
+          if (refusal.kind === 'refused' || !ask || !own?.success) return setLoad({ kind: 'error' })
+        }
+        const people = ratePeople(ids ?? [], conversations?.success ? conversations.data ?? [] : [])
         if (rated) markNightRated(id)
         const cover = event?.data?.coverImageUrl ?? event?.data?.cover_image_url ?? null
         const category = event?.data?.categories?.[0]?.slug || undefined
         const start = event?.data?.startTime ?? event?.data?.start_time
         const day = calendarDate(start, { weekday: true, year: false, timeZone: event?.data?.timezone || undefined })
         const venue = event?.data?.venueName ?? event?.data?.venue_name ?? event?.data?.venue?.name ?? null
-        const ask = askEvent && !rated
-        setLoad({ kind: 'ready', people, title: event?.data?.title ?? null, cover, category, day, venue, askEvent: ask, rated })
+        setLoad({ kind: 'ready', people, title: event?.data?.title ?? null, cover, category, day, venue, askEvent: ask, peopleFailed: !ids, nightPast: nightPast.current, rated })
         setIndex(ask ? -1 : 0)
       })
       .catch((e) => {
@@ -293,6 +305,8 @@ function RatePeersContent() {
   }, [])
 
   const advance = useCallback(() => {
+    // The people come after the night, so any step forward is past it.
+    nightPast.current = true
     setRating(null)
     setIssue('none')
     setNote('')
@@ -379,13 +393,15 @@ function RatePeersContent() {
 
   // One pager across the night and each person ("1 of 3"); none for a single step, where "1 of 1" says nothing.
   const ready = load.kind === 'ready'
+  /** Past the night, and the people never came: their failed load stands where they would. */
+  const peopleMissing = ready && load.peopleFailed && index >= 0
   const steps = ready ? (load.askEvent ? 1 : 0) + people.length : 0
   const step = ready && load.askEvent ? index + 2 : index + 1
   const onStep = ready && (index === -1 || !!person)
   const progress = onStep && steps > 1 ? `${step} of ${steps}` : undefined
 
   // M5: once the new card is in (it rises over `base`), focus its header.
-  useFocusWhen(header, ready ? (index >= people.length ? 'done' : String(index)) : null, DURATION.base)
+  useFocusWhen(header, ready ? (peopleMissing ? null : index >= people.length ? 'done' : String(index)) : null, DURATION.base)
 
   // First in the tree, so a screen reader starts at Close. The DS bar, pinned over the form: the form scrolls under it and the
   // glass comes in behind (#30). "n of m" is Geist Mono at the right.
@@ -415,7 +431,7 @@ function RatePeersContent() {
     )
   }
 
-  if (load.kind === 'error') {
+  if (load.kind === 'error' || peopleMissing) {
     return (
       <View style={styles.screen}>
         {topBar}
@@ -423,7 +439,7 @@ function RatePeersContent() {
           <StateScreen
             icon="cloud-off"
             title="Couldn’t load who you met"
-            body="Check your connection and try again."
+            body={sent > 0 ? 'Your rating of the night is sent. Check your connection and try again to rate them.' : 'Check your connection and try again.'}
             actions={[{ label: 'Try again', onPress: retry }]}
             testID="rate-error"
           />
@@ -446,7 +462,7 @@ function RatePeersContent() {
   const onNight = index === -1
   const done = !onNight && index >= people.length
   // Nothing was ever asked: no night to rate and nobody to rate.
-  const nothingToRate = people.length === 0 && !load.askEvent
+  const nothingToRate = people.length === 0 && !load.askEvent && !load.nightPast
   // Recap #04's words: you rated this night, so it says thanks rather than that there is nothing here.
   const ratedBefore = sent === 0 && load.rated
   // Said at the head of the form it is true of: a rating cannot be sent offline, and reads stay.

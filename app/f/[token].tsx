@@ -7,10 +7,10 @@ import { Avatar } from '../../components/ds/Avatar'
 import { FriendRefusalScreen } from '../../components/friends/FriendRefusalScreen'
 import { Button } from '../../components/ds/Button'
 import { Grain } from '../../components/ds/Grain'
-import { IconButton } from '../../components/ds/IconButton'
 import { Orbs } from '../../components/ds/Orbs'
 import { font, HueProvider, useBoldText } from '../../components/ds/shared'
 import { Title } from '../../components/ds/Title'
+import { TopBar } from '../../components/ds/TopBar'
 import type { IconName } from '../../components/ui/Icon'
 import { StateScreen } from '../../components/ds/StateScreen'
 import FadeInUp from '../../components/motion/FadeInUp'
@@ -152,13 +152,11 @@ function InviteScreen() {
 
   return (
     <HueProvider value="rose">
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.container} edges={['bottom']}>
         <Orbs set="moment" />
         <Grain />
-        {/* First in the tree for the focus order. */}
-        <View style={styles.bar}>
-          <IconButton icon="x" accessibilityLabel="Close" onPress={close} />
-        </View>
+        {/* First in the tree for the focus order. The bar keeps clear of the status bar itself. */}
+        <TopBar close onBack={close} testID="invite-top" />
 
         <View style={styles.body}>
           {dead ? (
@@ -251,7 +249,6 @@ const HEADLINE_LINES = 3
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLOR.ink },
-  bar: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.sm, flexDirection: 'row' },
   body: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACE.gutter },
   // design-exception: the board's face sits 22 above the name and the line 10 under it (fr.js `landing`).
   stage: { alignItems: 'center', gap: 22 },
