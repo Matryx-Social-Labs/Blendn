@@ -13,7 +13,6 @@ jest.mock('@sentry/react-native', () => ({ setUser: jest.fn() }))
 jest.mock('../lib/notifications', () => ({}))
 jest.mock('../lib/socketClient', () => ({ socketClient: { disconnect: jest.fn() } }))
 jest.mock('../lib/goLive', () => ({ clearLiveSession: jest.fn() }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn(async () => {}) }))
 
 /* eslint-disable import/first */
 import { apiClient } from '../lib/apiClient'
