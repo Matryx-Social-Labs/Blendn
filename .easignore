@@ -51,6 +51,7 @@ app-example
 assets/figma/
 
 # Dev tool config
+.idea/
 .claude/
 .env.local
 
@@ -70,10 +71,6 @@ Blendn.pdf
 # .agents/skills/refero-design/.gitignore
 .agents/skills/refero-design/**/.DS_Store
 .agents/skills/refero-design/**/*.skill
-
-# .idea/.gitignore
-.idea/shelf/
-.idea/workspace.xml
 
 # android/.gitignore
 android/**/.DS_Store

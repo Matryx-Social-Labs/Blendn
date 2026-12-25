@@ -50,7 +50,7 @@ for checking your own work; see
 | [`docs/api/`](docs/api/) | The API contract, mirrored from `blendn-admin` |
 | `app/` | Routes. [File-based routing](https://docs.expo.dev/router/introduction) |
 | `components/`, `lib/` | Presentation and logic |
-| `docs/` | One file per screen — `PULSE.md`, `SCENE.md`, `CHAT.md`, `PROFILE.md`, `BANTER.md` |
+| [`docs/`](docs/README.md) | One file per screen, and the rest of the docs, listed in its README |
 
 Screen docs are worth reading before changing a screen. Each records the Figma
 frame it was built from, where the build deliberately departs from it, and what
@@ -61,8 +61,10 @@ is still an open question for the designer.
 ```bash
 npm test
 ./scripts/typecheck.sh
+npm run lint
 ```
 
-Both run on EAS before any build, in the same checkout moments before it — not
-read off a GitHub check, because a green check is a fact about *a commit* and
-gating on one means trusting it is the commit about to be built.
+CI runs all three on every pull request. The first two run again on EAS before a
+`prod` build, in the same checkout moments before it — not read off a GitHub
+check, because a green check is a fact about *a commit* and gating on one means
+trusting it is the commit about to be built.

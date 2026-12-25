@@ -4,13 +4,13 @@ name: CI
 # hand-run `tsc`, and one of them contained a bug that a typecheck did catch --
 # but only because someone happened to run it. This makes that automatic.
 #
-# Docs-only changes are skipped, matching the API repo's workflow, so a README
-# edit does not spend three minutes of runner time.
+# Every pull request runs it, docs-only ones too: `typecheck + test + lint` can
+# only be a required check if it always reports, and some tests read docs/. A
+# docs-only push is still skipped, so that one to `stage` ships nothing.
 
 on:
   pull_request:
-    branches: [dev, main, stage, prod]
-    paths-ignore: ["**.md", "docs/**"]
+    branches: [dev, stage, prod]
   push:
     # `stage` and `prod` are here because pushing to them ships. They were
     # absent, so the two branches that reach real testers were the two nothing
@@ -24,6 +24,9 @@ on:
     branches: [dev, stage, prod]
     paths-ignore: ["**.md", "docs/**"]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   # Never cancelled on `stage`, where the run ends in `ship`, waiting on EAS.
@@ -36,10 +39,11 @@ jobs:
   static:
     name: typecheck + lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # 24, matching `deploy-ios.yml`. This said 20 while the workflow that
           # actually builds the app said 24 — so CI verified the code on a Node
@@ -63,7 +67,10 @@ jobs:
         # red there on unused imports that `tsc` and `jest` both pass, because
         # its lint *was* a gate and nobody ran it locally first. Here the
         # failure was quieter: a warning nobody reads is a check nobody has.
-        run: npx expo lint
+        #
+        # `npm run lint` names its folders. Bare `expo lint` reads only app/ and
+        # components/, so lib/, the tests and the scripts went unread.
+        run: npm run lint
 
   test:
     # Two halves side by side: jest was two thirds of one 6 minute job. Jest
@@ -74,10 +81,11 @@ jobs:
       matrix:
         shard: [1, 2]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -90,21 +98,58 @@ jobs:
         # suite starts at zero failures, so anything red is something this PR did.
         run: npm test -- --ci --shard=${{ matrix.shard }}/2
 
+  scripts:
+    # The workflows and shell scripts hold the release and the sign-in, and
+    # nothing read them until they ran. actionlint also runs shellcheck on each
+    # `run:` block. Both are pinned: the runner's own shellcheck changes with
+    # its image, and a new rule there would turn every pull request red.
+    name: workflows + shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_URL: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      SHELLCHECK_URL: https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz
+      SHELLCHECK_SHA256: 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
+      SHELLCHECK_OPTS: --severity=warning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: actionlint and shellcheck, checked against their sums
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o actionlint.tar.gz "$ACTIONLINT_URL"
+          curl -fsSL --retry 3 -o shellcheck.tar.gz "$SHELLCHECK_URL"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" actionlint.tar.gz "$SHELLCHECK_SHA256" shellcheck.tar.gz | sha256sum --check
+          mkdir tools
+          tar -xzf actionlint.tar.gz -C tools actionlint
+          tar -xzf shellcheck.tar.gz -C tools --strip-components=1
+          echo "$RUNNER_TEMP/tools" >>"$GITHUB_PATH"
+
+      - name: Workflows
+        # SC1087 takes the character class in android-leg.yml's `$APP_ID[,:]`
+        # for an array index.
+        run: actionlint -color -ignore SC1087
+
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck
+
   verify:
     # The one check to look at, and the one `ship` and scripts/ship-local.sh ask
     # for by this name. Runs even when a job above failed, was cancelled or was
-    # skipped, and passes only on two successes (`test` is both halves).
+    # skipped, and passes only on three successes (`test` is both halves).
     name: typecheck + test + lint
-    needs: [static, test]
+    needs: [static, test, scripts]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Every job above passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "static, test: $RESULTS"
-          [ "$RESULTS" = "success success" ]
+          echo "static, test, scripts: $RESULTS"
+          [ "$RESULTS" = "success success success" ]
 
   ship:
     # `stage` → TestFlight + Play internal, on exactly the commit `verify` just
@@ -141,9 +186,9 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS: npx --yes eas-cli@24.8.0
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm

@@ -14,7 +14,7 @@
     "submit:ios": "eas submit --platform ios",
     "submit:android": "eas submit --platform android",
     "ship:local": "bash scripts/ship-local.sh",
-    "lint": "expo lint",
+    "lint": "expo lint app components lib __tests__ __mocks__ scripts",
     "test": "jest",
     "test:watch": "jest --watch",
     "lint:design": "node scripts/check-design-tokens.js",
