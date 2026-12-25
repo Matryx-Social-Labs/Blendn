@@ -52,8 +52,15 @@ const MONOGRAM_HEIGHT = 96
 const MAP_FADE = '40%'
 /** Its least height, where the words and the buttons take the phone: the pin stays clear of the clock. */
 const MAP_MIN = 232
-/** The provider labels stop here: the system's Apple button beside them does not grow at all. */
-const PROVIDER_LABEL_CAP = 1.3
+/** The pin's upper edge stands this far above the middle of the map: mock-up 01 has the pin's own middle 4 under the map's. */
+const PIN_ABOVE_MIDDLE = SIZE.control / 2 - SPACE.xs
+/**
+ * Google's and email's labels. iOS draws Apple's button itself, label and all, at a size nobody can set and that never grows.
+ * So on iOS ours take the role that reads alike beside it at the default text size (SCRUM-1758). They still grow, to 22 pt: a
+ * person who sets larger text does not get smaller words for the sake of the match, so from there ours stand a little taller.
+ * If Apple's label changes size, these follow it. Android has no such button.
+ */
+const PROVIDER_LABEL = { ios: { role: 'heading', grows: 1.1 }, android: { role: 'button', grows: 1.3 } } as const
 /** Laid out: a sheet that opens now goes over the landing. */
 const markDrawn = () => setLandingUnder(true)
 /** The buttons rise 12 pt from 200 ms in, 40 ms apart (motion #1). */
@@ -73,6 +80,7 @@ function IndexInner() {
   // An account the server refused: a screen of its own, with no sign-in buttons on it (Flow 15 15.1 to 15.3).
   const accountState = useAccountState()
   const bold = useBoldText()
+  const providerLabel = Platform.OS === 'ios' ? PROVIDER_LABEL.ios : PROVIDER_LABEL.android
   const insets = useSafeAreaInsets()
   const settle = useSettleIn()
   // The email sheet is drawn over this screen rather than in its place (Flow 1c, option C, 2026-11-04).
@@ -130,6 +138,12 @@ function IndexInner() {
   }, [user, loading, unreachable])
 
   // Navigation is handled centrally in RootLayout to avoid race conditions/loops
+
+  const [mapHeight, setMapHeight] = useState(0)
+  /** What the map has left from the pin's upper edge down. */
+  const [pinRoom, setPinRoom] = useState(0)
+  // Not before both heights are known, so nobody sees it move. Not where the map has no room for all of it: a picture never pushes a way to sign in down the page.
+  const pinFits = mapHeight > 0 && pinRoom >= SIZE.control
 
   /** How many times the can't-reach screen has tried, by hand or by itself ("Tried 2×"). */
   const [tries, setTries] = useState(0)
@@ -347,25 +361,41 @@ function IndexInner() {
       {/* At rest it fills the screen; when the words and the buttons outgrow it (large text), the page scrolls. */}
       <ScrollView testID="landing-scroll" contentContainerStyle={styles.page} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
       {/* The map takes what the words and the buttons leave. */}
-      <View testID="landing-map" style={styles.map}>
+      <View testID="landing-map" style={styles.map} onLayout={(e) => setMapHeight(e.nativeEvent.layout.height)}>
         {/* A picture: none of it is read. */}
         <View testID="landing-picture" style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Image source={MAP_STILL} contentFit="cover" transition={DURATION.medium} style={StyleSheet.absoluteFill} />
           <SolidBarFade color={COLOR.ink} pointerEvents="none" style={styles.mapFade} />
-          <View testID="landing-pin" style={styles.pinRing}>
-            <GradientFill style={styles.pin}>
-              <Icon name="map-pin" size={ICON.control} color={COLOR.textPrimary} />
-            </GradientFill>
-          </View>
         </View>
-        {/* In the flow, so the map is never shorter than what sits on it. Gone under the sheet: its Back sits here, and it says the invite itself. */}
-        <Animated.View testID="landing-notes" style={[styles.notes, { paddingTop: insets.top + SPACE.md }, dockFade]} pointerEvents={underSheet || signingIn ? 'none' : 'box-none'}>
+        {/* In the flow, so the map always reaches the foot of the credit. Gone under the sheet: its Back sits here, and it says the invite itself. */}
+        <Animated.View
+          testID="landing-notes"
+          style={[styles.notes, { paddingTop: insets.top + SPACE.md, minHeight: mapHeight / 2 }, dockFade]}
+          pointerEvents={underSheet || signingIn ? 'none' : 'box-none'}
+        >
           {/* A link tapped while signed out is held through sign-in; say so (Flow 15 15.12 02). */}
           {pendingEventLink() ? <HeldLink eventId={pendingEventId()} /> : null}
           {/* Whose invite is waiting, when an invite link brought them here. */}
           <PendingInvite />
           <MapCredit text={mapCreditLine(false)} stays />
         </Animated.View>
+        {/* A picture too. It follows the notes in their column, so an invite that moves the credit moves the pin in the same frame: it is never under the credit (SCRUM-1779). */}
+        <View
+          testID="landing-pin-room"
+          style={styles.pinRoom}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onLayout={(e) => setPinRoom(e.nativeEvent.layout.height)}
+        >
+          {pinFits ? (
+            <View testID="landing-pin" style={styles.pinRing}>
+              <GradientFill style={styles.pin}>
+                <Icon name="map-pin" size={ICON.control} color={COLOR.textPrimary} />
+              </GradientFill>
+            </View>
+          ) : null}
+        </View>
       </View>
 
       <Animated.View style={[styles.brand, settle]} testID="landing-brand">
@@ -423,7 +453,7 @@ function IndexInner() {
             ) : (
               <>
                 <GoogleMark />
-                <Text style={[font('button', bold), styles.googleLabel]} maxFontSizeMultiplier={PROVIDER_LABEL_CAP}>Continue with Google</Text>
+                <Text style={[font(providerLabel.role, bold), styles.googleLabel]} maxFontSizeMultiplier={providerLabel.grows}>Continue with Google</Text>
               </>
             )}
           </ScalePress>
@@ -476,7 +506,7 @@ function IndexInner() {
             style={[styles.emailButton, signingIn ? styles.dim : null]}
           >
             <Icon name="mail" size={ICON.control} color={COLOR.textPrimary} />
-            <Text style={[font('button', bold), styles.emailLabel]} maxFontSizeMultiplier={PROVIDER_LABEL_CAP}>Continue with email</Text>
+            <Text style={[font(providerLabel.role, bold), styles.emailLabel]} maxFontSizeMultiplier={providerLabel.grows}>Continue with email</Text>
           </ScalePress>
         </FadeInUp>
 
@@ -496,10 +526,11 @@ const styles = StyleSheet.create({
 
   page: { flexGrow: 1 },
   map: { flexGrow: 1, minHeight: MAP_MIN },
-  // The pin sits 4 under the middle, as mock-up 01 has it.
-  picture: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: SPACE.sm, overflow: 'hidden' },
-  // A held link, an invite, then the map's credit under them.
-  notes: { gap: SPACE.sm, paddingHorizontal: SPACE.gutter },
+  picture: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  // A held link, an invite, then the map's credit under them: down to the middle of the map at least. The pin starts this padding above their foot, so it stands right under the credit.
+  notes: { gap: SPACE.sm, paddingHorizontal: SPACE.gutter, paddingBottom: PIN_ABOVE_MIDDLE },
+  // The rest of the map. Its own height is 0, so the map never grows for the pin.
+  pinRoom: { height: 0, flexGrow: 1, marginTop: -PIN_ABOVE_MIDDLE, alignItems: 'center', overflow: 'hidden' },
   mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: MAP_FADE },
   // An ink ring round the disc, so it reads on any street. Not a border on the gradient: Android paints the gradient over it.
   pinRing: { width: SIZE.control, height: SIZE.control, padding: SPACE.xs, borderRadius: RADIUS.capsule, backgroundColor: COLOR.ink },
