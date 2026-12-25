@@ -123,7 +123,7 @@ it('says which intents are chosen, and "Just here" clears the rest', async () =>
 
 it('saves exactly what it did before the redesign, then goes back', async () => {
   await render(<EventPreferences />)
-  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Making friends/ }))
+  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Friendship/ }))
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1))
@@ -179,7 +179,7 @@ it("shows the server’s sentence when a save is refused, and stays on the scree
   // A sentence a person can act on beats "could not save".
   api.setMatchPreferences.mockResolvedValue({ success: false, error: 'Add your age to your profile first.' } as never)
   await render(<EventPreferences />)
-  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Making friends/ }))
+  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Friendship/ }))
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Add your age to your profile first.', 'error', { haptic: 'error' }))
@@ -189,20 +189,20 @@ it("shows the server’s sentence when a save is refused, and stays on the scree
 it('says it could not save when a refusal carries no sentence', async () => {
   api.setMatchPreferences.mockResolvedValue({ success: false } as never)
   await render(<EventPreferences />)
-  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Making friends/ }))
+  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Friendship/ }))
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Couldn’t save that. Try again.', 'error', { haptic: 'error' }))
   expect(router.back).not.toHaveBeenCalled()
 })
 
-it('offers Dating to nobody (D-002): an adult sees Networking and Making friends only', async () => {
+it('offers Dating to nobody (D-002): an adult sees Networking and Friendship only', async () => {
   api.getProfile.mockResolvedValue({
     success: true,
     data: { name: 'Sam', profile: { age: 34, name: 'Sam', photos: [] } },
   } as never)
   await render(<EventPreferences />)
-  expect(await screen.findByRole('checkbox', { name: /^Making friends/ })).toBeTruthy()
+  expect(await screen.findByRole('checkbox', { name: /^Friendship/ })).toBeTruthy()
   expect(screen.queryByRole('checkbox', { name: /^Dating/ })).toBeNull()
   expect(screen.queryByText('Dating', { includeHiddenElements: true })).toBeNull()
   // And with no photo, the reveal switch says what is missing.
@@ -276,7 +276,7 @@ describe('the redesigned cards', () => {
   it('a second tap on a chosen intent clears it, and the empty answer is what is saved', async () => {
     Object.assign(mockParams, { askIntent: undefined })
     await render(<EventPreferences />)
-    const friends = () => screen.getByRole('checkbox', { name: /^Making friends/ })
+    const friends = () => screen.getByRole('checkbox', { name: /^Friendship/ })
     await fireEvent.press(friends())
     expect(friends().props.accessibilityState).toMatchObject({ checked: true })
     await fireEvent.press(friends())
@@ -383,7 +383,7 @@ describe('opened cold, with nothing behind it', () => {
 
   it('a saved choice ends on the event too', async () => {
     await render(<EventPreferences />)
-    await fireEvent.press(await screen.findByRole('checkbox', { name: /^Making friends/ }))
+    await fireEvent.press(await screen.findByRole('checkbox', { name: /^Friendship/ }))
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e1' } }))
     expect(router.back).not.toHaveBeenCalled()
@@ -418,7 +418,7 @@ describe('at AX XXXL (TG-03)', () => {
 describe('saving tells the Room (ROOM-03)', () => {
   const save = async () => {
     await render(<EventPreferences />)
-    await fireEvent.press(await screen.findByRole('checkbox', { name: /^Making friends/ }))
+    await fireEvent.press(await screen.findByRole('checkbox', { name: /^Friendship/ }))
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
   }
   it('a saved choice drops the active check-ins and the event, so the Room re-reads at once', async () => {
@@ -492,7 +492,7 @@ describe('the board’s cards (Flow 4 `prefs`, SCRUM-1025)', () => {
     expect(screen.getByText('Just for this room.')).toBeTruthy()
   })
 
-  it('the intents are onboarding’s photo tiles, Networking · Making friends (no Dating, D-002), with "Just here" behind an "or"', async () => {
+  it('the intents are onboarding’s photo tiles, Networking · Friendship (no Dating, D-002), with "Just here" behind an "or"', async () => {
     await render(<EventPreferences />)
     const tiles = screen.getAllByTestId(/^prefs-intent-[a-z_]+-tile$/)
     expect(tiles.map((t) => t.props.testID)).toEqual(['prefs-intent-networking-tile', 'prefs-intent-friendship-tile'])

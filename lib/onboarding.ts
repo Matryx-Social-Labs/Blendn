@@ -378,7 +378,7 @@ export function accountAgeError(
   opts: { required?: boolean; stored?: number | null } = {}
 ): string | null {
   const typed = age.trim()
-  if (!typed) return opts.required ? `Enter your age. ${ADULTS_ONLY}` : null
+  if (!typed) return opts.required ? 'Enter your age.' : null
   const years = Number(typed)
   if (years === opts.stored) return null
   if (Number.isInteger(years) && years >= 0 && years < ACCOUNT_MIN_AGE) return ADULTS_ONLY

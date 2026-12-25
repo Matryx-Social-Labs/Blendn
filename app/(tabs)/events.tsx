@@ -186,6 +186,11 @@ const NO_COACH = { current: null }
 const SCREEN_HEIGHT = Dimensions.get('window').height
 /** Typing settles this long before the search is asked. */
 const SEARCH_DEBOUNCE_MS = 350
+/**
+ * Waits before the list is asked for again after a load that failed: longer each time, 30 s at most. After the third it stops
+ * and "Try again" is the way; only a position not asked for yet is still read, one time (SCRUM-1729). `useLiveSync` keeps its own pace.
+ */
+const LOAD_RETRY_MS = [5_000, 15_000, 30_000] as const
 const MAIN_PADDING_BOTTOM = 128
 
 /**
@@ -560,6 +565,12 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   const locationRequestInFlight = useRef(false)
   const interestInFlightRef = useRef<Set<string>>(new Set())
   const lastFetchLocationRef = useRef<string>('none')
+  /** The position of the last load asked for, whether it worked or not. */
+  const lastAskedLocationRef = useRef<string>('none')
+  /** Loads that failed since the last one that worked, whoever asked. State, so that each failure starts the next wait by itself. */
+  const [failedLoads, setFailedLoads] = useState(0)
+  /** Waits of `LOAD_RETRY_MS` used since then. */
+  const retriesRef = useRef(0)
   const initialLoadedRef = useRef(false)
 
   /**
@@ -608,54 +619,27 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   }, [latestInterestCountsRef, warmEvent])
 
   /*
-   * Re-reads the active check-ins after a check-in or out. Nothing here draws
-   * them: the read refreshes the SWR entry the tab bar's Blend'n button reads
-   * (`app/(tabs)/_layout.tsx`).
+   * Re-reads which rooms you are in, after a check-in or out anywhere in the app: that answers every card, whatever page it
+   * came with (SCRUM-1767). It is the tab bar's own read (`app/(tabs)/_layout.tsx`), so the two are one request. One that
+   * fails knows nothing new: the chips stay as they are.
    */
-  const loadCheckedInEvents = useCallback(async () => {
+  const loadCheckinStatuses = useCallback(async () => {
     if (!user) return
     try {
       Logger.journey('checkin', 'loadActiveCheckins:start', { userId: user.id })
-      const result = await apiClient.getActiveCheckins()
-      const count = result.success && result.data?.checkIns ? result.data.checkIns.filter((c: any) => c.event).length : 0
-      Logger.journey('checkin', 'loadActiveCheckins:done', { count })
+      const { success, data, error } = await apiClient.getActiveCheckins()
+      if (!success || !data?.checkIns) {
+        Logger.warn('events', 'Active check-ins did not load', { error })
+        return
+      }
+      setCheckinStatuses(
+        Object.fromEntries(data.checkIns.map((c) => [c.eventId, { status: 'checked_in', checkInId: c.id, checkInTime: c.checkInTime }]))
+      )
+      Logger.journey('checkin', 'loadActiveCheckins:done', { count: data.checkIns.length })
     } catch (e) {
       Logger.error('events', 'Unexpected error', { error: e as any })
     }
   }, [user])
-
-  const loadCheckinStatusesBatch = useCallback(async () => {
-    if (!user || events.length === 0) return
-
-    try {
-      Logger.journey('checkin', 'statusBatch:start', { eventCount: events.length })
-      const eventIds = events.map(e => e.id)
-      const result = await apiClient.getBatchCheckinStatuses(eventIds)
-
-      if (result.success && result.data?.statuses) {
-        const statusMap: { [eventId: string]: any } = {}
-        Object.entries(result.data.statuses).forEach(([eventId, statusData]: [string, any]) => {
-          statusMap[eventId] = {
-            status: statusData.status === 'checked_in' ? 'checked_in' : 'not_checked_in',
-            checkInId: statusData.checkInId,
-            checkInTime: statusData.checkInTime,
-          }
-        })
-        setCheckinStatuses(statusMap)
-        Logger.journey('checkin', 'statusBatch:done', { count: Object.keys(statusMap).length })
-      } else {
-        // Fallback: set all as not checked in
-        const statusMap: { [eventId: string]: any } = {}
-        events.forEach((ev) => {
-          statusMap[ev.id] = { status: 'not_checked_in' }
-        })
-        setCheckinStatuses(statusMap)
-      }
-    } catch (error) {
-      Logger.error('events', 'Unexpected error', { error: error as any })
-      setCheckinStatuses({})
-    }
-  }, [user, events])
 
   const toggleInterest = useCallback(async (event: Event) => {
     if (interestInFlightRef.current.has(event.id)) return
@@ -709,14 +693,12 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   }, [user, showToast, latestInterestStatusesRef, latestInterestCountsRef])
 
   // Checked in or out anywhere else — the presence monitor's check-out for leaving among them — re-reads the chips (SCRUM-1327).
-  useEffect(() => subscribeCheckInChanged(() => void loadCheckinStatusesBatch()), [loadCheckinStatusesBatch])
+  useEffect(() => subscribeCheckInChanged(() => void loadCheckinStatuses()), [loadCheckinStatuses])
 
-  /** The room's sheet said yes (it toasted the yes; `useCheckOut` toasts a refusal): out of the checked-in state, then refetch. */
+  /** The room's sheet said yes (it toasted the yes; `useCheckOut` toasts a refusal): shown as out at once. The signal above re-reads. */
   const onCheckedOut = useCallback(() => {
     if (checkingOut) setCheckinStatuses((prev) => ({ ...prev, [checkingOut.id]: { status: 'not_checked_in' } }))
-    loadCheckedInEvents()
-    loadCheckinStatusesBatch()
-  }, [checkingOut, loadCheckedInEvents, loadCheckinStatusesBatch])
+  }, [checkingOut])
 
   /** A card was held: lift it (its own `H.longPress` has played). The one-off coach mark is answered by the hold. */
   const openPeek = useCallback((event: Event, anchor: Peek['anchor'], kind: Peek['kind'], layout?: Peek['layout']) => {
@@ -894,9 +876,9 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   const feedGenerationRef = useRef(0)
   const fetchEvents = useCallback(async (options?: { silent?: boolean; force?: boolean }) => {
     if (withinWait()) return
+    const isInitial = !initialLoadedRef.current
+    const shouldShowLoading = isInitial || !options?.silent
     try {
-      const isInitial = !initialLoadedRef.current
-      const shouldShowLoading = isInitial || !options?.silent
       if (shouldShowLoading) {
         setLoading(true)
       }
@@ -915,6 +897,7 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       // Rounded, so the last-known fix and the live one are one cache key (and one request).
       const lat = roundCoord(userLocation?.latitude)
       const lon = roundCoord(userLocation?.longitude)
+      lastAskedLocationRef.current = `${lat},${lon}`
       const { data: eventsData, meta: eventsMeta, error } = await fetchEventsApi({
         page: 0,
         limit: PAGE_SIZE,
@@ -936,6 +919,7 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
           refuse(wait, false)
           return
         }
+        setFailedLoads((n) => n + 1)
         setNetError("Couldn’t load events.")
         return
       }
@@ -949,6 +933,8 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       setHasMore(pageHasMore(normalized.length, PAGE_SIZE))
       lastFetchLocationRef.current = lat && lon ? `${lat},${lon}` : 'none'
       initialLoadedRef.current = true
+      retriesRef.current = 0
+      setFailedLoads(0)
       if (eventsData) {
         const maps = feedMaps(eventsData)
         setInterestStatuses(maps.interests)
@@ -959,13 +945,16 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       Logger.journey('events', 'fetch:success', { count: eventsData?.length || 0 })
     } catch (error) {
       Logger.error('events', 'Unexpected error', { error: error as any })
+      setFailedLoads((n) => n + 1)
       setNetError("Couldn’t load events.")
     } finally {
-      if (!options?.silent || !initialLoadedRef.current) {
+      // The load that turned it on turns it off, a silent one too (SCRUM-1720). Not one that worked before the city was known
+      // (the sync as the page opens): that is every city's list, and the city's own load follows and ends it.
+      if (shouldShowLoading && (feedCityReady || !initialLoadedRef.current)) {
         setLoading(false)
       }
     }
-  }, [userLocation, selectedCity, searchTerm, filters, withinWait, refuse])
+  }, [userLocation, selectedCity, searchTerm, filters, feedCityReady, withinWait, refuse])
 
   /** The filter sheet's "Show n events": the server's own count for the draft, in the scope of the list (city, search). */
   const countEventsFor = useCallback(
@@ -1386,18 +1375,27 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
     if (!userLocation) return
     if (loading) return
     const key = `${roundCoord(userLocation.latitude)},${roundCoord(userLocation.longitude)}`
-    if (lastFetchLocationRef.current !== key) {
-      // Same reasoning as `onSync`: the location changed, the cache key changed
-      // with it, so there is nothing stale to force past.
-      fetchEvents({ silent: true })
-    }
-  }, [user, authLoading, userLocation, loading, fetchEvents])
+    if (lastFetchLocationRef.current === key) return
+    // Same reasoning as `onSync`: the location changed, the cache key changed
+    // with it, so there is nothing stale to force past.
+    const ask = () => void fetchEvents({ silent: true })
+    // Not asked for yet: at once, whatever failed before it.
+    if (lastAskedLocationRef.current !== key) return ask()
+    // Each failure runs this again: it waits, and past the last wait it stops.
+    if (failedLoads === 0 || retriesRef.current >= LOAD_RETRY_MS.length) return
+    const timer = setTimeout(() => {
+      retriesRef.current += 1
+      ask()
+    }, LOAD_RETRY_MS[retriesRef.current])
+    return () => clearTimeout(timer)
+  }, [user, authLoading, userLocation, loading, failedLoads, fetchEvents])
 
   // Basic pagination: fetch next page after current items
   const fetchMore = useCallback(async () => {
     // `onEndReached` fires more than once per arrival at the end; one request
     // at a time, and none once a short page has said there is nothing more.
-    if (loading || !hasMore || fetchMoreInFlightRef.current || withinWait()) return
+    // Nor before a first page has come: after a failed one, page two would land alone and stand as the whole list.
+    if (loading || !hasMore || !initialLoadedRef.current || fetchMoreInFlightRef.current || withinWait()) return
     fetchMoreInFlightRef.current = true
     const generation = feedGenerationRef.current
     try {

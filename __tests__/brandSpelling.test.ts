@@ -23,8 +23,8 @@ function sources(dir: string): string[] {
 }
 
 /** Every piece of text the file hands to the screen: string literals, template parts, JSX text. */
-function stringsIn(rel: string): string[] {
-  const file = ts.createSourceFile(rel, fs.readFileSync(path.join(ROOT, rel), 'utf8'), ts.ScriptTarget.Latest, true, rel.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+function stringsIn(rel: string, text = fs.readFileSync(path.join(ROOT, rel), 'utf8')): string[] {
+  const file = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, rel.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   const out: string[] = []
   const visit = (node: ts.Node) => {
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) || ts.isJsxText(node)) out.push(node.text)
@@ -42,8 +42,8 @@ describe('the brand is spelled Blend’n+', () => {
   })
 
   it('reads strings, not comments', () => {
-    // A file that spells it "Blendn+" in a comment only (the RevenueCat wrapper, until task 04 removes it).
-    expect(fs.readFileSync(path.join(ROOT, 'lib/purchases.ts'), 'utf8')).toMatch(WRONG)
-    expect(stringsIn('lib/purchases.ts').some((s) => WRONG.test(s))).toBe(false)
+    const spelledIn = (text: string) => stringsIn('lib/x.ts', text).some((t) => WRONG.test(t))
+    expect(spelledIn("// RevenueCat, for Blendn+\nexport const a = 'fine'")).toBe(false)
+    expect(spelledIn("export const a = 'Get Blendn+'")).toBe(true)
   })
 })

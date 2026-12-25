@@ -183,6 +183,8 @@ function BlockedUsersContent() {
             if (!result.success) return { ok: false, error: "Couldn’t unblock them. Try again." }
             setBlockedUsers((prev) => prev.filter((u) => u.blocked_id !== user.blocked_id))
             setTotal((n) => Math.max(0, n - 1))
+            // Under a search, what it found is one fewer too.
+            setFound((n) => Math.max(0, n - 1))
             return { ok: true, toast: known === 'Someone' ? 'Unblocked' : `${known} is unblocked` }
           },
         },
@@ -261,7 +263,7 @@ function BlockedUsersContent() {
   ) : moreFailed ? (
     <View style={styles.moreFailed}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.moreFailedText]}>The rest didn’t load.</Text>
-      <Button kind="tertiary" size="sm" label="Try again" onPress={() => loadMore(true)} />
+      <Button kind="tertiary" size="sm" label="Try again" onPress={() => loadMore(true)} style={styles.centred} />
     </View>
   ) : null
 

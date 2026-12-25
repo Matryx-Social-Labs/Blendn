@@ -3,6 +3,8 @@
  * dropped and the person was sent to the entry screen in the middle of an event. The session is kept, nothing asks again
  * before the server's wait is over, and then the app asks by itself.
  *
+ * The same for every answer that is not the server's own refusal (SCRUM-1767, the last block).
+ *
  * Drives the real client and the real auth state, with a scripted server, token storage in memory and a clock the test moves.
  */
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -22,13 +24,13 @@ jest.mock('@sentry/react-native', () => ({ setUser: jest.fn() }))
 jest.mock('../lib/notifications', () => ({}))
 jest.mock('../lib/socketClient', () => ({ socketClient: { disconnect: jest.fn() } }))
 jest.mock('../lib/goLive', () => ({ clearLiveSession: jest.fn() }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn(async () => {}) }))
 
 process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.test'
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { apiClient, nextSession, TokenStorage } = require('../lib/apiClient') as typeof import('../lib/apiClient')
 const { getCurrentUser, signInWithEmail } = require('../lib/useAuth') as typeof import('../lib/useAuth')
 const { consumeSessionEnd, subscribeSessionExpired } = require('../lib/sessionEvents') as typeof import('../lib/sessionEvents')
+const { Logger } = require('../lib/logger') as typeof import('../lib/logger')
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const user = { id: 'u1', email: 'a@b.c', name: 'Sam', image: null, emailVerified: null, createdAt: '2026-01-01', signInMethod: 'password', profile: null }
@@ -41,6 +43,8 @@ const limited = (wait: Record<string, unknown>, headers: Record<string, string> 
 const renewed = () => json(200, { success: true, data: { accessToken: 'a2', refreshToken: 'r2' } })
 const unwell = () => json(503, { success: false, error: 'Service unavailable' })
 const refused = () => json(401, { success: false, error: 'Invalid or expired refresh token', errorCode: 'UNAUTHORIZED' })
+/** An answer that is not the server's JSON. */
+const page = (status: number) => () => new Response('<html></html>', { status, headers: { 'content-type': 'text/html' } })
 
 /** The refresh token each refresh was asked with, in order. */
 let asked: string[]
@@ -258,5 +262,65 @@ describe('what a limited refresh does not change', () => {
     await pass(60_000)
 
     expect(asked).toEqual(['r1'])
+  })
+})
+
+describe('only the server’s own refusal ends a session (SCRUM-1767)', () => {
+  it.each<[string, number, () => Response]>([
+    ['a 302', 302, page(302)],
+    ['a 400', 400, () => json(400, { success: false, error: 'Validation failed', errorCode: 'VALIDATION_FAILED' })],
+    ['a 404', 404, page(404)],
+    ['a 426', 426, () => json(426, { success: false, error: 'Update Blend’n', errorCode: 'UPDATE_REQUIRED' })],
+    ['a 401 that is not the server’s JSON', 401, page(401)],
+    ['a 401 in JSON without the server’s envelope', 401, () => json(401, { error: 'Unauthorized' })],
+    ['a 403 that is not the server’s JSON', 403, page(403)],
+    ['a 200 that is not the server’s JSON', 200, page(200)],
+    ['a 200 without a token pair', 200, () => json(200, { success: true })],
+    ['a 200 with half a token pair', 200, () => json(200, { success: true, data: { accessToken: 'a2' } })],
+  ])('%s keeps both tokens and is asked again', async (_, status, answer) => {
+    server(answer, renewed)
+
+    const result = await apiClient.getSession()
+    await pass(20)
+
+    expect(result.success).toBe(false)
+    expect(await TokenStorage.getAccessToken()).toBe('a1')
+    expect(await TokenStorage.getRefreshToken()).toBe('r1')
+    expect(signedOut).not.toHaveBeenCalled()
+    expect(await getCurrentUser()).not.toBeNull()
+    expect(await consumeSessionEnd()).toBeNull()
+    expect(Logger.error).toHaveBeenCalledWith('api', 'refresh:kept', { status })
+
+    await passInSteps(3)
+    expect(asked).toEqual(['r1', 'r1'])
+    expect(await TokenStorage.getRefreshToken()).toBe('r2')
+  })
+
+  it.each<[string, () => Response, { reason: string; sentence?: string }]>([
+    [
+      'a 401 (a password reset)',
+      () => json(401, { success: false, error: 'Invalid or expired refresh token', errorCode: 'PASSWORD_RESET', reasonCode: 'PASSWORD_RESET' }),
+      { reason: 'reset' },
+    ],
+    [
+      'a 403 (suspended)',
+      () => json(403, { success: false, error: 'This account has been suspended.', errorCode: 'FORBIDDEN', reasonCode: 'ACCOUNT_SUSPENDED' }),
+      { reason: 'suspended', sentence: 'This account has been suspended.' },
+    ],
+    [
+      'a 403 whose reason has no screen of its own (the age limit)',
+      () => json(403, { success: false, error: 'You need to be 18 or older.', errorCode: 'FORBIDDEN', reasonCode: 'AGE_RESTRICTED' }),
+      { reason: 'expired', sentence: 'You need to be 18 or older.' },
+    ],
+  ])('negative control: %s in the server’s envelope signs out, with its reason', async (_, answer, end) => {
+    server(answer)
+
+    await apiClient.getSession()
+    await pass(20)
+
+    expect(await TokenStorage.getAccessToken()).toBeNull()
+    expect(await TokenStorage.getRefreshToken()).toBeNull()
+    expect(signedOut).toHaveBeenCalled()
+    expect(await consumeSessionEnd()).toEqual(end)
   })
 })

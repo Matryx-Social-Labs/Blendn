@@ -13,6 +13,10 @@ const mockFull = false
 let mockNear: object | undefined
 const SOON = new Date(Date.now() + 2 * 86_400_000).toISOString()
 let mockCheckedIn = false
+/** Three full pages of plain events a month away (no section draws them), `p2-7` being the eighth of the third page; `p0-3` is checked in to. */
+let mockPaged = false
+const mockPage = (page: number) =>
+  Array.from({ length: 50 }, (_, i) => ({ id: `p${page}-${i}`, title: `Event p${page}-${i}`, start_time: new Date(Date.now() + 30 * 86_400_000).toISOString(), end_time: null, city: 'Bengaluru', venue_name: 'Olive Beach', ...(page === 0 && i === 3 ? { user_checkin: { status: 'checked_in' } } : {}) }))
 const mockFeatured = ['e1', 'e2'].map((id, i) => ({ id, title: `Event ${id}`, start_time: SOON, end_time: null, cover_image_url: `https://img/${i}.jpg`, city: 'Bengaluru', venue_name: 'Olive Beach', latitude: 12.97, longitude: 77.6, is_featured: true, featured: { kind: 'editorial' as const, rank: i + 1 } }))
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -96,10 +100,35 @@ jest.mock('../components/pulse/PulseBanners', () => ({
 }))
 jest.mock('../components/motion/FadeInUp', () => ({ children }: { children: React.ReactNode }) => children)
 jest.mock('../components/pulse/CityPicker', () => ({ CityPicker: () => null }))
-jest.mock('../components/pulse/PulsePeek', () => ({ PulsePeek: () => null }))
+/** The peek's way to the check-out sheet, and that sheet's yes. */
+let mockCheckOut: { ask: (action: 'checkOut', event: object) => void; yes: () => void }
+jest.mock('../components/pulse/PulsePeek', () => ({
+  PulsePeek: (p: { onAction: typeof mockCheckOut.ask }) => {
+    mockCheckOut = { ...mockCheckOut, ask: p.onAction }
+    return null
+  },
+}))
+jest.mock('../components/chat/RoomSheets', () => ({
+  CheckOutSheet: (p: { onCheckedOut: () => void }) => {
+    mockCheckOut = { ...mockCheckOut, yes: p.onCheckedOut }
+    return null
+  },
+}))
+// The list as the page handed it over: a row far down is drawn from here, a test's window never reaches it.
+type Rows = { data: { key: string }[]; renderItem: (row: { item: object; index: number }) => React.ReactElement; onEndReached: () => Promise<void> }
+let mockRows: Rows
+jest.mock('../components/VirtualizedList', () => {
+  const { VirtualizedList } = jest.requireActual('../components/VirtualizedList')
+  return {
+    VirtualizedList: (p: Rows) => {
+      mockRows = p
+      return <VirtualizedList {...p} />
+    },
+  }
+})
 jest.mock('../lib/api', () => ({
-  getEvents: jest.fn(async (q: { featured?: boolean }) => ({
-    data: q?.featured || mockCheckedIn ? mockFeatured.map((e) => (mockCheckedIn && e.id === 'e1' ? { ...e, user_checkin: { status: 'checked_in' } } : e)) : [],
+  getEvents: jest.fn(async (q: { featured?: boolean; include?: string; limit?: number; page?: number }) => ({
+    data: mockPaged ? (q.limit === 50 ? mockPage(q.page ?? 0) : []) : q?.featured || mockCheckedIn ? mockFeatured.map((e) => (mockCheckedIn && e.id === 'e1' ? { ...e, user_checkin: { status: 'checked_in' } } : e)) : [],
     error: null,
   })),
 }))
@@ -112,7 +141,6 @@ jest.mock('../lib/apiClient', () => ({
     getEvents: jest.fn(async (q: { include?: string }) => ({ success: true, data: { events: [], pagination: { totalCount: 0 }, ...(q?.include === 'near' && mockNear ? { near: mockNear } : {}) } })),
     getEvent: jest.fn(async () => ({ success: false })),
     getActiveCheckins: jest.fn(async () => ({ success: true, data: { checkIns: [] } })),
-    getBatchCheckinStatuses: jest.fn(async () => ({ success: true, data: {} })),
     getEventCities: jest.fn(async () => ({ success: true, data: { cities: mockCities, defaultCitySlug: 'bengaluru' } })),
     getCategories: jest.fn(async () => ({ success: false })),
     recordCityDemand: jest.fn(async () => ({ success: true })),
@@ -158,6 +186,7 @@ beforeEach(() => {
   mockPlace = null
   mockNear = FAR
   mockCheckedIn = false
+  mockPaged = false
 })
 
 it('nothing within 25 km: the far line (In Bengaluru), no away notice, the lap waits, the distance said once', async () => {
@@ -219,15 +248,85 @@ it('the Pulse pings nobody, even with the checked-in event in its feed', async (
   expect(apiClient.sendPresencePing).not.toHaveBeenCalled()
 })
 
-it('a check-in or check-out made anywhere else (the monitor’s check-out for leaving) re-reads the Pulse’s chips', async () => {
-  mockCheckedIn = true
-  mockNear = { reachKm: 25, empty: false, nearestCity: null }
-  await render(<Events />)
-  await settle()
-  const before = (apiClient.getBatchCheckinStatuses as jest.Mock).mock.calls.length
-  await act(async () => mockOnCheckInChanged?.())
-  await settle()
-  expect((apiClient.getBatchCheckinStatuses as jest.Mock).mock.calls.length).toBeGreaterThan(before)
+describe('the chips say where you are checked in (SCRUM-1327, SCRUM-1767)', () => {
+  const reads = apiClient.getActiveCheckins as jest.Mock
+  /** A check-in or check-out made anywhere else, and what the server says of it. */
+  const changed = async (answer: () => Promise<object>) => {
+    reads.mockClear()
+    reads.mockImplementationOnce(answer)
+    await act(async () => mockOnCheckInChanged?.())
+    await settle()
+  }
+  const inRooms = (...ids: string[]) => async () => ({ success: true, data: { checkIns: ids.map((id) => ({ id: `c-${id}`, eventId: id, checkInTime: SOON })) } })
+  /** Whether an event's card says "Checked in", the row drawn as the list would draw it now. */
+  const saysCheckedIn = async (id: string) => {
+    const index = mockRows.data.findIndex((r) => r.key === id)
+    const row = await render(mockRows.renderItem({ item: mockRows.data[index], index }))
+    expect(row.getByText(`Event ${id}`)).toBeTruthy()
+    const says = row.queryByText('Checked in') !== null
+    await row.unmount()
+    return says
+  }
+
+  beforeEach(async () => {
+    mockPaged = true
+    mockNear = { reachKm: 25, empty: false, nearestCity: null }
+    await render(<Events />)
+    await settle()
+  })
+
+  it('a check-in or check-out made anywhere else (the monitor’s check-out for leaving) re-reads them, with one read', async () => {
+    expect(await saysCheckedIn('p0-3')).toBe(true)
+
+    await changed(inRooms())
+
+    expect(await saysCheckedIn('p0-3')).toBe(false)
+    expect(reads).toHaveBeenCalledTimes(1)
+  })
+
+  it('a check-in at an event on the third page reads as checked in on its card', async () => {
+    for (let page = 1; page < 3; page += 1) {
+      await act(async () => mockRows.onEndReached())
+      await settle()
+    }
+    expect(await saysCheckedIn('p2-7')).toBe(false)
+
+    await changed(inRooms('p2-7'))
+
+    expect(await saysCheckedIn('p2-7')).toBe(true)
+    expect(await saysCheckedIn('p2-8')).toBe(false)
+    expect(reads).toHaveBeenCalledTimes(1)
+  })
+
+  it('a check-out from the Pulse’s own sheet shows at once, and adds no read to the signal’s', async () => {
+    reads.mockClear()
+    await act(async () => mockCheckOut.ask('checkOut', { id: 'p0-3' }))
+    await act(async () => mockCheckOut.yes())
+    await settle()
+
+    expect(await saysCheckedIn('p0-3')).toBe(false)
+    expect(reads).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, () => Promise<object>]>([
+    ['is refused', async () => ({ success: false, error: 'Something went wrong' })],
+    ['throws', async () => { throw new Error('Request queue cleared') }],
+  ])('a read that %s changes nothing', async (_, answer) => {
+    await changed(answer)
+
+    expect(await saysCheckedIn('p0-3')).toBe(true)
+    expect(await saysCheckedIn('p0-4')).toBe(false)
+    expect(reads).toHaveBeenCalledTimes(1)
+  })
+
+  it('a room that is no card here (a Go Live at a place) is not drawn', async () => {
+    const before = mockRows.data.map((r) => r.key)
+
+    await changed(inRooms('a-venue-day', 'p0-4'))
+
+    expect(mockRows.data.map((r) => r.key)).toEqual(before)
+    expect(await saysCheckedIn('p0-4')).toBe(true)
+  })
 })
 
 // Leaves the permission mock and AppState as it found them only in part: keep it last.

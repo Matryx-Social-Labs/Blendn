@@ -473,6 +473,8 @@ class TokenStorage {
         }
       }
     }
+    // A newer session's value may be here by now (its keychain write failed): that copy is not this clear's to take.
+    if (this.memory.get(key)) return cleared
     try {
       await AsyncStorage.removeItem(key)
     } catch {
@@ -1566,8 +1568,9 @@ export interface AuthResult {
 let refreshPromise: Promise<RefreshOutcome> | null = null
 
 /**
- * `rejected` is the server saying no; `failed` is the request not completing
- * — a timeout or a dropped connection. They used to be one `false`, and the
+ * `rejected` is the server's own refusal, a 401 or a 403 in its JSON envelope;
+ * `failed` is every other answer that brings no token pair, and no answer at
+ * all — a timeout or a dropped connection. They used to be one `false`, and the
  * 401 path cleared the session on either. Driven on an emulator: one refresh
  * timed out while the server had already rotated, and thirty minutes in the
  * app was at the sign-in screen. A refresh that did not complete leaves the
@@ -2045,7 +2048,7 @@ class ApiClientClass {
             // transport problem it is, and tried again on the next call.
             return { success: false, error: TIMEOUT_MESSAGE }
           }
-          await this.endRejectedSession()
+          this.endRejectedSession()
           return { success: false, error: 'Session expired. Please sign in again.' }
         }
 
@@ -2106,16 +2109,17 @@ class ApiClientClass {
    * screen, and `useAuth` resets the local session and routes there (`subscribeSessionExpired`). Run by the request whose 401
    * found out, and by a refresh no request was waiting on when the server named the reason (SCRUM-879); the second to arrive
    * finds the tokens gone and the reason already recorded.
+   *
+   * The keychain is not waited for, as at sign-out: memory is empty at once, and the deletes start now, ahead of whatever a
+   * later sign-in writes. Marked first, as there: an app killed before they land does not open in this session again.
    */
-  private async endRejectedSession(): Promise<void> {
+  private endRejectedSession(): void {
     const reason = rejectedReason
     const code = rejectedCode
     rejectedReason = undefined
     rejectedCode = undefined
-    const epoch = sessionEpoch
-    await TokenStorage.clearAll()
-    // Another session began, or the person signed out, while the keychain was clearing: this end is not theirs to be told.
-    if (epoch !== sessionEpoch) return
+    TokenStorage.markSignedOut()
+    void TokenStorage.clearAll().catch(() => {})
     markSessionExpired(reason, code)
   }
 
@@ -2161,6 +2165,17 @@ class ApiClientClass {
           Logger.info('api', 'refresh:stale', { reason: 'session ended while it was in flight' })
           return 'failed'
         }
+        // Stays null when the body is not JSON, so not the server's answer.
+        let body: {
+          success?: boolean
+          data?: { accessToken?: string; refreshToken?: string }
+          error?: unknown
+          errorCode?: unknown
+          reasonCode?: unknown
+        } | null = null
+        try {
+          body = JSON.parse(raw)
+        } catch {}
         if (!response.ok) {
           // 5xx is the server being unwell, not the token being bad.
           if (response.status >= 500) return 'failed'
@@ -2173,46 +2188,37 @@ class ApiClientClass {
             if (epoch === sessionEpoch) refreshNotBefore = Date.now() + Math.min(wait, MAX_REFRESH_WAIT_S) * 1000
             return 'failed'
           }
-          // A 403 is the server saying why — suspended, or a staff account
-          // in the attendee app. Keep the sentence for the entry screen.
-          if (response.status === 403) {
-            try {
-              const body = JSON.parse(raw) as { error?: unknown; errorCode?: unknown; reasonCode?: unknown }
-              if (typeof body?.error === 'string') rejectedReason = body.error
-              const code = reasonOf({
-                errorCode: typeof body?.errorCode === 'string' ? body.errorCode : undefined,
-                reasonCode: typeof body?.reasonCode === 'string' ? body.reasonCode : undefined,
-              })
+          // Only the server's own refusal ends a session: a 401 or a 403 in its JSON envelope (SCRUM-1767).
+          if ((response.status === 401 || response.status === 403) && body?.success === false) {
+            const code = reasonOf({
+              errorCode: typeof body.errorCode === 'string' ? body.errorCode : undefined,
+              reasonCode: typeof body.reasonCode === 'string' ? body.reasonCode : undefined,
+            })
+            refusedRefreshToken = refreshToken
+            // A 403 is the server saying why — suspended, or a staff account
+            // in the attendee app. Keep the sentence for the entry screen.
+            if (response.status === 403) {
+              if (typeof body.error === 'string') rejectedReason = body.error
               if (code) rejectedCode = code
-            } catch {}
-          } else if (response.status === 401) {
-            // A 401's sentence ("Invalid or expired refresh token") is not for a person; only a named reason is kept.
-            try {
-              const body = JSON.parse(raw) as { errorCode?: unknown; reasonCode?: unknown }
-              const code = reasonOf({
-                errorCode: typeof body?.errorCode === 'string' ? body.errorCode : undefined,
-                reasonCode: typeof body?.reasonCode === 'string' ? body.reasonCode : undefined,
-              })
-              if (code && code in SESSION_END_CODES) rejectedCode = code
-            } catch {}
+            } else if (code && code in SESSION_END_CODES) {
+              // A 401's sentence ("Invalid or expired refresh token") is not for a person; only a named reason is kept.
+              rejectedCode = code
+            }
+            return 'rejected'
           }
-          refusedRefreshToken = refreshToken
-          return 'rejected'
-        }
-
-        const data: ApiResponse<{ accessToken: string; refreshToken: string }> = JSON.parse(raw)
-
-        if (data.success && data.data) {
+        } else if (body?.success && body.data?.accessToken && body.data.refreshToken) {
           /*
            * In memory now, before anything else runs, so every request from here sends them; the keychain is written behind
            * (RC drive 2 D-A). Awaited, a native queue stuck behind another module failed the refresh and every request after.
            */
-          void TokenStorage.setTokens(data.data.accessToken, data.data.refreshToken).catch((error) =>
+          void TokenStorage.setTokens(body.data.accessToken, body.data.refreshToken).catch((error) =>
             Logger.warn('auth', 'Refreshed tokens not persisted', { error }))
           return 'ok'
         }
 
-        return 'rejected'
+        // Any other answer is no refusal: both tokens stay, and it is asked again as after a 5xx.
+        Logger.error('api', 'refresh:kept', { status: response.status })
+        return 'failed'
       } catch (error) {
         Logger.error('api', 'Token refresh failed', { error })
         // The refresh is a request too: a network that would not carry it is offline, whatever was being refreshed for.
@@ -2243,7 +2249,7 @@ class ApiClientClass {
     // open on a quiet screen must not wait for its next request to find out. Registered first, so it reads the reason
     // before the request that joined this refresh does.
     p.then((outcome) => {
-      if (outcome === 'rejected' && rejectedCode && epoch === sessionEpoch) void this.endRejectedSession()
+      if (outcome === 'rejected' && rejectedCode && epoch === sessionEpoch) this.endRejectedSession()
     })
     p.then((outcome) => {
       // A refresh of a session that is over: not the next one's silence, and none of its retries.
@@ -2521,7 +2527,8 @@ class ApiClientClass {
     nextSession()
     TokenStorage.markSignedOut()
     setPushTokenRef(null)
-    await TokenStorage.clearAll()
+    // As `signOut` waits: the server has confirmed, and a keychain stuck behind another native call clears when it frees.
+    await settleWithin<unknown>(TokenStorage.clearAll(), SIGN_OUT_READ_MS, TIMED_OUT)
     requestQueue.clear()
     this.clearResponseCache()
     return result
@@ -3872,22 +3879,6 @@ class ApiClientClass {
       },
       true,
       1 // High priority for sending messages
-    )
-  }
-
-  // === BATCH ENDPOINTS ===
-
-  async getBatchCheckinStatuses(eventIds: string[]): Promise<ApiResponse<{
-    statuses: { [eventId: string]: { status: string; checkInId?: string; checkInTime?: string } }
-  }>> {
-    return this.queuedRequest(
-      '/api/mobile/events/checkins/batch',
-      {
-        method: 'POST',
-        body: JSON.stringify({ eventIds }),
-      },
-      true,
-      4
     )
   }
 

@@ -32,6 +32,10 @@ export const crewDraftThread = (userId: string | null | undefined): Thread => (u
 
 type State = { drafts: ReadonlyMap<string, string>; failed: ReadonlyMap<string, readonly unknown[]> }
 
+/** Counts sign-outs. A send still queued from before one belongs to the last account and is never made (`useSendQueue`). */
+let session = 0
+export const outboxSession = () => session
+
 let state: State = { drafts: new Map(), failed: new Map() }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((listener) => listener())
@@ -125,6 +129,7 @@ export function useOutbox(): State {
 
 /** Forget every account's drafts and failed sends: sign-out and session end (`lib/useAuth.ts`). */
 export function clearOutbox(): void {
+  session += 1
   state = { drafts: new Map(), failed: new Map() }
   emit()
 }

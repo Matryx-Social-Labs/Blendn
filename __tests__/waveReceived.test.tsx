@@ -233,6 +233,19 @@ describe('L-A: the toast', () => {
 })
 
 describe('See all: paged 20 from the server', () => {
+  it('a page that failed keeps the rows and waits for Try again: the end of the list does not ask for it again', async () => {
+    mockGetReceivedWaves.mockResolvedValueOnce({ success: true, data: page(Array.from({ length: 20 }, (_, i) => wave(i + 1)), { total: 21, nextCursor: 'c1' }) })
+    mockGetReceivedWaves.mockResolvedValueOnce({ success: false })
+    await render(<WavedAtYouList eventId="e1" now={NOW} onWaveBack={jest.fn()} onSafety={jest.fn()} />)
+    await waitFor(() => expect(screen.getByText('Person 1')).toBeTruthy())
+    const asked = mockGetReceivedWaves.mock.calls.length
+    const end = () => act(async () => void fireEvent(screen.getByTestId('waved-list'), 'onEndReached'))
+    await end()
+    expect(screen.getByText('Couldn’t load more.')).toBeTruthy()
+    await end()
+    expect(mockGetReceivedWaves).toHaveBeenCalledTimes(asked + 1)
+  })
+
   it('the first page with the exact count, the next page as the end comes into view, Wave back per row', async () => {
     const first = Array.from({ length: 20 }, (_, i) => wave(i + 1))
     mockGetReceivedWaves.mockResolvedValueOnce({ success: true, data: page(first, { total: 21, nextCursor: 'c1' }) })

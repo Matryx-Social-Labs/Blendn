@@ -70,7 +70,7 @@ If the attach lags, drop `app/` and `components/`. The audits in `docs/redesign/
 
 ### 4. Storage rules for everything Claude Design produces
 
-- **Exports** (ZIP, PDF, handoff bundles) never go into git or onto a public link. The client repo is public, and its `artifacts/` folder is tracked.
+- **Exports** (ZIP, PDF, handoff bundles) never go into git or onto a public link. The client repo is public.
 - **No "anyone with the link" sharing, no standalone-HTML sharing, and no "Send to" partner tools** for anything that embeds Satoshi.
 - Keep exports in the company drive.
 

@@ -95,7 +95,6 @@ const RULES: readonly { name: string; pattern: RegExp; sample: string; except?: 
 /** The files that still draw the retired mono uppercase `label` role. Remove a file once it moves to `sectionLabel`; never add one. */
 const LABEL_RATCHET: readonly string[] = [
   'app/(tabs)/going.tsx',
-  'app/about.tsx',
   'app/chat-info/[id].tsx',
   'app/preview/ds-disc.tsx',
   'app/preview/ds-p0.tsx',
@@ -105,7 +104,6 @@ const LABEL_RATCHET: readonly string[] = [
   'app/preview/ds-p4.tsx',
   'app/preview/ds-p5.tsx',
   'app/preview/profile.tsx',
-  'app/support.tsx',
   'components/board/FromTheLobby.tsx',
   'components/chat/ChatParts.tsx',
   'components/ds/AmenityTile.tsx',

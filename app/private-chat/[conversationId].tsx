@@ -85,6 +85,7 @@ import { useReducedMotion } from '../../lib/motion'
 import { useLatest } from '../../lib/useLatest'
 import { useLiveSync } from '../../lib/useLiveSync'
 import { firstNameOf } from '../../lib/friendsHere'
+import { useSendQueue } from '../../lib/useSendQueue'
 import { isOffline, useWaitingSends } from '../../lib/useWaitingSends'
 import { userMessage } from '../../lib/userMessage'
 
@@ -142,7 +143,7 @@ function PrivateChatInner() {
    */
   const [newMessage, setNewMessage] = useThreadDraft(thread, draftParam(draft))
   const [loading, setLoading] = useState(!cachedFirstPage)
-  const [sending, setSending] = useState(false)
+  const sends = useSendQueue()
   // The message the next send replies to (SCRUM-409).
   const [replyingTo, setReplyingTo] = useState<PrivateMessage | null>(null)
   // Where the unread started when the thread opened (SCRUM-406).
@@ -533,15 +534,17 @@ function PrivateChatInner() {
 
   const holdForConnection = useWaitingSends<PrivateMessage>({
     waiting: () => messagesRef.current.filter((m) => m.waiting),
+    heldSince: (m) => ({ id: m.id, at: m.createdAt }),
     resend: (m) => {
       setMessage(m.id, (x) => ({ ...x, waiting: false }))
-      void deliver({ ...m, waiting: false })
+      sends.enqueue(() => deliver({ ...m, waiting: false }))
     },
     expire: (id) => setMessage(id, (m) => (m.waiting ? { ...m, waiting: false, failed: true } : m)),
   })
 
-  const send = async (text: string) => {
-    if (!text || sending || !myId) return
+  const send = (text: string) => {
+    // A second tap before the emptied field has rendered; a second message is never refused, it waits its turn.
+    if (!text || !myId || !sends.takeTap()) return false
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
     stopPrivateTyping(conversation)
     const replyTo = replyingTo
@@ -556,22 +559,19 @@ function PrivateChatInner() {
     markArriving(local.id)
     setMessages((prev) => [...prev, local])
     setReplyingTo(null)
-    setSending(true)
     follow.noteAtEnd(true)
     setNewWhileAway(0)
     setTimeout(() => scrollToBottom(true), 80)
     if (myId) queryCache.invalidate(`personal_chats_${myId}`)
     emitChatListUpdate({ type: 'personal', conversationId: conversation, lastMessage: text, lastMessageTime: local.createdAt })
     if (offline) holdForConnection(local.id)
-    else await deliver(local)
-    setSending(false)
+    else sends.enqueue(() => deliver(local))
+    return true
   }
 
   const sendTyped = () => {
-    const text = newMessage.trim()
-    if (!text) return
-    setNewMessage('')
-    void send(text)
+    // Emptied only once the message is in the thread: a refused send keeps its words.
+    if (send(newMessage.trim())) setNewMessage('')
   }
 
   const retrySend = (message: PrivateMessage) => {
@@ -891,7 +891,7 @@ function PrivateChatInner() {
                   </View>
                 ) : (
                   // Sends for real: Say hi is "Hey 👋", at once (Flow 5 DM #10).
-                  <SayHi line={emptyThreadLine(reveal?.displayName, nameParam(otherUserName) ?? null)} onPress={() => void send('Hey 👋')} />
+                  <SayHi line={emptyThreadLine(reveal?.displayName, nameParam(otherUserName) ?? null)} onPress={() => send('Hey 👋')} />
                 )
               }
               onContentSizeChange={followFeed}

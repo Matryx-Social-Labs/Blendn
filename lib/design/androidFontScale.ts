@@ -8,6 +8,8 @@
  * and past the last table.
  */
 
+import { Platform } from 'react-native'
+
 /** The sp sizes every table is keyed on. */
 const SP = [8, 10, 12, 14, 18, 20, 24, 30, 100] as const
 
@@ -29,7 +31,10 @@ const CURVES_FROM = 1.04
 const KEY = 100
 
 /** The API level the curves arrived in (Android 14). */
-export const NONLINEAR_FONT_API = 34
+const NONLINEAR_FONT_API = 34
+
+/** Android 14+ draws `sp` along these curves; elsewhere a size is multiplied by the scale. */
+export const curvedScaling = () => Platform.OS === 'android' && Number(Platform.Version) >= NONLINEAR_FONT_API
 
 function along(dp: readonly number[], sp: number): number {
   const hi = SP.findIndex((s) => s >= sp)
@@ -51,4 +56,13 @@ export function androidSpToDp(sp: number, fontScale: number): number {
   const [s0, dp0] = CURVES[hi - 1]
   const t = (scale - s0) / (s1 - s0)
   return along(dp0, sp) + (along(dp1, sp) - along(dp0, sp)) * t
+}
+
+/** The `sp` that same phone draws `dp` high: `androidSpToDp` undone, between the same sizes. */
+export function androidDpToSp(dp: number, fontScale: number): number {
+  const drawn = SP.map((sp) => androidSpToDp(sp, fontScale))
+  const hi = drawn.findIndex((d) => d >= dp)
+  if (hi === -1) return dp * (SP[SP.length - 1] / drawn[drawn.length - 1])
+  const [sp0, dp0] = hi === 0 ? [0, 0] : [SP[hi - 1], drawn[hi - 1]]
+  return sp0 + ((SP[hi] - sp0) * (dp - dp0)) / (drawn[hi] - dp0)
 }

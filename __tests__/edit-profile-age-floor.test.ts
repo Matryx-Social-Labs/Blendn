@@ -27,8 +27,8 @@ describe('the account floor is 18', () => {
   })
 
   it('sign-up requires an age, and refuses under 18 with the reason', () => {
-    expect(accountAgeError('', { required: true })).toBe("Enter your age. Blend’n is for people 18 and over.")
-    expect(accountAgeError('  ', { required: true })).toBe("Enter your age. Blend’n is for people 18 and over.")
+    expect(accountAgeError('', { required: true })).toBe('Enter your age.')
+    expect(accountAgeError('  ', { required: true })).toBe('Enter your age.')
     expect(accountAgeError('17', { required: true })).toBe(ADULTS_ONLY)
     expect(accountAgeError('13', { required: true })).toBe(ADULTS_ONLY)
     expect(accountAgeError('18', { required: true })).toBeNull()

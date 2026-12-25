@@ -151,10 +151,19 @@ describe('the ways in', () => {
     expect(screen.getByText(/By continuing you/).props.children).toContain('\u00A0and ')
   })
 
-  it('Google and email say their name in the button role, 8 from their mark', async () => {
+  // Apple's button draws its own label on iOS: capitals 15 pt tall at every text size (measured, SCRUM-1758). Ours, at 0.754 of the
+  // font size, are within 1 pt of it at the default size (15.1). Above it they grow on, to 22 pt, and stand up to 1.6 pt taller:
+  // larger text never gets smaller words for the sake of the match.
+  it.each([
+    ['ios', TYPE.heading, 1.1],
+    ['android', TYPE.button, 1.3],
+  ] as const)('on %s Google and email say their name at the size that reads alike there, 8 from their mark', async (os, role, grows) => {
+    on(os)
     await draw()
     for (const label of ['Continue with Google', 'Continue with email']) {
-      expect(StyleSheet.flatten(screen.getByText(label).props.style)).toMatchObject({ fontFamily: TYPE.button.fontFamily, fontSize: TYPE.button.fontSize })
+      const words = screen.getByText(label)
+      expect(StyleSheet.flatten(words.props.style)).toMatchObject({ fontFamily: role.fontFamily, fontSize: role.fontSize })
+      expect(words.props.maxFontSizeMultiplier).toBe(grows)
       expect(StyleSheet.flatten(screen.getByLabelText(label).props.style).gap).toBe(8)
     }
   })
@@ -465,6 +474,84 @@ describe('the entry at large text and its parallel verbs (GO-12, A7/A27/A28)', (
   })
 })
 
+/** What the phone says after a layout: the height of the map, and what the map has left from the pin's upper edge down. */
+const laidOut = async (map: number, room: number) => {
+  for (const [id, height] of [['landing-map', map], ['landing-pin-room', room]] as const) {
+    if (height) await fireEvent(screen.getByTestId(id, HIDDEN), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 402, height } } })
+  }
+}
+
+describe('the pin on the map, clear of the credit (SCRUM-1779)', () => {
+  const at = (id: string) => screen.getByTestId(id, HIDDEN)
+  const styleOf = (id: string) => StyleSheet.flatten(at(id).props.style)
+  it('it follows the invite and the credit in the one column of the map, so what moves them moves it in the same frame', async () => {
+    await draw()
+    await laidOut(442, 241)
+    expect(at('landing-map').children.map((child) => typeof child !== 'string' && child.props.testID)).toEqual(['landing-picture', 'landing-notes', 'landing-pin-room'])
+    expect(within(at('landing-notes')).getByText('Priya invited you')).toBeTruthy()
+    expect(within(at('landing-notes')).getByTestId('map-credit')).toBeTruthy()
+    expect(within(at('landing-pin-room')).getByTestId('landing-pin', HIDDEN)).toBeTruthy()
+    // The picture is out of the column, and the column has nothing of its own that would move the pin.
+    expect(styleOf('landing-picture').position).toBe('absolute')
+    expect(styleOf('landing-map')).toEqual({ flexGrow: 1, minHeight: 232 })
+    expect(styleOf('landing-pin-room')).toEqual({ height: 0, flexGrow: 1, marginTop: -20, alignItems: 'center', overflow: 'hidden' })
+    for (const id of ['landing-notes', 'landing-pin-room', 'landing-pin']) {
+      for (const moved of ['position', 'top', 'transform'] as const) expect(styleOf(id)[moved]).toBeUndefined()
+    }
+    expect(styleOf('landing-pin').marginTop).toBeUndefined()
+  })
+
+  // The heights are the ones measured on a simulator and an emulator on 24 December 2026: of the map, and down to the foot of the credit's target.
+  it.each([
+    ['402 pt, as mock-up 01 has it', 442, 118, 201],
+    ['402 pt, an invite waiting', 442, 174, 201],
+    ['411 dp', 556, 109, 258],
+    ['411 dp, an invite waiting', 556, 165, 258],
+    ['402 pt at the largest text size, the credit on two lines', 257, 140, 140],
+    ['360 x 640 dp', 242, 102, 102],
+    ['360 x 640 dp, an invite waiting', 242, 158, 158],
+  ])('4 under the middle of the map, or right under the credit’s target where that reaches lower: %s', async (_, map, credit, top) => {
+    await draw()
+    await laidOut(map, map - top)
+    // The column's own sum: the notes are as tall as what is in them, or as their least height, and the pin comes next.
+    const { minHeight, paddingBottom } = styleOf('landing-notes')
+    expect(Math.max(minHeight as number, credit + (paddingBottom as number)) + (styleOf('landing-pin-room').marginTop as number)).toBe(top)
+    expect(at('landing-pin')).toBeTruthy()
+  })
+
+  it('no room for the whole pin: it is not drawn, and the map asks for no more height', async () => {
+    await draw()
+    await laidOut(242, 47)
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+    await laidOut(242, 48)
+    expect(at('landing-pin')).toBeTruthy()
+    // An invite that comes later can take the room away. Until the phone has said so, the pin is cut off at the map's foot.
+    await laidOut(242, 18)
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+  })
+
+  it.each([
+    ['the map’s height first', 442, 0, 0, 324],
+    ['the room’s first', 0, 324, 442, 0],
+  ])('it is not shown before both heights are known, so nobody sees it move: %s', async (_, map, room, thenMap, thenRoom) => {
+    await draw()
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+    await laidOut(map, room)
+    expect(screen.queryByTestId('landing-pin', HIDDEN)).toBeNull()
+    await laidOut(thenMap, thenRoom)
+    expect(at('landing-pin')).toBeTruthy()
+  })
+
+  it('it is a picture: a screen reader passes it, and a touch goes through', async () => {
+    await draw()
+    await laidOut(442, 241)
+    expect(at('landing-pin')).toBeTruthy()
+    expect(screen.queryByTestId('landing-pin')).toBeNull()
+    // Each phone reads its own of the first two.
+    expect(at('landing-pin-room').props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', pointerEvents: 'none' })
+  })
+})
+
 describe('the map, the words and the buttons (mock-up 01)', () => {
   it('the lockup and its line on the left, under a still of the map with a pin on it; no sky', async () => {
     await draw()
@@ -473,6 +560,7 @@ describe('the map, the words and the buttons (mock-up 01)', () => {
     expect(StyleSheet.flatten(screen.getByTestId('landing-brand').props.style).alignItems).toBe('flex-start')
     // The map takes what the words and the buttons leave.
     expect(StyleSheet.flatten(screen.getByTestId('landing-map', HIDDEN).props.style).flexGrow).toBe(1)
+    await laidOut(442, 241)
     expect(screen.getByTestId('landing-pin', HIDDEN)).toBeTruthy()
     expect(screen.queryByTestId(/^galaxy-/, HIDDEN)).toBeNull()
   })

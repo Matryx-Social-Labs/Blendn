@@ -8,13 +8,13 @@ import type { LeadPill } from '../../lib/roomLens'
 import { tint } from '../../lib/theme'
 import { RadialWash } from '../ui/GradientFill'
 import { Chip } from './Chip'
-import { font, useBoldText, useIncreaseContrast, useSelection } from './shared'
+import { font, useBoldText, useIncreaseContrast, useSelection, wholeLine } from './shared'
 
 /** Tonight's card (`.xq`): rose from the top-left corner, its rim at 55%. */
 const TONIGHT_WASH = [{ color: COLOR.brandRose, alpha: 0.3, at: [0, 0], size: [100, 120], reach: 0.7 }] as const
 const TONIGHT_EDGE = 0.55
 // design-exception: 20/27, the board's Tonight answer (`.xq p`); `heading` is 20/26, 3 pt short over three lines
-const ANSWER_LINE = { lineHeight: 27 }
+const ANSWER_LINE = { fontSize: 20, lineHeight: 27 }
 // design-exception: 16/22, the board's bio text and empty line (`.xcm p`, option r1 C / r2 A); `lede` is 15/22, `rowTitle` 17/22
 const BIO_TEXT = { fontSize: 16, lineHeight: 22 }
 // design-exception: 14, the board's opener row (`.opn .row`); between `thumb` 8 and `rowInCard` 16
@@ -110,7 +110,7 @@ export function LensBlocks({ lead, tonight, common, bio, openers, onOpener, ask,
           {/* The rim is drawn over the card, as the board's inset shadow is: it takes no room from the answer. */}
           <View pointerEvents="none" style={[styles.tonightRim, { borderColor: tint(sel.edge, TONIGHT_EDGE) }]} />
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('note', bold, FONT_FAMILY.brand[500]), { color: sel.glyph }]}>{tonight.question}</Text>
-          <Text testID={id('tonight-answer')} maxFontSizeMultiplier={MAX_FONT_SCALE.title} style={[font('heading', bold), ANSWER_LINE, styles.ink, styles.answer]}>
+          <Text testID={id('tonight-answer')} maxFontSizeMultiplier={MAX_FONT_SCALE.title} style={[font('heading', bold), wholeLine(ANSWER_LINE, MAX_FONT_SCALE.title), styles.ink, styles.answer]}>
             {tonight.answer}
           </Text>
         </View>
@@ -128,7 +128,7 @@ export function LensBlocks({ lead, tonight, common, bio, openers, onOpener, ask,
           <RadialWash layers={TONIGHT_WASH} style={StyleSheet.absoluteFill} />
           <View pointerEvents="none" style={[styles.tonightRim, { borderColor: tint(sel.edge, TONIGHT_EDGE) }]} />
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('note', bold, FONT_FAMILY.brand[500]), { color: sel.glyph }]}>Tonight’s question</Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.title} style={[font('heading', bold), compact ? SHEET_QUESTION : ANSWER_LINE, styles.ink, styles.answer]}>{ask}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.title} style={[font('heading', bold), wholeLine(compact ? SHEET_QUESTION : ANSWER_LINE, MAX_FONT_SCALE.title), styles.ink, styles.answer]}>{ask}</Text>
           <View style={styles.askRow}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), { color: quiet }]}>Not answered yet</Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold, FONT_FAMILY.brand[500]), { color: sel.glyph }]}>Ask in a message</Text>

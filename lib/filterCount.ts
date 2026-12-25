@@ -20,6 +20,7 @@ export function useDraftCount(
   const [counted, setCounted] = useState<{ key: string; n: number } | null>(null)
   useEffect(() => {
     if (!visible) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a closed sheet drops its count
       setCounted(null)
       return
     }

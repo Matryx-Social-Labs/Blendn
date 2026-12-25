@@ -26,6 +26,18 @@ module.exports = defineConfig([
     },
   },
   {
+    // A test calls jest.mock and jest.resetModules before it loads what it tests, and its probe components hand values
+    // out to the test. These rules are for app code.
+    files: ['__tests__/**', '__mocks__/**'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'import/first': 'off',
+      'react/display-name': 'off',
+      'react-hooks/globals': 'off',
+      'react-hooks/immutability': 'off',
+    },
+  },
+  {
     files: ['lib/motion.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },

@@ -109,7 +109,7 @@ function MutedRoomsContent() {
     muted.rooms.length > 0 && muted.partial ? (
       <View style={styles.partial} testID="muted-rooms-partial">
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.foot]}>Some rooms didn’t load.</Text>
-        <Button kind="tertiary" size="sm" label="Try again" onPress={muted.refresh} />
+        <Button kind="tertiary" size="sm" label="Try again" onPress={muted.refresh} style={styles.centred} />
       </View>
     ) : muted.rooms.length > 0 && (muted.scanning || muted.capped) ? (
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.foot]}>{muted.scanning ? 'Checking more rooms…' : CAPPED_NOTE}</Text>
@@ -145,6 +145,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: SPACE.gutter, gap: SPACE.md },
   emptyContent: { flexGrow: 1 },
   foot: { color: COLOR.textTertiary, textAlign: 'center', paddingVertical: SPACE.lg },
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   partial: { alignItems: 'center' },
   skeletons: { gap: SPACE.lg },
   skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },

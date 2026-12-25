@@ -1,7 +1,9 @@
 /**
  * What the shipped bundle must never carry, kept from `paywallGuards.test.ts` when Blend'n+ was deleted (SCRUM-1178,
- * launch gate 5): the RevenueCat SDK and `lib/purchases.ts` stay until task 04, so the guards on them stay too.
+ * launch gate 5). The RevenueCat SDK went after it: 1.0 sells nothing, and the SDK alone put Android's `BILLING`
+ * permission in the manifest and a purchase framework in the iOS app.
  *
+ * - **No purchase SDK:** not a dependency, not a pod, not imported.
  * - **MN-G03 (client):** nothing is sold outside the App Store and Google Play (guideline 3.1.1): no Razorpay anywhere in
  *   the app, no Razorpay or web-billing dependency, and no RevenueCat web checkout.
  * - **Review LOW:** the server's RevenueCat secret key never ships.
@@ -22,6 +24,24 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 const SOURCES = [...walk('app'), ...walk('components'), ...walk('lib')]
+
+describe('1.0 carries no purchase SDK', () => {
+  const PURCHASE_SDK = /react-native-purchases|@revenuecat\/|react-native-iap|expo-in-app-purchases/
+
+  it('not in package.json, nor brought in by another package', () => {
+    expect(read('package.json')).not.toMatch(PURCHASE_SDK)
+    expect(read('package-lock.json')).not.toMatch(PURCHASE_SDK)
+  })
+
+  it('not among the pods, nor copied by the Xcode project', () => {
+    expect(read('ios/Podfile.lock')).not.toMatch(/RNPurchases|PurchasesHybridCommon|RevenueCat/)
+    expect(read('ios/blendn.xcodeproj/project.pbxproj')).not.toMatch(/PurchasesHybridCommon|RevenueCat/)
+  })
+
+  it('not imported, and no key for it is read', () => {
+    expect(SOURCES.filter((f) => PURCHASE_SDK.test(read(f)) || /REVENUECAT/.test(read(f)))).toEqual([])
+  })
+})
 
 describe('MN-G03: nothing is sold outside the stores', () => {
   it('no Razorpay anywhere in the app source', () => {

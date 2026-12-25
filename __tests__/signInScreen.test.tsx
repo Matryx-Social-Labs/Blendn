@@ -490,11 +490,10 @@ describe('an empty form (GO-15, D10)', () => {
     expect(mockSignIn).not.toHaveBeenCalled()
   })
 
-  it('the age asks for a number, not a yes (A31): "Age", a number pad, the rule as its hint', async () => {
+  it('the age asks for a number, not a yes (A31): "Age" and a number pad', async () => {
     await render(<SignIn />)
     await createAccount()
     expect(screen.getByTestId('sign-in-age-input').props.keyboardType).toBe('number-pad')
-    expect(screen.getByText('You need to be 18 or over to join.')).toBeTruthy()
   })
 })
 

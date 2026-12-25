@@ -92,7 +92,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
             {title}
           </Title>
         ) : (
-          <Text accessibilityRole="header" style={[font('heading', bold), styles.ink]} maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1}>
+          <Text accessibilityRole="header" style={[font('heading', bold, undefined, CONTROL_FONT_CAP), styles.ink]} maxFontSizeMultiplier={CONTROL_FONT_CAP} numberOfLines={1}>
             {title}
           </Text>
         )}

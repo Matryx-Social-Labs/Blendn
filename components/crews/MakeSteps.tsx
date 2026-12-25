@@ -173,7 +173,10 @@ function FriendPick({ friend, picked, capped, onToggle }: { friend: Friend; pick
           PICK_FILL,
         ]}
       >
-        <Glyph name="check" size={ICON.inline} color={COLOR.selectionInk} active play={picked} />
+        {/* Kept mounted so it can draw itself on the pick, and unseen until then: a dark check in an empty ring read as picked. */}
+        <View testID={`crew-pick-check-${friend.userId}`} style={picked ? undefined : styles.unpicked}>
+          <Glyph name="check" size={ICON.inline} color={COLOR.selectionInk} active play={picked} />
+        </View>
       </Animated.View>
     </Pressable>
   )
@@ -269,7 +272,8 @@ export function FriendsStep({ friends, picked, onToggle, onRetry, none = NO_FRIE
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             onEndReachedThreshold={1.5}
-            onEndReached={() => paging?.hasMore && paging.onMore()}
+            // A page that failed is asked again by Try again, never by the scroll: the foot's own change of height reads as reaching the end.
+            onEndReached={() => paging?.hasMore && !paging.moreFailed && paging.onMore()}
             ListFooterComponent={
               paging ? <PagedFooter loading={paging.loadingMore} failed={paging.moreFailed} onRetry={paging.onMore} testID="friend-pick-more" /> : null
             }
@@ -455,6 +459,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  unpicked: { opacity: 0 },
   capped: { opacity: OPACITY.disabled },
   note: { flexShrink: 1, textAlign: 'right' },
   footer: {

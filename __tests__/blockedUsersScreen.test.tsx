@@ -2,7 +2,7 @@
  * Blocked users at scale: a page at a time, the next on reaching the end, a failed page keeps what is on screen, and a
  * long list is virtualised. 0, 1, a handful, hundreds.
  */
-import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }))
@@ -407,6 +407,24 @@ it('an empty page with a cursor after it is followed on at once', async () => {
   await act(async () => fireEvent(screen.getByTestId('blocked-users-list'), 'endReached'))
   expect(await screen.findByText('Person 7')).toBeTruthy()
   expect(mockFetch.mock.calls.map((c) => c[0])).toEqual([null, 'c2', 'c3', 'c4'])
+})
+
+it('an unblock during a search takes one off what the search found', async () => {
+  jest.useRealTimers()
+  jest.mocked(unblockUser).mockResolvedValue({ success: true } as never)
+  mockFetch.mockResolvedValueOnce(ok(users(0, 50), 'c2', 1200))
+  await render(<BlockedUsers />)
+  await screen.findByText('Person 0', {}, { timeout: 3000 })
+  mockFetch.mockResolvedValueOnce(ok(users(900, 3), null, 3))
+  await act(async () => fireEvent.changeText(screen.getByTestId('blocked-search-input'), 'person 9'))
+  await screen.findByText('Person 900', {}, { timeout: 3000 })
+  expect(mockAnnounce).toHaveBeenCalledWith('3 found')
+  await fireEvent.press(screen.getByLabelText('Unblock Person 900'))
+  const sheet = mockShowSheet.mock.calls.at(-1)![0]
+  await act(async () => {
+    await sheet.actions[0].run()
+  })
+  await waitFor(() => expect(mockAnnounce).toHaveBeenLastCalledWith('2 found'))
 })
 
 describe('at scale (Me + settings A 06): the server\'s count, and a search past 20 that asks the server', () => {
