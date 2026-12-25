@@ -52,8 +52,13 @@ const MONOGRAM_HEIGHT = 96
 const MAP_FADE = '40%'
 /** Its least height, where the words and the buttons take the phone: the pin stays clear of the clock. */
 const MAP_MIN = 232
-/** The provider labels stop here: the system's Apple button beside them does not grow at all. */
-const PROVIDER_LABEL_CAP = 1.3
+/**
+ * Google's and email's labels. iOS draws Apple's button itself, label and all, at a size nobody can set and that never grows.
+ * So on iOS ours take the role that reads alike beside it at the default text size (SCRUM-1758). They still grow, to 22 pt: a
+ * person who sets larger text does not get smaller words for the sake of the match, so from there ours stand a little taller.
+ * If Apple's label changes size, these follow it. Android has no such button.
+ */
+const PROVIDER_LABEL = { ios: { role: 'heading', grows: 1.1 }, android: { role: 'button', grows: 1.3 } } as const
 /** Laid out: a sheet that opens now goes over the landing. */
 const markDrawn = () => setLandingUnder(true)
 /** The buttons rise 12 pt from 200 ms in, 40 ms apart (motion #1). */
@@ -73,6 +78,7 @@ function IndexInner() {
   // An account the server refused: a screen of its own, with no sign-in buttons on it (Flow 15 15.1 to 15.3).
   const accountState = useAccountState()
   const bold = useBoldText()
+  const providerLabel = Platform.OS === 'ios' ? PROVIDER_LABEL.ios : PROVIDER_LABEL.android
   const insets = useSafeAreaInsets()
   const settle = useSettleIn()
   // The email sheet is drawn over this screen rather than in its place (Flow 1c, option C, 2026-11-04).
@@ -423,7 +429,7 @@ function IndexInner() {
             ) : (
               <>
                 <GoogleMark />
-                <Text style={[font('button', bold), styles.googleLabel]} maxFontSizeMultiplier={PROVIDER_LABEL_CAP}>Continue with Google</Text>
+                <Text style={[font(providerLabel.role, bold), styles.googleLabel]} maxFontSizeMultiplier={providerLabel.grows}>Continue with Google</Text>
               </>
             )}
           </ScalePress>
@@ -476,7 +482,7 @@ function IndexInner() {
             style={[styles.emailButton, signingIn ? styles.dim : null]}
           >
             <Icon name="mail" size={ICON.control} color={COLOR.textPrimary} />
-            <Text style={[font('button', bold), styles.emailLabel]} maxFontSizeMultiplier={PROVIDER_LABEL_CAP}>Continue with email</Text>
+            <Text style={[font(providerLabel.role, bold), styles.emailLabel]} maxFontSizeMultiplier={providerLabel.grows}>Continue with email</Text>
           </ScalePress>
         </FadeInUp>
 

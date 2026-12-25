@@ -151,10 +151,19 @@ describe('the ways in', () => {
     expect(screen.getByText(/By continuing you/).props.children).toContain('\u00A0and ')
   })
 
-  it('Google and email say their name in the button role, 8 from their mark', async () => {
+  // Apple's button draws its own label on iOS: capitals 15 pt tall at every text size (measured, SCRUM-1758). Ours, at 0.754 of the
+  // font size, are within 1 pt of it at the default size (15.1). Above it they grow on, to 22 pt, and stand up to 1.6 pt taller:
+  // larger text never gets smaller words for the sake of the match.
+  it.each([
+    ['ios', TYPE.heading, 1.1],
+    ['android', TYPE.button, 1.3],
+  ] as const)('on %s Google and email say their name at the size that reads alike there, 8 from their mark', async (os, role, grows) => {
+    on(os)
     await draw()
     for (const label of ['Continue with Google', 'Continue with email']) {
-      expect(StyleSheet.flatten(screen.getByText(label).props.style)).toMatchObject({ fontFamily: TYPE.button.fontFamily, fontSize: TYPE.button.fontSize })
+      const words = screen.getByText(label)
+      expect(StyleSheet.flatten(words.props.style)).toMatchObject({ fontFamily: role.fontFamily, fontSize: role.fontSize })
+      expect(words.props.maxFontSizeMultiplier).toBe(grows)
       expect(StyleSheet.flatten(screen.getByLabelText(label).props.style).gap).toBe(8)
     }
   })
