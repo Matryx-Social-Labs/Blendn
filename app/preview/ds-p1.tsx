@@ -495,6 +495,8 @@ function TopBars() {
     ['rest', { title: 'Edit profile' }],
     ['large', { title: 'Settings', large: true }],
     ['large-condensed', { title: 'Settings', large: true, state: 'condensed' }],
+    ['large-save', { title: 'Edit profile', large: true, save: { onPress: noop } }],
+    ['large-action', { title: 'Notifications', large: true, actions: [{ icon: 'ellipsis', label: 'More', onPress: noop }] }],
     ['scrolled', { title: 'Edit profile', state: 'scrolled' }],
     ['condensed', { title: 'Edit profile', state: 'condensed' }],
     ['actions', { title: 'Friends', actions: [{ icon: 'user-plus', label: 'Add a friend', onPress: noop }] }],
@@ -513,7 +515,7 @@ function TopBars() {
     ],
   ] as const
   return (
-    <Section title="TopBar" note="A: 24 in, the hairline circle, the title 20 beside it · B (large): the bare chevron, the title 28 under it · the bar glass once scrolled · back is silent, Save plays H.primary">
+    <Section title="TopBar" note="A: 24 in, the hairline circle, the title 20 beside it · B (large): a 40 row, the bare chevron and actions, Save 72 × 40, the title 28 under it · the bar glass once scrolled · back is silent, Save plays H.primary">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-topbar-${state}`} style={[styles.topStage, state === 'scrolled' || state === 'condensed' ? styles.plate : null]}>
           <SafeAreaInsetsContext.Provider value={NO_INSETS}>

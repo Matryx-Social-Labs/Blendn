@@ -413,7 +413,8 @@ function UserProfileInner() {
             roomName: roomNameFrom(id, data),
             tonight: parseTonight((data as { tonight?: unknown }).tonight),
           }
-        } else {
+        // Never for yourself: the fallback carries no `identityVisible`, and would tell you that you have not revealed who you are.
+        } else if (id !== authUser?.id) {
           const fallbackResult = await apiClient.getProfile(id)
           // Gone only if the fallback agrees: it exists for older servers.
           gone = gone && isGone(fallbackResult)

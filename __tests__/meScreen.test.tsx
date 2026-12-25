@@ -2,9 +2,12 @@
  * The Me tab on the design system (Flow 6 `me`): its states render, its circles go where the frame puts them, and the entrance
  * is the DS list-enter (28 ms apart, capped), not the old 70 ms × 9.
  */
+import { readFileSync } from 'fs'
+import { join } from 'path'
+
 import { SHOWN_TO_NOBODY } from '../components/profile/MeBadges'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const mockPush = jest.fn()
@@ -41,7 +44,8 @@ jest.mock('../lib/crewsApi', () => ({
 /* eslint-disable import/first */
 import Profile from '../app/(tabs)/profile'
 import { apiClient } from '../lib/apiClient'
-import { SIZE, SPACE } from '../lib/design/tokens'
+import { COLOR, FONT_FAMILY, SIZE, SPACE } from '../lib/design/tokens'
+import { H } from '../lib/haptics'
 import { queryCache } from '../lib/queryCache'
 import * as FadeInUpModule from '../components/motion/FadeInUp'
 import { noteReturn } from '../lib/backFromBackground'
@@ -92,8 +96,8 @@ it('draws the frame: name, circles, requests, crews with its count and dot, stat
   expect(screen.queryByLabelText('9 Friends')).toBeNull()
   await screen.findByTestId('nights-grid')
   // What you entered stays visible on your own page: your job and education under About.
-  expect(screen.getByLabelText('work, Product designer')).toBeTruthy()
-  expect(screen.getByLabelText('education, NID Ahmedabad')).toBeTruthy()
+  expect(screen.getByLabelText('Work, Product designer')).toBeTruthy()
+  expect(screen.getByLabelText('Education, NID Ahmedabad')).toBeTruthy()
   // Hosted is left out at zero.
   expect(screen.queryByLabelText(/Hosted/)).toBeNull()
 })
@@ -172,9 +176,9 @@ it('Settings and Add friends are the bar circles, and go where they say', async 
   api.getMyAttendance.mockResolvedValue({ success: true, data: { events: [] } } as never)
   await render(<Profile />)
   await screen.findByLabelText('Sam, 28')
-  await fireEvent.press(screen.getByLabelText('Settings'))
+  await userEvent.press(screen.getByLabelText('Settings'))
   expect(mockPush).toHaveBeenCalledWith('/settings')
-  await fireEvent.press(screen.getByLabelText('Add friends'))
+  await userEvent.press(screen.getByLabelText('Add friends'))
   expect(mockPush).toHaveBeenCalledWith('/friends/add')
 })
 
@@ -191,6 +195,122 @@ it.each([0, 24, 34])('Android, bottom inset %i: the foot of the page is above th
   // The docked bar is `62 + max(inset, 8)` from the screen's foot (`tabBarHeight`); the page reserves `inset + clearance + gutter`.
   const barHeightFromFoot = SIZE.tabBar + Math.max(inset, SPACE.sm)
   expect(inset + 98 + SPACE.xl - barHeightFromFoot).toBeGreaterThanOrEqual(SPACE.xl)
+})
+
+// D-070, SCRUM-1602: Me as mock-up 05 draws it, on the kit's 402 pt frame at the default text size.
+describe('mock-up 05', () => {
+  const window = Dimensions.get('window')
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)
+  const styleOf = (label: string) => StyleSheet.flatten(screen.getByLabelText(label).props.style)
+  const NO_NIGHTS = { success: true, data: { events: [] } }
+  const mount = async (data: object = {}) => {
+    api.getPublicProfile.mockResolvedValue({ ...PROFILE, data: { ...PROFILE.data, ...data } } as never)
+    api.getMyAttendance.mockResolvedValue(NO_NIGHTS as never)
+    await render(<Profile />)
+    await screen.findByLabelText('Sam, 28')
+  }
+  const os = Platform.OS
+  beforeEach(() => Dimensions.set({ window: { ...window, width: 402, fontScale: 1 }, screen: { ...window, width: 402, fontScale: 1 } }))
+  afterEach(() => {
+    Dimensions.set({ window, screen: window })
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
+  })
+
+  it.each([['ios', 44], ['android', 48]] as const)('%s: two bare glyphs in 40 boxes, the last one on the gutter, touch still %i, and the photo 8 under them', async (platform, target) => {
+    Object.defineProperty(Platform, 'OS', { value: platform, configurable: true })
+    await mount()
+    for (const name of ['Add friends', 'Settings']) {
+      expect(styleOf(name)).toMatchObject({ width: 40, height: 40 })
+      expect(screen.queryByTestId(`me-bar-${name}-ring`, { includeHiddenElements: true })).toBeNull()
+      const slop = screen.getByLabelText(name).props.hitSlop
+      expect(40 + slop.left + slop.right).toBe(target)
+    }
+    // The 24 glyph is 8 inside its box: 16 of padding puts it on the 24 gutter.
+    expect(flat('me-bar').paddingHorizontal + 8).toBe(SPACE.gutter)
+    expect(StyleSheet.flatten(screen.getByTestId('me-scroll').props.contentContainerStyle).paddingTop).toBe(59 + 2 + 40 + 8)
+  })
+
+  it('the name, the age and the joined date are one Satoshi, the date tabular; nothing in the block is mono', async () => {
+    await mount()
+    const fonts = screen.getByTestId('me-identity').queryAll((n) => n.type === 'Text').map((n) => StyleSheet.flatten(n.props.style).fontFamily)
+    expect(fonts.length).toBeGreaterThan(3)
+    expect(fonts.filter((f) => !f?.startsWith('Satoshi'))).toEqual([])
+    expect(screen.getByText('Sam, 28')).toBeTruthy()
+    expect(screen.getByText('Bengaluru · Joined Mar 2025')).toBeTruthy()
+    expect(flat('me-where')).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 14, lineHeight: 20, color: COLOR.textSecondary, fontVariant: ['tabular-nums'] })
+  })
+
+  it('the photo is 88 with no ring; its badge is 32 with a 16 glyph, 4 outside the corner', async () => {
+    await mount()
+    expect(screen.getByTestId('me-face', { includeHiddenElements: true })).toBeTruthy()
+    for (const ring of ['ring', 'halo']) expect(screen.queryByTestId(`me-face-${ring}`, { includeHiddenElements: true })).toBeNull()
+    expect(flat('me-photo-badge')).toMatchObject({ width: 32, height: 32, right: -4, bottom: -4, borderWidth: 2, borderColor: COLOR.ink, backgroundColor: COLOR.surfaceRaised })
+    expect(screen.getByTestId('me-photo-badge', { includeHiddenElements: true }).queryAll((n) => n.type === 'RNSVGSvgView').map((n) => n.props.bbWidth)).toEqual([16])
+  })
+
+  it('Edit profile is the gradient and See as others do the neutral, each half the width, 8 apart, both silent', async () => {
+    const primary = jest.spyOn(H, 'primary').mockImplementation(() => {})
+    await mount()
+    expect(screen.getByTestId('me-edit-fill', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.queryByTestId('me-preview-fill', { includeHiddenElements: true })).toBeNull()
+    expect(flat('me-actions')).toMatchObject({ flexDirection: 'row', gap: 8, marginTop: 16 })
+    for (const id of ['me-edit', 'me-preview']) expect(StyleSheet.flatten(screen.getByTestId(id).parent!.props.style)).toMatchObject({ flex: 1 })
+    await fireEvent(screen.getByTestId('me-edit'), 'pressIn')
+    expect(primary).not.toHaveBeenCalled()
+  })
+
+  it('the pair stacks when its longer label does not fit half the width, and not before', async () => {
+    await mount()
+    const label = (width: number) => fireEvent(screen.getByTestId('me-preview-measure', { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 20 } } })
+    // 354 of column: half is 173, less 32 of padding, the 16 glyph and its 8 gap: 117 for the words.
+    await label(117)
+    expect(flat('me-actions').flexDirection).toBe('row')
+    // The label it measures lies over Edit profile and must take no tap there; Android gives one to a clear Text (a `pointerEvents` on the Text itself is ignored).
+    expect(screen.getByTestId('me-preview-measure-box', { includeHiddenElements: true }).props.pointerEvents).toBe('none')
+    // It grows as the button's own label does.
+    const cap = (n: { props: { maxFontSizeMultiplier?: number } }) => n.props.maxFontSizeMultiplier
+    const [words, copy] = screen.getAllByText('See as others do', { includeHiddenElements: true })
+    expect(cap(words)).toBe(cap(copy))
+    await label(117.5)
+    expect(flat('me-actions').flexDirection).toBe('column')
+    // A stacked button spans the column at its own height: `flex: 1` in a column would flatten it.
+    expect(StyleSheet.flatten(screen.getByTestId('me-edit').parent!.props.style).flex).toBeUndefined()
+  })
+
+  it('with no photo, Add a photo is the one gradient and Edit profile steps back to the neutral', async () => {
+    await mount({ photos: [] })
+    await screen.findByText('Finish your profile')
+    expect(screen.queryByTestId('me-edit-fill', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('16 between sections, 8 between the buttons and the rows; the page is flat ink', async () => {
+    await mount()
+    expect(StyleSheet.flatten(screen.getByTestId('me-scroll').props.contentContainerStyle).gap).toBe(16)
+    // 8 less than the page's 16, on the group's own wrapper.
+    const above: unknown[] = []
+    for (let n = screen.getByTestId('friends-row').parent; n && n.props.testID !== 'me-scroll'; n = n.parent) above.push(StyleSheet.flatten(n.props.style)?.marginTop)
+    expect(above.filter((m) => m !== undefined)).toEqual([-8])
+    const source = readFileSync(join(__dirname, '../app/(tabs)/profile.tsx'), 'utf8')
+    expect(source).not.toMatch(/\bGrain\b/)
+    // Friends is two people, Crews the round pair (lucide `users` and `users-round` in the mock-up).
+    expect(source).toMatch(/testID="crews-row"\s+icon=\{crewStack\.length \? undefined : 'users-round'\}/)
+  })
+
+  it('the counts on Friends and Crews are Satoshi with tabular figures', async () => {
+    await mount()
+    for (const count of ['9', '2']) {
+      const texts = (await screen.findAllByText(count, { includeHiddenElements: true })).map((t) => StyleSheet.flatten(t.props.style))
+      expect(texts).toContainEqual(expect.objectContaining({ fontFamily: FONT_FAMILY.brand[400], fontSize: 14, fontVariant: ['tabular-nums'], color: COLOR.textSecondary }))
+    }
+  })
+
+  it('your job and education are labelled in sentence case, 12 in the quiet grey, not in mono capitals', async () => {
+    await mount()
+    for (const label of ['Work', 'Education']) {
+      expect(StyleSheet.flatten(screen.getByText(label, { includeHiddenElements: true }).props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 12, color: COLOR.textTertiary })
+    }
+    expect(screen.getByLabelText('Work, Product designer')).toBeTruthy()
+  })
 })
 
 describe('back from the background (motion #49): what arrives in the catch-up is simply there', () => {

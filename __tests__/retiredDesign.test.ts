@@ -121,7 +121,6 @@ const LABEL_RATCHET: readonly string[] = [
   'components/ds/VenuePass.tsx',
   'components/offer/OfferSections.tsx',
   'components/places/PlacesHeader.tsx',
-  'components/profile/MemoryTile.tsx',
   'components/profile/ProfileSections.tsx',
   'components/pulse/CityPicker.tsx',
   'components/pulse/NearbyRow.tsx',

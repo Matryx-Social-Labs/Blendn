@@ -11,6 +11,9 @@ import { IconButton } from './IconButton'
 import { Title } from './Title'
 import { CONTROL_FONT_CAP, font, useBoldText, useIncreaseContrast, useLargeText } from './shared'
 
+/** The large bar's Save (mock-up 09): 72 × 40. */
+const SAVE_MIN_WIDTH = 72
+
 /** rest: no bar, straight on the body · scrolled: the bar glass behind · condensed: a 17 pt centred title. */
 export type TopBarState = 'rest' | 'scrolled' | 'condensed'
 
@@ -24,14 +27,14 @@ export type TopBarProps = {
   /** The screen decides from its scroll offset. */
   state?: TopBarState
   /**
-   * Header mode B (D-070, mock-ups 06–10): a bare chevron, and the title large (28/36) under the row, left-aligned. Without
-   * it, mode A (mock-ups 11–21): the hairline circle and the title in `heading` beside it.
+   * Header mode B (D-070, mock-ups 06–10): a 40 pt row (a bare chevron, bare actions, a 40 pt Save), and the title large
+   * (28/36) under it, left-aligned. Without it, mode A (mock-ups 11–21): the hairline circle and the title in `heading` beside it.
    */
   large?: boolean
   onBack: () => void
   /** The leading circle is a ✕ named Close, for a screen presented as a modal (Flow 3 `prefs`, Flow 12 `page`), not a back arrow. */
   close?: boolean
-  /** Glass circles on the right, named by what they do. */
+  /** Circles on the right, bare glyphs in mode B, named by what they do. */
   actions?: readonly { icon: IconName; label: string; onPress: () => void }[]
   /**
    * Where you are in a short run of steps ("2 of 3", Rate: the night, then each person): Geist Mono 13/20, `textSecondary`,
@@ -59,7 +62,7 @@ export type TopBarProps = {
  * (through <Material>). Increase Contrast: the 50% hairline under the bar
  * (the circles draw their own).
  *
- * Save is the 48 pt `md` button: Button has no 44.
+ * Save is as tall as the row: 44 / 48 in mode A, the 40 pt `pill` in mode B.
  */
 export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeTitle = false, onBack, close = false, actions = [], progress, save, testID }: TopBarProps) {
   const android = Platform.OS === 'android'
@@ -67,6 +70,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const circle = android ? SIZE.circleButtonAndroid : SIZE.circleButton
+  const rowHeight = largeTitle ? SIZE.circleButtonSm : circle
   const condensed = state === 'condensed'
   // The circle row starts at the safe-area top, as every frame draws it (`lib/barGeometry`).
   const top = barTop(insets.top)
@@ -106,7 +110,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
           {contrast ? <View testID={testID && `${testID}-bar-contrast`} style={styles.contrast} /> : null}
         </View>
       ) : null}
-      <View testID={testID && `${testID}-row`} style={[styles.row, { minHeight: largeTitle ? SIZE.circleButtonSm : circle }, large && styles.rowTop]}>
+      <View testID={testID && `${testID}-row`} style={[styles.row, { minHeight: rowHeight }, large && styles.rowTop]}>
         {largeTitle ? (
           <View testID={testID && `${testID}-back-box`} style={styles.bareBack}>
             <IconButton tier="bare" size="sm" icon={backIcon} accessibilityLabel={backLabel} onPress={onBack} testID={testID && `${testID}-back`} />
@@ -117,11 +121,20 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
         <View testID={testID && `${testID}-titles`} style={[styles.titles, levelWithTitle]}>
           {largeTitle ? null : titles}
         </View>
-        <View testID={testID && `${testID}-right`} onLayout={(e) => setRightWidth(e.nativeEvent.layout.width)} style={styles.right}>
+        <View testID={testID && `${testID}-right`} onLayout={(e) => setRightWidth(e.nativeEvent.layout.width)} style={[styles.right, largeTitle && !save && styles.bareRight]}>
           {actions.map((a) => (
-            <IconButton key={a.label} icon={a.icon} accessibilityLabel={a.label} onPress={a.onPress} />
+            <IconButton key={a.label} tier={largeTitle ? 'bare' : 'control'} size={largeTitle ? 'sm' : 'md'} icon={a.icon} accessibilityLabel={a.label} onPress={a.onPress} />
           ))}
-          {save ? <Button label="Save" size={android ? "md" : "raised"} onPress={save.onPress} loading={save.saving} disabled={save.disabled} /> : null}
+          {save ? (
+            <Button
+              label="Save"
+              size={largeTitle ? 'pill' : android ? 'md' : 'raised'}
+              onPress={save.onPress}
+              loading={save.saving}
+              disabled={save.disabled}
+              style={largeTitle && styles.save}
+            />
+          ) : null}
         </View>
       </View>
       {largeTitle && titles ? (
@@ -130,7 +143,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
         </View>
       ) : null}
       {progress ? (
-        <View pointerEvents="none" style={[styles.condensed, styles.pagerRow, { top, height: circle, left: inset, right: inset }]}>
+        <View pointerEvents="none" style={[styles.condensed, styles.pagerRow, { top, height: rowHeight, left: inset, right: inset }]}>
           <Text
             testID={testID && `${testID}-progress`}
             accessibilityLabel={`Step ${progress}`}
@@ -142,7 +155,7 @@ export function TopBar({ title, sub, subLines = 2, state = 'rest', large: largeT
         </View>
       ) : null}
       {condensed && title ? (
-        <View testID={testID && `${testID}-condensed`} pointerEvents="none" style={[styles.condensed, { top, height: circle, left: inset, right: inset }]}>
+        <View testID={testID && `${testID}-condensed`} pointerEvents="none" style={[styles.condensed, { top, height: rowHeight, left: inset, right: inset }]}>
           <Text
             accessibilityRole="header"
             style={[font('bodyStrong', bold, FONT_FAMILY.brand[500]), styles.ink, styles.centre]}
@@ -178,6 +191,8 @@ const styles = StyleSheet.create({
   titles: { flex: 1, minWidth: 0 },
   // The 40 pt box is 8 wider than its 24 glyph each side: pulled back 8, the chevron sits on the title's edge (mock-ups 06–10).
   bareBack: { marginLeft: -SPACE.sm },
+  bareRight: { marginRight: -SPACE.sm },
+  save: { minWidth: SAVE_MIN_WIDTH },
   large: { marginTop: SPACE.sm },
   ink: { color: COLOR.textPrimary },
   sub: { color: COLOR.textSecondary },

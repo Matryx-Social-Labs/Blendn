@@ -34,5 +34,5 @@ export const barHeight = (insetTop: number, android: boolean): number => barTop(
 export const largeBarHeight = (insetTop: number): number =>
   barTop(insetTop) + SIZE.circleButtonSm + SPACE.sm + TYPE.title.lineHeight + BAR_BOTTOM
 
-/** Where the circles end (the Me page's column, the hero's pips are measured from here). */
+/** Where the circles end (the hero's pips are measured from here). */
 export const barCircleBottom = (insetTop: number, android: boolean): number => barTop(insetTop) + barCircle(android)

@@ -2,8 +2,8 @@
  * Edit profile on the design system (Flow 6 `edit`): the cards in the frame's order, the loading frame at its final geometry, Goals and
  * Looking for as DS chips with an Add sheet, and Save held while offline.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { ScrollView, StyleSheet, TextInput } from 'react-native'
 
 let mockOffline = false
 jest.mock('../lib/networkStatus', () => ({
@@ -48,9 +48,12 @@ jest.mock('../lib/apiClient', () => ({
 }))
 
 /* eslint-disable import/first */
+import { router } from 'expo-router'
 import EditProfile, { JOB_TITLE_LABEL } from '../app/edit-profile'
 import { WORK_FIELD_HINT } from '../components/profile/MatchingFields'
 import { apiClient } from '../lib/apiClient'
+import { COLOR, MAX_FONT_SCALE, RADIUS } from '../lib/design/tokens'
+import { atScale, resetScale } from './helpers/ax'
 /* eslint-enable import/first */
 
 const api = apiClient as jest.Mocked<typeof apiClient>
@@ -68,7 +71,7 @@ beforeEach(() => {
 it('draws the cards in Me + settings A order: you first, then About, matching, what is shown when shared, details last', async () => {
   await render(<EditProfile />)
   await screen.findByDisplayValue('Sam')
-  const titles = screen.getAllByRole('header').map((h) => h.props.children)
+  const titles = screen.getAllByRole('header').map((h) => h.props.accessibilityLabel)
   const order = ['You', 'About', 'Matching · seen in rooms of 8+', 'Shown when you share one', 'Details', 'Goals', 'Looking for']
   // Negative control: the old order (matching before your name) fails this.
   expect(titles.filter((t: string) => order.includes(t))).toEqual(order)
@@ -404,13 +407,147 @@ it('stops the page scrolling while a photo is in the hand', async () => {
   expect(scroll().props.scrollEnabled).toBe(true)
 })
 
-it('a card’s label starts on its sets’ labels’ edge, and the about-you row’s title fits one line (r7 L8)', async () => {
-  const { StyleSheet } = require('react-native')
-  const { SPACE } = require('../lib/design/tokens')
+/** Every style from a node up to the page's scroll, itself included. */
+const stylesUpToThePage = (node: ReturnType<typeof screen.getByText>) => {
+  const found = []
+  for (let n: typeof node | null = node; n && n.props.testID !== 'edit-profile-scroll'; n = n.parent) found.push(StyleSheet.flatten(n.props.style) ?? {})
+  return found
+}
+
+describe('as mock-up 09 draws it (D-070)', () => {
+  beforeEach(() => atScale(1))
+  afterEach(resetScale)
+  const page = () => StyleSheet.flatten(screen.getByTestId('edit-profile-scroll').props.contentContainerStyle)
+
+  it('the title is large, under the arrow and beside Save, over a page that starts 16 under it', async () => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(StyleSheet.flatten(within(screen.getByTestId('edit-profile-top-large')).getByText('Edit profile').props.style)).toMatchObject({ fontSize: 28, lineHeight: 36 })
+    expect(StyleSheet.flatten(screen.getByTestId('edit-profile-bar').props.style)).toMatchObject({ position: 'absolute', top: 0 })
+    // No status bar in this suite: 2, the arrow's 40, 8, the title's 36, and 16.
+    expect(page().paddingTop).toBe(102)
+  })
+
+  it('the bar is read before the page it stands over (U-M15)', async () => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(within(screen.getByTestId('edit-profile-bar')).getByRole('header')).toBe(screen.getAllByRole('header')[0])
+    expect(StyleSheet.flatten(screen.getByTestId('edit-profile-bar').props.style).zIndex).toBe(1)
+  })
+
+  it('a title that grew takes the page down with it', async () => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    await fireEvent(screen.getByTestId('edit-profile-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 402, height: 155 } } })
+    // The bar holds 10 under its title, so 6 more is the same 16.
+    expect(page().paddingTop).toBe(161)
+  })
+
+  it('a section is a 20 pt heading, 16 over it and 8 under, on the page itself: no card', async () => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(StyleSheet.flatten(screen.getByText('You').props.style)).toMatchObject({ fontSize: 20, lineHeight: 28, color: COLOR.textPrimary })
+    expect(page().gap).toBe(16)
+    expect(StyleSheet.flatten(screen.getByTestId('edit-profile-you').props.style).gap).toBe(8)
+    for (const title of ['You', 'Matching · seen in rooms of 8+', 'Details']) {
+      for (const style of stylesUpToThePage(screen.getByText(title))) {
+        expect(style.backgroundColor ?? 'transparent').toBe('transparent')
+        expect(style.padding ?? 0).toBe(0)
+      }
+    }
+  })
+
+  it.each(['name', 'age', 'location', 'occupation', 'education', 'phone'])('%s is the compact field, 52 tall', async (field) => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(StyleSheet.flatten(screen.getByTestId(`edit-profile-${field}-box`).props.style).height).toBe(52)
+  })
+
+  it('fields sit 8 apart, and the line on who sees the college stays with its field', async () => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    const gapAround = (id: string) => StyleSheet.flatten(screen.getByTestId(id).parent?.props.style)?.gap
+    expect(gapAround('edit-profile-name')).toBe(8)
+    // 4, and the line's own 4 over it: nearer Education over it than Phone under it.
+    expect(gapAround('who-sees-college')).toBe(4)
+  })
+
+  it('the rows are the list’s, 72 tall on the page’s own edge', async () => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    for (const id of ['edit-profile-matching-into', 'edit-profile-matching-do', 'edit-profile-matching-open', 'edit-profile-about-you']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ minHeight: 72, paddingHorizontal: 0 })
+    }
+  })
+
+  // `userEvent` sends the view the whole touch, as a finger does; `fireEvent` only calls the handler. Neither sees what is drawn over a control: the device shows that.
+  it('Back, Save, the three rows and the way to About you all take a press where they stand', async () => {
+    api.updateProfile.mockResolvedValue({ success: true } as never)
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    await userEvent.press(screen.getByTestId('edit-profile-about-you'))
+    expect(router.push).toHaveBeenCalledWith('/edit-about-you')
+    await userEvent.press(screen.getByRole('button', { name: 'Back' }))
+    expect(router.back).toHaveBeenCalledTimes(1)
+    await fireEvent.changeText(screen.getByTestId('edit-profile-location'), 'Mysuru')
+    await userEvent.press(screen.getByText('Save'))
+    await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith('me', expect.objectContaining({ location: 'Mysuru' })))
+  })
+
+  it.each(['into', 'do', 'open'] as const)('the matching row "%s" takes a press and opens its sheet', async (row) => {
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(screen.queryByText('Done')).toBeNull()
+    await userEvent.press(screen.getByTestId(`edit-profile-matching-${row}`))
+    expect(await screen.findByText('Done')).toBeTruthy()
+  })
+
+  it('while it loads, a field’s shape is the field: 52 tall at its radius', async () => {
+    api.getProfile.mockReturnValue(new Promise(() => {}))
+    await render(<EditProfile />)
+    const boxes = screen.getAllByTestId('fields-skeleton').flatMap((f) => f.children).map((f) => StyleSheet.flatten((f as unknown as { children: { props: { style: object } }[] }).children[1].props.style))
+    expect(boxes).toHaveLength(6)
+    for (const box of boxes) expect(box).toMatchObject({ height: 52, borderRadius: RADIUS.button })
+  })
+})
+
+describe('the keyboard and a refused Save, with the bar over the page', () => {
+  afterEach(resetScale)
+
+  // Task 01's hold: with the keyboard up, "Where you are" ended 13 pt under its top edge. iOS brings the text input clear, not the
+  // box around it, so the page asks for the box's foot and the notes that hang under it.
+  it.each([
+    [1, 72],
+    [3.571, Math.round(72 * MAX_FONT_SCALE.meta)],
+  ])('at text size %s the focused field is kept %s over the keyboard: its box and its notes', async (scale, room) => {
+    await atScale(scale)
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    expect(screen.getByTestId('edit-profile-scroll').props.bottomOffset).toBe(room)
+  })
+
+  it('a refused Save brings "You" to just under the bar, not behind it, and never writes', async () => {
+    await atScale(1)
+    const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (o: object) => void }, 'scrollTo').mockImplementation(() => {})
+    await render(<EditProfile />)
+    await screen.findByDisplayValue('Sam')
+    await fireEvent(screen.getByTestId('edit-profile-you'), 'layout', { nativeEvent: { layout: { x: 0, y: 494, width: 354, height: 280 } } })
+    await fireEvent.changeText(screen.getByTestId('edit-profile-name-input'), ' ')
+    const focus = jest.spyOn(TextInput.prototype, 'focus')
+    await userEvent.press(screen.getByText('Save'))
+    // The field to fix has the cursor: a TextField that dropped its ref would leave it on Save.
+    expect((focus.mock.contexts as unknown as { props: { testID?: string } }[]).map((c) => c.props.testID)).toEqual(['edit-profile-name-input'])
+    focus.mockRestore()
+    // 98 is the bar's 96 and the 2 a page under it starts at.
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 494 - 98 }))
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    scrollTo.mockRestore()
+  })
+})
+
+it('names the way to the about-you screen in one line (r7 L8)', async () => {
   await render(<EditProfile />)
   await screen.findByDisplayValue('Sam')
-  // FieldLabel's 4 pt inset, the one every set label inside the card has.
-  expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Matching · seen in rooms of 8+' }).props.style).paddingLeft).toBe(SPACE.xs)
   expect(screen.getByText('Languages, home & more')).toBeTruthy()
 })
 
@@ -471,6 +608,16 @@ describe('who sees each field on Edit profile (YOU-07, 14.0)', () => {
     await fireEvent.press(screen.getByText('Done'))
     expect(screen.getByTestId('who-sees-college').props.accessibilityLabel).toBe('Shown only after you reveal yourself.')
   })
+})
+
+it('the section titles and the interests line start on their fields’ labels’ edge, as mock-up 09 draws them (item 20b)', async () => {
+  await render(<EditProfile />)
+  await screen.findByDisplayValue('Sam')
+  for (const name of ['You', 'Matching · seen in rooms of 8+', 'Details']) {
+    expect(StyleSheet.flatten(screen.getByRole('header', { name }).props.style).paddingLeft ?? 0).toBe(0)
+  }
+  await openRow('into')
+  expect(StyleSheet.flatten((await screen.findByTestId('edit-profile-interests-floor')).props.style).paddingLeft).toBeUndefined()
 })
 
 describe('dating is not an intent (D-002, SCRUM-1192)', () => {

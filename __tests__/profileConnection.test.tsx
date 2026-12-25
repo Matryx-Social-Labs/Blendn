@@ -521,6 +521,8 @@ describe('one profile body', () => {
     api.getProfile.mockResolvedValue({ success: true, data: { name: 'Ben', interests: [], profile: { age: 29, location: 'Bengaluru', photos: ['https://cdn/ben.jpg'] } } } as never)
     await render(<UserProfile />)
     expect(await screen.findByText('Someone')).toBeTruthy()
+    // Only your own id skips it (D-088).
+    expect(api.getProfile).toHaveBeenCalledWith(mockParams.id)
     expect(screen.queryByText(/29|Bengaluru/)).toBeNull()
     expect(screen.queryByTestId('hero-subtitle')).toBeNull()
   })
@@ -542,6 +544,18 @@ describe('one profile body', () => {
     expect(await screen.findByText(SELF_PREVIEW)).toBeTruthy()
     fireEvent.press(screen.getByTestId('profile-self-edit'))
     expect(router.push).toHaveBeenCalledWith('/edit-profile')
+  })
+
+  it('your own page that did not load says so: never the fallback, which would call you unrevealed (D-088)', async () => {
+    mockParams = { id: 'u_me' }
+    api.getPublicProfile.mockResolvedValue({ success: false, error: 'down' })
+    // It would answer, and must not be asked.
+    api.getProfile.mockResolvedValue({ success: true, data: { name: 'Ben', interests: [], profile: {} } } as never)
+    await render(<UserProfile />)
+    expect(await screen.findByText('This profile didn’t load')).toBeTruthy()
+    expect(screen.getByText('Try again')).toBeTruthy()
+    expect(screen.queryByText(/hasn’t revealed who they are yet/)).toBeNull()
+    expect(api.getProfile).not.toHaveBeenCalled()
   })
 
   it('your own profile is the violet world (you), not rose: its Edit is lit (rc7 D11; board C: one positive look)', async () => {

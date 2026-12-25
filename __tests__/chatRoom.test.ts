@@ -167,10 +167,11 @@ describe('the room opens the chat in front of itself', () => {
   })
 })
 
-describe('the Me tab is your profile, with no separate preview', () => {
+describe('one way to a page of yourself: the row on the Shown side; Me is still where you edit (D-088)', () => {
   /*
    * It was a control panel whose Preview button opened `app/user/[id].tsx` in
-   * its `'self'` mode. Two screens for one person was one too many: the
+   * its `'self'` mode. The one way there now is the row on the sheet's
+   * Shown side (`SeeAsOthersSheet`), never a button on this page: the
    * parts only Preview had (bio, interests) now render here, through the
    * same `ProfileSections` pieces that screen uses.
    */
@@ -193,10 +194,10 @@ describe('the Me tab is your profile, with no separate preview', () => {
     expect(src).toContain("label: 'Settings'")
   })
 
-  it('puts the header flat on the page: the name as the DS title (word fit, never clamped), and Edit profile as the DS lit button', () => {
+  it('puts the header flat on the page: the name as the DS title (word fit, never clamped), and Edit profile the gradient until Add a photo is', () => {
     const me = codeOnly(read('components/profile/MeSections.tsx'))
     expect(me).toContain('<Title testID="me-name"')
-    expect(me).toContain('<Button kind="lit" size="md" icon="pencil" label="Edit profile"')
+    expect(me).toContain('<Button kind={photo ? \'primary\' : \'secondary\'} size="md" icon="pencil" label="Edit profile"')
     expect(OWN()).not.toContain('surfaceMedia')
   })
 
@@ -221,7 +222,7 @@ describe('the Me tab is your profile, with no separate preview', () => {
     const src = OWN()
     const nights = codeOnly(read('components/profile/NightsOut.tsx'))
     expect(nights).toContain('(n > 0 ? `${n.toLocaleString(\'en-US\')} hosted` : null)')
-    expect(nights).toContain('countStyle="lit"')
+    expect(nights).not.toContain('countStyle')
     expect(src).not.toContain('StatsCard')
     expect(src).toContain("router.navigate('/going')")
   })

@@ -221,7 +221,7 @@ describe('the hero with no cover, and the rows’ edge (r7 M6, L1)', () => {
     const out = screen.getByRole('button', { name: 'Check out' })
     expect(out.props.accessibilityHint).toBe('You leave the room and its chat.')
     expect(isLitControl(out)).toBe(false)
-    expect(StyleSheet.flatten(out.props.style).backgroundColor).toBe(COLOR.surface)
+    expect(StyleSheet.flatten(out.props.style).backgroundColor).toBe(COLOR.surfaceRaised)
     expect(screen.getByText('You leave the room and its chat.')).toBeTruthy()
   })
 })

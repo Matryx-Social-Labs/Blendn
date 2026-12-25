@@ -185,13 +185,31 @@ export function splitTierB(body: Record<string, unknown>): { tierB: Record<strin
 
 export type TierBField = 'languages' | 'homeState' | 'sign'
 
-/** The sentence under a field the server refused: the limit is three changes a day, so "tomorrow" is the honest retry. */
-export const TIER_B_LIMIT_LINE = 'Not saved: you’ve changed this three times today. Try again tomorrow.'
-export const TIER_B_RETRY_LINE = 'Not saved. Try again.'
+/** Said when the server refused at its limit and sent no sentence of its own. */
+const TIER_B_LIMIT_LINE = 'Not saved. Try again tomorrow.'
+const TIER_B_RETRY_LINE = 'Not saved. Try again.'
+/** What `apiClient` writes when a refusal has no sentence: for a log, never for a person. */
+const NO_SENTENCE = /^\s*$|^(HTTP \d|Invalid JSON)/
 
-/** Which fields a refused Tier B body carried, each with its own sentence (`RATE_LIMITED` is the limit; anything else, a retry). */
-export function tierBRefusals(body: Record<string, unknown>, errorCode?: string): Partial<Record<TierBField, string>> {
-  const line = errorCode === 'RATE_LIMITED' ? TIER_B_LIMIT_LINE : TIER_B_RETRY_LINE
+type TierBRefusal = { errorCode?: string; error?: string; retryAfter?: number }
+
+/** The server's own sentence for a refusal at a limit, or null: none came, or what came is not text. */
+const limitSentence = ({ errorCode, error }: TierBRefusal): string | null =>
+  errorCode === 'RATE_LIMITED' && typeof error === 'string' && !NO_SENTENCE.test(error) ? error : null
+
+/**
+ * The sentence of the day's limit, for the toast: the row under it says to try again tomorrow, so "Try again" would be
+ * untrue. The per-minute limit has the same code and a wait (`retryAfter`); there trying again is right, so it is null.
+ */
+export const dayLimitSentence = (refusal: TierBRefusal): string | null => (refusal.retryAfter === undefined ? limitSentence(refusal) : null)
+
+/**
+ * Which fields a refused Tier B body carried, each with its sentence. At the limit (`RATE_LIMITED`, told by the code and
+ * never by the words) it is the server's, as sent (D-110): it counts the changes across all of these facts together, so a
+ * line of ours about this one field could be untrue. Anything else is a retry.
+ */
+export function tierBRefusals(body: Record<string, unknown>, refusal: TierBRefusal): Partial<Record<TierBField, string>> {
+  const line = refusal.errorCode !== 'RATE_LIMITED' ? TIER_B_RETRY_LINE : (limitSentence(refusal) ?? TIER_B_LIMIT_LINE)
   const out: Partial<Record<TierBField, string>> = {}
   if ('languages' in body) out.languages = line
   if ('home_state' in body) out.homeState = line

@@ -75,9 +75,9 @@ describe('every pinned TopBar is measured by useTopBarOverlay', () => {
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(nodePath.join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [nodePath.join(dir, d.name)] : []))
   const callers = [...walk(nodePath.join(root, 'app')), ...walk(nodePath.join(root, 'components'))].filter((f) => fs.readFileSync(f, 'utf8').match(/= useTopBarOverlay\(/))
 
-  // 12 since Manage (app/plus-manage.tsx) went with Blend'n+ (launch gate 5).
-  it('finds the 12 screens', () => {
-    expect(callers.length).toBe(12)
+  // 12 since Manage (app/plus-manage.tsx) went with Blend'n+ (launch gate 5); 14 with Edit profile and Edit about you (SCRUM-1602).
+  it('finds the 14 screens', () => {
+    expect(callers.length).toBe(14)
   })
 
   it.each(callers.map((f) => [nodePath.relative(root, f), f]))('%s hands the bar its layout and keeps no local copy', (_, f) => {

@@ -32,6 +32,8 @@ export type ProfileBarProps = {
   actions?: readonly BarAction[]
   /** Over a hero photo the circles are `media` glass until the bar takes over. */
   overPhoto?: boolean
+  /** Me (mock-up 05): the actions are bare glyphs in a 40 pt row, not circles. */
+  bare?: boolean
   testID?: string
 }
 
@@ -55,12 +57,12 @@ export function barStateAt(y: number) {
  * First in the screen's tree, over the scroll view by `zIndex`, so a screen reader starts here (WCAG 2.4.3). The small title is
  * decoration for sighted people: the page's heading is the one that is read.
  */
-export function ProfileBar({ scrollY, title, onBack, actions = [], overPhoto = false, testID }: ProfileBarProps) {
+export function ProfileBar({ scrollY, title, onBack, actions = [], overPhoto = false, bare = false, testID }: ProfileBarProps) {
   const android = Platform.OS === 'android'
   const insets = useSafeAreaInsets()
   const bold = useBoldText()
   const reduceMotion = useReducedMotion()
-  const circle = android ? SIZE.circleButtonAndroid : SIZE.circleButton
+  const circle = bare ? SIZE.circleButtonSm : android ? SIZE.circleButtonAndroid : SIZE.circleButton
   const [glass, setGlass] = useState(false)
 
   useAnimatedReaction(
@@ -78,7 +80,7 @@ export function ProfileBar({ scrollY, title, onBack, actions = [], overPhoto = f
 
   const side = Math.max(onBack ? circle : 0, actions.length ? actions.length * circle + (actions.length - 1) * SPACE.sm : 0)
   const inset = SPACE.lg + side + SPACE.md
-  const tier = overPhoto && !glass ? 'media' : 'control'
+  const tier = bare ? 'bare' : overPhoto && !glass ? 'media' : 'control'
 
   return (
     <View testID={testID} pointerEvents="box-none" style={[styles.bar, { paddingTop: barTop(insets.top) }]}>
@@ -89,7 +91,7 @@ export function ProfileBar({ scrollY, title, onBack, actions = [], overPhoto = f
         {onBack ? <IconButton icon={android ? 'arrow-left' : 'chevron-left'} tier={tier} accessibilityLabel="Back" onPress={onBack} testID={testID && `${testID}-back`} /> : null}
         <View pointerEvents="none" style={styles.fill} />
         {actions.map((a) => (
-          <IconButton key={a.label} icon={a.icon} tier={tier} accessibilityLabel={a.label} onPress={a.onPress} testID={testID && `${testID}-${a.label}`} />
+          <IconButton key={a.label} icon={a.icon} tier={tier} size={bare ? 'sm' : 'md'} accessibilityLabel={a.label} onPress={a.onPress} testID={testID && `${testID}-${a.label}`} />
         ))}
       </View>
       {title ? (
