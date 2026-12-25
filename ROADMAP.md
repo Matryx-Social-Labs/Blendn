@@ -1117,9 +1117,7 @@ is allowed only as an opt-in chip:** off by default, picked by the person
 ## Done
 
 - **UI smoothing pass (2026-12-25).** Every main screen looked at in its loaded, empty and failed states at 402 and 360 wide.
-  - **Pulse, when events fail to load:** the location effect asked again the moment each read failed, for ever, so the loading
-    skeleton never gave way to "Couldn't load events" and the server was asked about three times a second. The location is now kept as
-    it is asked. The end of the list no longer reads page two when page one never came.
+  - **Pulse:** the end of the list no longer reads page two when page one never came.
   - **Lobby chips:** a chip whose posts did not load stayed lit over the previous chip's posts. It goes back, and the page says so.
   - **Chat header:** a name of two lines cut the line under it since the D-070 type scale (64 of text in a 56 capsule). The name sits
     on the builder's 20 line again.

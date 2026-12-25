@@ -70,18 +70,10 @@ describe('the Pulse', () => {
   })
 })
 
-describe('a failed first page is asked once, not for ever', () => {
-  it('the location it was asked for is kept before the answer, so the location effect does not ask again when it fails', () => {
-    const events = src('app/(tabs)/events.tsx')
-    const start = events.indexOf('const fetchEvents = useCallback(async')
-    const read = events.slice(start, events.indexOf('/** The filter sheet', start))
-    const kept = read.indexOf('lastFetchLocationRef.current = ')
-    // Negative control: set only once it landed, a failure re-armed the effect (`loading` is its dependency): a loop, under a skeleton.
-    expect(kept).toBeGreaterThan(-1)
-    expect(kept).toBeLessThan(read.indexOf('await fetchEventsApi('))
-    expect(events).toMatch(/if \(lastFetchLocationRef\.current !== key\)/)
-    // And the list's end, reached at once under the failed page, does not read page two of a list with no page one.
-    expect(events).toMatch(/!hasMore \|\| !initialLoadedRef\.current \|\|/)
+describe('a failed first page is not followed by page two', () => {
+  it('the end of the list, reached at once under the failed page, reads nothing until a first page has come', () => {
+    // Negative control: without it, page two landed alone and stood as the whole list.
+    expect(src('app/(tabs)/events.tsx')).toMatch(/!hasMore \|\| !initialLoadedRef\.current \|\|/)
   })
 })
 

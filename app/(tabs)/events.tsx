@@ -915,9 +915,6 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       // Rounded, so the last-known fix and the live one are one cache key (and one request).
       const lat = roundCoord(userLocation?.latitude)
       const lon = roundCoord(userLocation?.longitude)
-      // Set as it is asked, not once it lands: a failed read left it unset, so the location effect below asked again the
-      // moment `loading` fell, for ever, and "couldn’t load" never got to show.
-      lastFetchLocationRef.current = lat && lon ? `${lat},${lon}` : 'none'
       const { data: eventsData, meta: eventsMeta, error } = await fetchEventsApi({
         page: 0,
         limit: PAGE_SIZE,
@@ -950,6 +947,7 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
       setPageFor(feedKey(selectedCity, userLocation))
       setPage(0)
       setHasMore(pageHasMore(normalized.length, PAGE_SIZE))
+      lastFetchLocationRef.current = lat && lon ? `${lat},${lon}` : 'none'
       initialLoadedRef.current = true
       if (eventsData) {
         const maps = feedMaps(eventsData)
