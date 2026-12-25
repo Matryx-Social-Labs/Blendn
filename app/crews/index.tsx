@@ -213,7 +213,8 @@ function CrewsScreenContent() {
         {...bar.scrollProps}
         contentContainerStyle={[
           styles.content,
-          load.kind === 'ready' ? null : styles.centred,
+          // A page that is one state (nobody yet, failed, the gate) stands in the middle; a list starts at the top.
+          load.kind === 'ready' && !isEmpty ? null : styles.centred,
           docked && { paddingBottom: dockHeight + DOCK_GAP * 2 + insets.bottom },
         ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLOR.textSecondary} />}

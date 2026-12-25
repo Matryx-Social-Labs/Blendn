@@ -4,6 +4,7 @@
  * and 1,000 friends.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 
 jest.mock('expo-router', () => ({
   // A router modal holds the screen while focused (components/system/RouteModal): here it is focused while mounted.
@@ -143,6 +144,16 @@ describe('search in the picker', () => {
     api.getFriends.mockResolvedValueOnce(page(friends(20), 20))
     await type('')
     expect(screen.getByRole('checkbox', { name: 'Ask Friend 3' }).props.accessibilityState).toMatchObject({ checked: true })
+  })
+
+  it('only a picked friend shows a check: an empty ring with a dark one in it read as picked', async () => {
+    api.getFriends.mockResolvedValueOnce(page(friends(20), 20))
+    await toFriends()
+    await waitFor(() => screen.getByRole('checkbox', { name: 'Ask Friend 3' }))
+    const check = () => StyleSheet.flatten(screen.getByTestId('crew-pick-check-u3', { includeHiddenElements: true }).props.style)?.opacity
+    expect(check()).toBe(0)
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Ask Friend 3' }))
+    expect(check()).not.toBe(0)
   })
 
   it('no match says so, not "Add friends first"', async () => {

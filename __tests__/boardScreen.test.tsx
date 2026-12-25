@@ -1000,6 +1000,28 @@ describe('L-A: filters run on the server, with their counts', () => {
     await waitFor(() => expect(api.getBoard).toHaveBeenLastCalledWith('e1', {}))
   })
 
+  it('a chip whose posts did not come goes back to the chip the list answers, and says so', async () => {
+    api.getBoard.mockResolvedValue(lobby([OFFER, SEEKING]) as never)
+    await render(<BoardScreen />)
+    await screen.findByText(OFFER.body)
+    const lit = (chip: string) => screen.getByTestId(`lobby-chip-${chip}`).props.accessibilityState?.selected
+    expect(lit('all')).toBe(true)
+
+    api.getBoard.mockResolvedValue({ success: false, error: 'offline', errorCode: 'NETWORK' } as never)
+    await fireEvent.press(screen.getByTestId('lobby-chip-seeking'))
+    expect(await screen.findByText('The Lobby didn’t refresh. Pull down to try again.')).toBeTruthy()
+    // Negative control: before, Looking for stayed lit over an offer.
+    expect(lit('all')).toBe(true)
+    expect(lit('seeking')).toBe(false)
+    expect(screen.getByText(OFFER.body)).toBeTruthy()
+
+    // And it can be asked again.
+    api.getBoard.mockResolvedValue(lobby([SEEKING]) as never)
+    await fireEvent.press(screen.getByTestId('lobby-chip-seeking'))
+    await waitFor(() => expect(screen.queryByText(OFFER.body)).toBeNull())
+    expect(lit('seeking')).toBe(true)
+  })
+
   it('a filter that found nothing says so and offers every post (control: All with posts never says it)', async () => {
     api.getBoard.mockResolvedValue(lobby([OFFER]) as never)
     await render(<BoardScreen />)

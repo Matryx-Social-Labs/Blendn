@@ -27,10 +27,14 @@ export const CHAT_CAPSULE = {
   mutedIcon: 14,
 } as const
 
-/** The two-line name over the one-line subtitle, at the builder's line heights: what the capsule's text needs at the default size. */
-/** The name: bodyStrong 16/24 at 500, as mock 33 draws it (`un-strong`); the `button` role is 17/23 since D-070. The line under it is caption. */
-const TITLE_TYPE = (bold: boolean) => font('bodyStrong', bold)
-const TEXT_BLOCK = 2 * TYPE.bodyStrong.lineHeight + TYPE.caption.lineHeight
+/**
+ * The name: bodyStrong, on the builder's 20 line rather than the role's 24. The capsule is 56 and clips: two 24 lines and the
+ * line under them are 64, so a long name cut its own subtitle; two 20s and it are exactly 56.
+ */
+const TITLE_LINE = 20
+const TITLE_TYPE = (bold: boolean) => ({ ...font('bodyStrong', bold), lineHeight: TITLE_LINE })
+/** The two-line name over the one-line subtitle: what the capsule's text needs at the default size. */
+const TEXT_BLOCK = 2 * TITLE_LINE + TYPE.caption.lineHeight
 
 /**
  * The capsule's height on this platform: the builder's 56 (iOS) or 60 (Android) at the default text size, and taller by

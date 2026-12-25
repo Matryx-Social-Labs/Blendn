@@ -173,7 +173,10 @@ function FriendPick({ friend, picked, capped, onToggle }: { friend: Friend; pick
           PICK_FILL,
         ]}
       >
-        <Glyph name="check" size={ICON.inline} color={COLOR.selectionInk} active play={picked} />
+        {/* Kept mounted so it can draw itself on the pick, and unseen until then: a dark check in an empty ring read as picked. */}
+        <View testID={`crew-pick-check-${friend.userId}`} style={picked ? undefined : styles.unpicked}>
+          <Glyph name="check" size={ICON.inline} color={COLOR.selectionInk} active play={picked} />
+        </View>
       </Animated.View>
     </Pressable>
   )
@@ -455,6 +458,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  unpicked: { opacity: 0 },
   capped: { opacity: OPACITY.disabled },
   note: { flexShrink: 1, textAlign: 'right' },
   footer: {

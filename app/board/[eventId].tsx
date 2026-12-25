@@ -157,6 +157,8 @@ export function BoardScreen() {
    * until the server lists it, and one taken down here stays gone.
    */
   const readId = useRef(0)
+  /** The chip the list on screen answers and its older pages, while another chip's read is out: what a failed one goes back to. */
+  const answered = useRef<{ filter: LobbyFilter; older: BoardPostView[]; cursor: string | null } | null>(null)
   const created = useRef(new Map<string, BoardPostView>())
   const removed = useRef(new Set<string>())
 
@@ -240,6 +242,7 @@ export function BoardScreen() {
         }
         setListedAsks(next)
       }
+      answered.current = null
       const listed = (board.data.posts as BoardPostView[]).filter((p) => !removed.current.has(p.id))
       for (const p of listed) created.current.delete(p.id)
       // Yours that moderation took down, from the first page (SV9): the card in place of the post. One you just wrote
@@ -304,10 +307,23 @@ export function BoardScreen() {
     // A block hides people the linked post may be from: it goes with the older pages, and comes back only if a page lists it.
     linkedPost.current = null
     older.current = []
+    if (answered.current) answered.current = { ...answered.current, older: [], cursor: null }
     setCursor(null)
     setMoreState('idle')
     void fetchBoard()
   })
+
+  /** A chip whose posts did not come: back to the chip the list on screen answers, so it is never lit over another's posts. */
+  const keepAnsweredChip = useCallback(() => {
+    const back = answered.current
+    if (!back) return
+    answered.current = null
+    filterRef.current = back.filter
+    older.current = back.older
+    setCursor(back.cursor)
+    setFilter(back.filter)
+    setRefreshFailed(true)
+  }, [])
 
   // On focus, so coming back from the Banter shows what was answered there.
   useFocusEffect(
@@ -343,7 +359,7 @@ export function BoardScreen() {
   useLiveSync({
     enabled: !!eventId,
     onSync: async () => {
-      await fetchBoard('hold')
+      if (!(await fetchBoard('hold'))) keepAnsweredChip()
     },
     syncOnFocus: false,
     // Posts are on no dirty domain: no chat, check-in or interest mark is about them; the poll reads them (SCRUM-1173).
@@ -358,11 +374,12 @@ export function BoardScreen() {
       const ok = await fetchBoard()
       // A failed refresh keeps the list it had and says so, rather than blanking it.
       setRefreshFailed(!ok)
+      if (!ok) keepAnsweredChip()
       if (!ok) setLoad((prev) => (prev.kind === 'ready' ? prev : { kind: 'failed' }))
     } finally {
       setRefreshing(false)
     }
-  }, [fetchBoard])
+  }, [fetchBoard, keepAnsweredChip])
 
   const posts = useMemo(() => (load.kind === 'ready' ? sortBoardPosts(load.posts).filter((p) => !held.has(p.id)) : []), [load, held])
   const layout = lobbyLayout(meta, filter, posts.length)
@@ -387,15 +404,18 @@ export function BoardScreen() {
   const onFilter = useCallback(
     (next: LobbyFilter) => {
       if (next === filterRef.current) return
+      answered.current ??= { filter: filterRef.current, older: older.current, cursor }
       filterRef.current = next
       pageEpoch.current += 1
       older.current = []
       setCursor(null)
       setMoreState('idle')
       setFilter(next)
-      void fetchBoard()
+      void fetchBoard().then((ok) => {
+        if (!ok) keepAnsweredChip()
+      })
     },
-    [fetchBoard]
+    [fetchBoard, keepAnsweredChip, cursor]
   )
 
   const showHeld = useCallback(() => {

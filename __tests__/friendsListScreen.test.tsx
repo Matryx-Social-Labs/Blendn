@@ -423,6 +423,10 @@ describe('the requests row', () => {
     await open()
     expect(screen.getByLabelText('1 friend request')).toBeTruthy()
     expect(screen.getByText('No friends yet')).toBeTruthy()
+    // Outside the list it has not the list's padding: without its own, the row ran off both edges of the screen.
+    const gutter = (node: ReturnType<typeof screen.getByTestId> | null): number =>
+      node ? (StyleSheet.flatten(node.props.style)?.paddingHorizontal || gutter(node.parent as never)) : 0
+    expect(gutter(screen.getByTestId('friends-above'))).toBe(SPACE.gutter)
   })
 })
 
