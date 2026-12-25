@@ -1116,6 +1116,12 @@ is allowed only as an opt-in chip:** off by default, picked by the person
 
 ## Done
 
+- **Three UI decisions (2026-12-25).**
+  - **Event preferences** says "Friendship", as onboarding, profile and crews do, not "Making friends".
+  - **Friend and crew links:** the close button is the shared bar's, where every other screen has it.
+  - **Rate:** when only the people you met fail to load, the night can still be rated. Their failure is said after it, with Try
+    again.
+
 - **UI smoothing pass (2026-12-25).** Every main screen looked at in its loaded, empty and failed states at 402 and 360 wide.
   - **Pulse:** the end of the list no longer reads page two when page one never came.
   - **Lobby chips:** a chip whose posts did not load stayed lit over the previous chip's posts. It goes back, and the page says so.
