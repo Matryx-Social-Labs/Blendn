@@ -473,6 +473,8 @@ class TokenStorage {
         }
       }
     }
+    // A newer session's value may be here by now (its keychain write failed): that copy is not this clear's to take.
+    if (this.memory.get(key)) return cleared
     try {
       await AsyncStorage.removeItem(key)
     } catch {
@@ -2046,7 +2048,7 @@ class ApiClientClass {
             // transport problem it is, and tried again on the next call.
             return { success: false, error: TIMEOUT_MESSAGE }
           }
-          await this.endRejectedSession()
+          this.endRejectedSession()
           return { success: false, error: 'Session expired. Please sign in again.' }
         }
 
@@ -2107,16 +2109,17 @@ class ApiClientClass {
    * screen, and `useAuth` resets the local session and routes there (`subscribeSessionExpired`). Run by the request whose 401
    * found out, and by a refresh no request was waiting on when the server named the reason (SCRUM-879); the second to arrive
    * finds the tokens gone and the reason already recorded.
+   *
+   * The keychain is not waited for, as at sign-out: memory is empty at once, and the deletes start now, ahead of whatever a
+   * later sign-in writes. Marked first, as there: an app killed before they land does not open in this session again.
    */
-  private async endRejectedSession(): Promise<void> {
+  private endRejectedSession(): void {
     const reason = rejectedReason
     const code = rejectedCode
     rejectedReason = undefined
     rejectedCode = undefined
-    const epoch = sessionEpoch
-    await TokenStorage.clearAll()
-    // Another session began, or the person signed out, while the keychain was clearing: this end is not theirs to be told.
-    if (epoch !== sessionEpoch) return
+    TokenStorage.markSignedOut()
+    void TokenStorage.clearAll().catch(() => {})
     markSessionExpired(reason, code)
   }
 
@@ -2246,7 +2249,7 @@ class ApiClientClass {
     // open on a quiet screen must not wait for its next request to find out. Registered first, so it reads the reason
     // before the request that joined this refresh does.
     p.then((outcome) => {
-      if (outcome === 'rejected' && rejectedCode && epoch === sessionEpoch) void this.endRejectedSession()
+      if (outcome === 'rejected' && rejectedCode && epoch === sessionEpoch) this.endRejectedSession()
     })
     p.then((outcome) => {
       // A refresh of a session that is over: not the next one's silence, and none of its retries.
@@ -2524,7 +2527,8 @@ class ApiClientClass {
     nextSession()
     TokenStorage.markSignedOut()
     setPushTokenRef(null)
-    await TokenStorage.clearAll()
+    // As `signOut` waits: the server has confirmed, and a keychain stuck behind another native call clears when it frees.
+    await settleWithin<unknown>(TokenStorage.clearAll(), SIGN_OUT_READ_MS, TIMED_OUT)
     requestQueue.clear()
     this.clearResponseCache()
     return result
