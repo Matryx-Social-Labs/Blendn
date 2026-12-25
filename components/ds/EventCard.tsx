@@ -8,7 +8,7 @@ import type { Rect } from './chatShared'
 
 import ScalePress from '../motion/ScalePress'
 import { PhotoScrim, RotationScrim } from '../ui/GradientFill'
-import { COLOR, FONT_FAMILY, ICON, PRESS, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
+import { COLOR, FONT_FAMILY, ICON, PRESS, RADIUS, SIZE, SPACE, TYPE } from '../../lib/design/tokens'
 import { Icon, type IconName } from '../ui/Icon'
 import { Plate, VenuePlate } from './VenuePlate'
 import { printable, PROMOTED_LABEL } from '../../lib/pulseSections'
@@ -121,6 +121,23 @@ const LEAD_MAX = 96
  */
 const FOOT_FONT_CAP = 1.5
 const PILL_HEIGHT = 28
+/** Board `.lead .foot`: 18 up from the card's edge. */
+const LEAD_FOOT = SPACE.lg + SPACE.xxs
+
+/**
+ * How many lines of title the lead card has room for between its pills and the words under the title. Its height gives way on
+ * a short phone (`pulseRest`: 205 on a 667 pt screen, 180 at the least), where three lines ran up under the time badge.
+ * Three at most, and two once the text is past the control cap, which is what the scrim is sized for.
+ */
+export function leadTitleLines(height: number, fontScale: number, has: { overline: boolean; people: boolean }): number {
+  const words = Math.min(fontScale, FOOT_FONT_CAP)
+  const under = (TYPE.meta.lineHeight * words + SPACE.xxs) * (has.people ? 2 : 1)
+  const over = has.overline ? TYPE.label.lineHeight * Math.min(fontScale, CONTROL_FONT_CAP) + SPACE.xxs : 0
+  const room = height - (SPACE.md + PILL_HEIGHT) - LEAD_FOOT - under - over
+  const most = fontScale <= CONTROL_FONT_CAP ? 3 : 2
+  return Math.max(1, Math.min(most, Math.floor(room / (TYPE.title.lineHeight * words))))
+}
+
 const QUICK_ACTIONS = [{ name: 'quickActions', label: 'Quick actions' }]
 
 /** The counts the card may say: five and up, from any caller ("4 going" names who they are; rc7 D2). */
@@ -314,6 +331,11 @@ export function EventCard(props: EventCardProps) {
 
   const hero = kind === 'hero'
   const radius = hero ? RADIUS.card : RADIUS.mediaInCard
+  const height = StyleSheet.flatten([DEFAULT_SIZE[kind], style])?.height
+  const titleLines =
+    layout === 'lead' && typeof height === 'number'
+      ? leadTitleLines(height, fontScale, { overline: !!overline, people: !!(here || going) })
+      : 2
   return (
     <View
       ref={box}
@@ -386,8 +408,8 @@ export function EventCard(props: EventCardProps) {
               {overline.toUpperCase()}
             </Text>
           ) : null}
-          {/* The lead holds a 3-line title (pulse-media 07; the rotation scrim is sized for it); at large text two, as elsewhere. */}
-          <Title variant={hero ? 'title' : 'bodyStrong'} numberOfLines={layout === 'lead' && fontScale <= CONTROL_FONT_CAP ? 3 : 2} maxFontSizeMultiplier={FOOT_FONT_CAP} style={styles.ink}>
+          {/* The lead holds a 3-line title (pulse-media 07; the rotation scrim is sized for it) where the card is tall enough. */}
+          <Title variant={hero ? 'title' : 'bodyStrong'} numberOfLines={titleLines} maxFontSizeMultiplier={FOOT_FONT_CAP} style={styles.ink}>
             {title}
           </Title>
           {/* "at <venue>" gives way to a long name; " · 2.2 km" is its own slot and stays whole. */}
@@ -460,8 +482,8 @@ const styles = StyleSheet.create({
   onWhite: { color: COLOR.ink },
   foot: { position: 'absolute', gap: SPACE.xxs },
   footHero: { left: SPACE.xl, right: SPACE.xl, bottom: SPACE.xl },
-  // Board `.lead .foot`: 20 in, 18 up.
-  footLead: { left: SPACE.lg + SPACE.xs, right: SPACE.lg + SPACE.xs, bottom: SPACE.lg + SPACE.xxs },
+  // Board `.lead .foot`: 20 in, 18 up (`LEAD_FOOT`).
+  footLead: { left: SPACE.lg + SPACE.xs, right: SPACE.lg + SPACE.xs, bottom: LEAD_FOOT },
   footCompact: { left: SPACE.lg, right: SPACE.lg, bottom: SPACE.lg },
   ink: { color: COLOR.textPrimary },
   secondary: { color: COLOR.textSecondary },

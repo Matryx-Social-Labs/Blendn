@@ -1116,6 +1116,20 @@ is allowed only as an opt-in chip:** off by default, picked by the person
 
 ## Done
 
+- **UI smoothing pass (2026-12-25).** Every main screen looked at in its loaded, empty and failed states at 402 and 360 wide.
+  - **Pulse:** the end of the list no longer reads page two when page one never came.
+  - **Lobby chips:** a chip whose posts did not load stayed lit over the previous chip's posts. It goes back, and the page says so.
+  - **Chat header:** a name of two lines cut the line under it since the D-070 type scale (64 of text in a 56 capsule). The name sits
+    on the builder's 20 line again.
+  - **Friends:** with requests waiting and no friends yet, the rows above the empty state ran off both edges.
+  - **Make a crew:** every unpicked friend showed a dark check. **Crews:** the empty state stands in the middle, as the failed one does.
+  - **Blocked:** an unblock during a search takes one off "n found".
+  - **Lists that page (SCRUM-1733):** Friends, requests received and sent, Waved at you, the crew picker and Places asked for a
+    failed page again without end, because the footer's height changed under the list. A failed page now waits for Try again,
+    and Places says so (it showed nothing).
+  - **Small buttons:** Try again under a list, Accept, See invite and Search's Cancel stand centred in their row.
+  - **Pulse lead card on a short phone:** the title takes as many lines as the card has room for, so it clears the time badge.
+
 - **The Banter, rebuilt from scratch against frame `1141:5247`.** The old screen
   was deleted rather than adapted — 1465 lines of `personal` / `group` tabbed
   presentation replaced by `components/banter/BanterSections.tsx` and a screen

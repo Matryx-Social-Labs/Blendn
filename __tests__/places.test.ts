@@ -80,7 +80,11 @@ describe('the Places list loads', () => {
     expect(empty.status).toBe('error')
     const one = loaded(['a'])
     const pageTwoFailed = placesReducer(placesReducer(one, { type: 'request', key: KEY, page: 2 }), { type: 'failed', key: KEY, page: 2 })
-    expect(pageTwoFailed).toMatchObject({ loadingMore: false, hasMore: true, refreshFailed: false })
+    expect(pageTwoFailed).toMatchObject({ loadingMore: false, moreFailed: true, hasMore: true, refreshFailed: false })
+    // By its Try again, never by the end of the list: that asked for ever.
+    expect(mayLoadMore(pageTwoFailed)).toBe(false)
+    expect(mayLoadMore(pageTwoFailed, true)).toBe(true)
+    expect(placesReducer(pageTwoFailed, { type: 'request', key: KEY, page: 2 }).moreFailed).toBe(false)
   })
 
   it('keys a spot to about 100 m, so a GPS jitter is the same list', () => {

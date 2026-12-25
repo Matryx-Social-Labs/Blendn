@@ -41,12 +41,14 @@ export function PulseSearchRow({ query, onChangeQuery, onCancel }: { query: stri
           testID="pulse-search"
         />
       </View>
-      <Button kind="tertiary" size="sm" label="Cancel" onPress={onCancel} testID="pulse-search-cancel" />
+      <Button kind="tertiary" size="sm" label="Cancel" onPress={onCancel} testID="pulse-search-cancel" style={styles.centred} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   row: { height: SIZE.control, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   field: { flex: 1 },
 })

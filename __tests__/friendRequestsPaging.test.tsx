@@ -133,6 +133,12 @@ describe('Requests (incoming)', () => {
     await reachEnd()
     expect(list().props.data).toHaveLength(50)
     expect(screen.getByText('Couldn’t load more.')).toBeTruthy()
+    // The foot's own change of height reads as the end reached again: it asks for nothing until Try again (it asked for ever).
+    await reachEnd()
+    expect(mockGet).toHaveBeenCalledTimes(2)
+    mockGet.mockResolvedValueOnce({ success: true, data: { incoming: reqs(50, 50), pagination: { incoming: meta(120, 'i2') } } })
+    await act(async () => fireEvent.press(screen.getByText('Try again')))
+    expect(list().props.data).toHaveLength(100)
   })
 
   it('1,000 waiting: twenty pages, the list windowed', async () => {
@@ -212,5 +218,17 @@ describe('Add friends', () => {
     })
     expect(mockGet).toHaveBeenLastCalledWith({ side: 'outgoing', cursor: 'o1' })
     expect(screen.getByTestId('add-friends-list').props.data).toHaveLength(60)
+  })
+
+  it('a page of Sent that failed is asked for again by Try again only', async () => {
+    mockGet
+      .mockResolvedValueOnce({ success: true, data: { incoming: [], outgoing: reqs(50), pagination: { incoming: meta(0, null), outgoing: meta(60, 'o1') } } })
+      .mockResolvedValueOnce({ success: false })
+    await open()
+    const end = () => act(async () => void fireEvent(screen.getByTestId('add-friends-list'), 'endReached'))
+    await end()
+    expect(screen.getByText('Couldn’t load more.')).toBeTruthy()
+    await end()
+    expect(mockGet).toHaveBeenCalledTimes(2)
   })
 })

@@ -1397,7 +1397,8 @@ function EventsInner({ onBrowse, visible, full, shell }: { onBrowse: (browse: Ho
   const fetchMore = useCallback(async () => {
     // `onEndReached` fires more than once per arrival at the end; one request
     // at a time, and none once a short page has said there is nothing more.
-    if (loading || !hasMore || fetchMoreInFlightRef.current || withinWait()) return
+    // Nor before a first page has come: after a failed one, page two would land alone and stand as the whole list.
+    if (loading || !hasMore || !initialLoadedRef.current || fetchMoreInFlightRef.current || withinWait()) return
     fetchMoreInFlightRef.current = true
     const generation = feedGenerationRef.current
     try {

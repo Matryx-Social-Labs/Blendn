@@ -96,6 +96,8 @@ describe('Crews', () => {
     await waitFor(() => screen.getByText('Go out together. Meet other crews.'))
     expect(screen.getByText(/When two of you are at the same night/)).toBeTruthy()
     expect(screen.queryByTestId('crews-make')).toBeNull()
+    // The page is this one state, so it stands in the middle, as "didn't load" does.
+    expect(StyleSheet.flatten(screen.getByTestId('crews-scroll').props.contentContainerStyle).justifyContent).toBe('center')
     await fireEvent.press(screen.getByLabelText('Make a crew'))
     expect(router.push).toHaveBeenCalledWith('/crews/new')
   })
@@ -115,6 +117,7 @@ describe('Crews', () => {
     await waitFor(() => screen.getByLabelText('Nebula, Crew of 4'))
     expect(screen.getByLabelText('Orbit, Crew of 6')).toBeTruthy()
     expect(screen.getByLabelText('Your crews, 2')).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('crews-scroll').props.contentContainerStyle).justifyContent).toBeUndefined()
     // Retired (crews names 7): it promised a "where your crew is" surface that never existed.
     expect(screen.queryByTestId('crews-footnote')).toBeNull()
     expect(screen.getByTestId('crews-make')).toBeTruthy()
