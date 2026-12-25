@@ -382,7 +382,7 @@ export default function SignIn() {
               testID="sign-in-name"
             />
           </SheetItem>
-          {/* Required: Blend'n is 18+ (SCRUM-330). A number, not a yes (A31): the rule is the hint under it. */}
+          {/* Required: Blend'n is 18+ (SCRUM-330). A number, not a yes (A31), and no word of the rule before it is broken (SCRUM-1462). */}
           <SheetItem name="age">
             <TextField
               inputRef={ageRef}
@@ -390,7 +390,6 @@ export default function SignIn() {
               value={age}
               onChangeText={edit('age', (value) => setAge(value.replace(/[^0-9]/g, '').slice(0, AGE_DIGITS)))}
               error={fieldErrors.age}
-              hint="You need to be 18 or over to join."
               keyboardType="number-pad"
               returnKeyType="go"
               onSubmitEditing={() => void submit()}
