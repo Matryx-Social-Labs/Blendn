@@ -331,10 +331,8 @@ describe('the send button does not pretend the message is still in flight', () =
   })
 
   it('still refuses a double tap, without rendering anything for it', () => {
-    const src = ROOM()
-    expect(src).toContain('sendInFlightRef.current) return')
-    expect(src).toContain('sendInFlightRef.current = true')
-    expect(src).toMatch(/else await deliver\(optimistic\)\s*sendInFlightRef\.current = false/)
+    // Behaviour in `chatSendQueue.test.tsx`: a double tap sends once, a second message waits its turn.
+    for (const src of [ROOM(), DM()]) expect(src).toContain('!sends.takeTap()) return')
   })
 
   it('turns the server’s refusal into a lock, alongside the kept failed bubble', () => {

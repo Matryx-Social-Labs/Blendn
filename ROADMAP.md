@@ -1116,6 +1116,12 @@ is allowed only as an opt-in chip:** off by default, picked by the person
 
 ## Done
 
+- **Chat sends that were lost or stuck (2026-12-25).**
+  - **A second message** sent while the first is still going is drawn at once and goes after it. In a DM it used to vanish
+    without a word; in a room Send did nothing.
+  - **A message sent offline** is picked up when you leave the chat and open it again: sent if there is a connection, "Not
+    sent" once its two minutes are up. It used to say "Waiting for connection" for good.
+
 - **Three UI decisions (2026-12-25).**
   - **Event preferences** says "Friendship", as onboarding, profile and crews do, not "Making friends".
   - **Friend and crew links:** the close button is the shared bar's, where every other screen has it.

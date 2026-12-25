@@ -87,6 +87,7 @@ import type { PollRefusal } from '../../lib/chatPoll'
 import { useLatest } from '../../lib/useLatest'
 import { useOnBlock } from '../../lib/useOnBlock'
 import { useLiveSync } from '../../lib/useLiveSync'
+import { useSendQueue } from '../../lib/useSendQueue'
 import { isOffline, useWaitingSends } from '../../lib/useWaitingSends'
 import { userMessage } from '../../lib/userMessage'
 
@@ -171,8 +172,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
   const messagesRef = useLatest(messages)
   const [newMessage, setNewMessage] = useThreadDraft(thread)
   const [loading, setLoading] = useState(true)
-  /* The in-flight guard against a double tap landing before `setNewMessage('')` flushes. */
-  const sendInFlightRef = useRef(false)
+  const sends = useSendQueue()
   const composer = useComposerLock()
   const [currentUser, setCurrentUser] = useState<any>(null)
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
@@ -668,18 +668,19 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
   /* Offline: a send waits, sends itself on reconnect, and is "Not sent" after two minutes (R3-D5 5.8). */
   const holdForConnection = useWaitingSends<Message>({
     waiting: () => messagesRef.current.filter((m) => m.waiting),
+    heldSince: (m) => ({ id: m.message_id, at: m.created_at }),
     resend: (m) => {
       setMessage(m.message_id, (x) => ({ ...x, waiting: false }))
-      void deliver({ ...m, waiting: false })
+      sends.enqueue(() => deliver({ ...m, waiting: false }))
     },
     expire: (id) => setMessage(id, (m) => (m.waiting ? { ...m, waiting: false, failed: true } : m)),
   })
 
-  const sendMessage = async () => {
-    if (readOnly || !newMessage.trim() || !currentUser || sendInFlightRef.current) return
+  const sendMessage = () => {
+    // A second tap before the emptied field has rendered; a second message is never refused, it waits its turn.
+    if (readOnly || !newMessage.trim() || !currentUser || !sends.takeTap()) return
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
     stopTyping(roomId)
-    sendInFlightRef.current = true
     const messageText = newMessage.trim()
     const offline = isOffline()
     const optimistic: Message = {
@@ -704,9 +705,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
     if (authUser?.id) queryCache.invalidate(`group_chats_${authUser.id}`)
     emitChatListUpdate({ type: 'group', chatGroupId: roomId, lastMessage: messageText, lastMessageTime: optimistic.created_at, senderName: 'You' })
     if (offline) holdForConnection(optimistic.message_id)
-    // `deliver` catches its own failures, so this always runs.
-    else await deliver(optimistic)
-    sendInFlightRef.current = false
+    else sends.enqueue(() => deliver(optimistic))
   }
 
   const retrySend = (message: Message) => {
@@ -1208,7 +1207,7 @@ function RoomChatInner({ params, embedded }: { params: RoomChatParams; embedded?
                 testID="room-composer"
                 value={newMessage}
                 onChangeText={onChangeText}
-                onSend={() => void sendMessage()}
+                onSend={sendMessage}
                 state={lock?.state ?? 'normal'}
                 reason={lock?.reason}
                 countdown={composer.countdown}
