@@ -82,7 +82,7 @@ export function CityArtCard({ city, art, countLabel, active, here, onPress }: Ca
          */}
         <View testID="city-art-label" style={styles.label} pointerEvents="none">
           <PhotoScrim testID="city-art-scrim" style={StyleSheet.absoluteFill} />
-          <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('heading', bold), styles.onScrim]} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('heading', bold, undefined, CONTROL_FONT_CAP), styles.onScrim]} numberOfLines={1}>
             {city}
           </Text>
           {/* The script line is system-drawn: neither app family carries Kannada or Devanagari. */}

@@ -9,10 +9,11 @@ import { Button, type ButtonKind, type ButtonSize } from '../../components/ds/Bu
 import { IconButton } from '../../components/ds/IconButton'
 import { Loader, Spinner } from '../../components/ds/Loader'
 import { SettingsGroup, SettingsRow } from '../../components/ds/SettingsRow'
+import { font } from '../../components/ds/shared'
 import { Sheet, type SheetProps } from '../../components/ds/Sheet'
 import { StateScreen } from '../../components/ds/StateScreen'
 import { Toast, type ToastKind } from '../../components/ds/Toast'
-import { COLOR, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
+import { COLOR, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
 
 /**
  * Every P0 system component in every state it draws, on demand
@@ -42,7 +43,7 @@ export default function DsP0Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={styles.display}>P0 · system</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P0 · system</Text>
         <Buttons />
         <IconButtons />
         <Loaders />
@@ -77,7 +78,7 @@ export default function DsP0Preview() {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{title}</Text>
+      <Text style={[font('heading', false), styles.heading]}>{title}</Text>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <View style={styles.cells}>{children}</View>
     </View>
@@ -305,6 +306,14 @@ function Settings() {
           <SettingsRow icon="users" title="Member since" hint="2026" />
         </SettingsGroup>
       </Cell>
+      <Cell label="list with a hint, and single (19, 20)" testID="ds-settings-group-hung">
+        <SettingsGroup look="list">
+          <SettingsRow icon="scale" title="Grievances" hint="The officer’s name, the company and where to write to them" trail="external" onPress={() => {}} />
+        </SettingsGroup>
+        <SettingsGroup look="single">
+          <SettingsRow icon="circle-question-mark" title="Help center" hint="Answers to the common questions" trail="external" onPress={() => {}} />
+        </SettingsGroup>
+      </Cell>
       <Cell label="danger zone · flat, red (34)" testID="ds-settings-group-danger">
         <SettingsGroup title="Danger zone" danger>
           <SettingsRow icon="trash" title="Delete account" trail="chevron" destructive onPress={() => {}} />
@@ -478,9 +487,9 @@ const TALL_STAGE = 560
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLOR.ink },
   scroll: { paddingHorizontal: SPACE.gutter, gap: SPACE.xxl },
-  display: { ...TYPE.display, color: COLOR.textPrimary },
+  display: { color: COLOR.textPrimary },
   section: { gap: SPACE.md },
-  heading: { ...TYPE.heading, color: COLOR.textPrimary },
+  heading: { color: COLOR.textPrimary },
   note: { ...TYPE.meta, color: COLOR.textSecondary },
   cells: { gap: SPACE.lg },
   cell: { gap: SPACE.sm, maxWidth: CELL_WIDTH },

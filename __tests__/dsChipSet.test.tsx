@@ -154,6 +154,22 @@ describe('the gaps (mock 24 / 37: 8 both ways)', () => {
   })
 })
 
+describe('a grid of cells (mock 20: two columns, 8 between)', () => {
+  const item = (key: string) => StyleSheet.flatten(screen.getByTestId(`s-${key}`).parent!.parent!.props.style)
+
+  it('two to a row, each half of it: a third never fits beside them', async () => {
+    await draw({ size: 'cell', selection: 'single' })
+    expect(item('a')).toMatchObject({ flexBasis: '40%', flexGrow: 1 })
+    expect(flat('s-wrap')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', gap: 8 })
+    expect(flat('s-a').minHeight).toBe(48)
+  })
+
+  it.each([undefined, 'md', 'lg', 'header'] as const)('size %s: the chips keep their own width (control)', async (size) => {
+    await draw({ size, selection: 'single' })
+    expect(item('a')).toEqual({ maxWidth: '100%' })
+  })
+})
+
 describe('the fold glides (review L10)', () => {
   const layoutOf = (id: string) => {
     let node = screen.getByTestId(id, { includeHiddenElements: true }) as unknown as { props?: Record<string, unknown>; parent: unknown } | null
