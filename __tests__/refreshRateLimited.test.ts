@@ -24,7 +24,6 @@ jest.mock('@sentry/react-native', () => ({ setUser: jest.fn() }))
 jest.mock('../lib/notifications', () => ({}))
 jest.mock('../lib/socketClient', () => ({ socketClient: { disconnect: jest.fn() } }))
 jest.mock('../lib/goLive', () => ({ clearLiveSession: jest.fn() }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn(async () => {}) }))
 
 process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.test'
 /* eslint-disable @typescript-eslint/no-require-imports */

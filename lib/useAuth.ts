@@ -12,7 +12,6 @@ import { resetFriendRequests } from './friendRequests'
 import { Logger } from './logger'
 import { setLocationSharing } from './shareLocation'
 import { outageFrom, type Outage } from './outage'
-import { syncPurchasesUser } from './purchases'
 import { clearOutbox } from './chatOutbox'
 import { queryCache } from './queryCache'
 import { clearRoomSignal, stopRoomSignalSource } from './roomSignal'
@@ -101,9 +100,6 @@ const updateAuthState = (newState: Partial<AuthState>) => {
     // The sign-in form's words were the person who just came in, or went out: never the next one's (re-review M1).
     forgetHeldForm()
     Sentry.setUser(globalAuthState.user ? { id: globalAuthState.user.id } : null)
-    // RevenueCat buys as this account and nobody else (step 11): every path
-    // that signs in, restores a session or signs out comes through here.
-    void syncPurchasesUser(globalAuthState.user?.id ?? null)
   }
 }
 

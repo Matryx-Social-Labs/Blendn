@@ -13,7 +13,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' }, AppState: { addEventListener: () => ({ remove: () => {} }), currentState: 'active' } }))
 jest.mock('../lib/logger', () => ({ Logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } }))
 jest.mock('../lib/sentry', () => ({ Sentry: { setUser: jest.fn() } }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn() }))
 
 /** Every native call, in the order it was queued. */
 const mockLog: string[] = []

@@ -1116,6 +1116,10 @@ is allowed only as an opt-in chip:** off by default, picked by the person
 
 ## Done
 
+- **The unused purchase SDK is out (2026-12-25).** RevenueCat (`react-native-purchases`), its pods, its keys and
+  `lib/purchases.ts`, which only logged accounts in to it. 1.0 sells nothing; Android's `BILLING` permission came from it. Needs a
+  native build. Tag `plus-paused-2026-11` has all of it.
+
 - **Chat sends that were lost or stuck (2026-12-25).**
   - **A second message** sent while the first is still going is drawn at once and goes after it. In a DM it used to vanish
     without a word; in a room Send did nothing.
