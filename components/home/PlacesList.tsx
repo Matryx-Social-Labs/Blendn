@@ -4,6 +4,7 @@ import Animated, { LinearTransition } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { TAB_BAR_CLEARANCE } from '../../app/(tabs)/_layout'
+import { PageFooter } from '../chat/PageFooter'
 import { Banner } from '../ds/Banner'
 import { Spinner } from '../ds/Loader'
 import { StateScreen } from '../ds/StateScreen'
@@ -213,9 +214,9 @@ export function PlacesList({
     }
   }, [request, readNear])
 
-  const loadMore = async () => {
+  const loadMore = async (retry = false) => {
     const may = searching ? state.hasMore : mayReadNext(state, quietOpen, strata.quiet.length > 0)
-    if (inFlight.current || !mayLoadMore(state) || !may) return
+    if (inFlight.current || !mayLoadMore(state, retry) || !may) return
     inFlight.current = true
     try {
       await request(state.page + 1)
@@ -453,7 +454,9 @@ export function PlacesList({
             <View style={styles.banner}>
               <RateLimitedBanner seconds={state.rateLimit.seconds} onDone={rateLimitDone} testID="places-more-rate-limited" />
             </View>
-          ) : null
+          ) : (
+            <PageFooter loading={false} failed={state.moreFailed} onRetry={() => void loadMore(true)} what="places" testID="places-more-failed" />
+          )
         }
         testID="places-list"
         onEndReachedThreshold={0.5}

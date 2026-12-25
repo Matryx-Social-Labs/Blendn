@@ -25,7 +25,7 @@ export function PagedFooter({ loading, failed, onRetry, testID }: { loading: boo
       ) : (
         <View style={styles.failed}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.secondary]}>Couldn’t load more.</Text>
-          <Button kind="secondary" size="sm" label="Try again" onPress={onRetry} testID={testID && `${testID}-retry`} />
+          <Button kind="secondary" size="sm" label="Try again" onPress={onRetry} testID={testID && `${testID}-retry`} style={styles.centred} />
         </View>
       )}
     </View>
@@ -34,6 +34,8 @@ export function PagedFooter({ loading, failed, onRetry, testID }: { loading: boo
 
 const styles = StyleSheet.create({
   foot: { minHeight: PAGED_FOOTER_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingVertical: SPACE.sm },
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   failed: { alignItems: 'center', gap: SPACE.sm },
   secondary: { color: COLOR.textSecondary },
 })

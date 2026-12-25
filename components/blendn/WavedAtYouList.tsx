@@ -151,7 +151,10 @@ export function WavedAtYouList({
           windowSize={7}
           removeClippedSubviews
           onEndReachedThreshold={1.5}
-          onEndReached={() => void loadMore()}
+          // A page that failed is asked again by Try again, never by the scroll: the foot's own change of height reads as reaching the end.
+          onEndReached={() => {
+            if (!moreFailed) void loadMore()
+          }}
           ListFooterComponent={<PagedFooter loading={loadingMore} failed={moreFailed} onRetry={() => void loadMore()} testID="waved-list-more" />}
           ListFooterComponentStyle={styles.foot}
           renderItem={({ item: w }) => {

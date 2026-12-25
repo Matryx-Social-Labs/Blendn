@@ -170,6 +170,9 @@ describe('1,001 friends', () => {
     await reachEnd()
     expect(rows()).toHaveLength(100)
     expect(screen.getByText('Couldn’t load more.')).toBeTruthy()
+    // The foot's own change of height reads as the end reached again: it asks for nothing until Try again (it asked for ever).
+    await reachEnd()
+    expect(mockByName).toHaveBeenCalledTimes(2)
     mockByName.mockResolvedValueOnce(named(friends(1, 100), 1001))
     await act(async () => {
       fireEvent.press(screen.getByText('Try again'))

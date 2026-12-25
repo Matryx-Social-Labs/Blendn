@@ -263,7 +263,7 @@ function BlockedUsersContent() {
   ) : moreFailed ? (
     <View style={styles.moreFailed}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.moreFailedText]}>The rest didn’t load.</Text>
-      <Button kind="tertiary" size="sm" label="Try again" onPress={() => loadMore(true)} />
+      <Button kind="tertiary" size="sm" label="Try again" onPress={() => loadMore(true)} style={styles.centred} />
     </View>
   ) : null
 

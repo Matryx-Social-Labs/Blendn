@@ -183,6 +183,7 @@ export function RevealBar({
                 pressHaptic={friend.accept ? () => H.primary() : false}
                 onPress={friend.onPress}
                 testID={testID && `${testID}-friend`}
+                style={styles.centred}
               />
             ) : null}
           </View>
@@ -227,5 +228,7 @@ const styles = StyleSheet.create({
   centre: { textAlign: 'center' },
   /** The line and the action: side by side, and the action drops under it when the line needs the room. */
   both: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm },
+  // A small button stands at the top of its row unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   bothLine: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
 })

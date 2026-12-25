@@ -73,6 +73,9 @@ it('101 friends: the 101st comes by cursor when the end is reached, and Try agai
   await reachEnd()
   expect(api.getFriends).toHaveBeenLastCalledWith('c1', null)
   expect(screen.getByText('Couldn’t load more.')).toBeTruthy()
+  // The foot's own change of height reads as the end reached again: it asks for nothing until Try again (it asked for ever).
+  await reachEnd()
+  expect(api.getFriends).toHaveBeenCalledTimes(2)
   expect(list().props.data).toHaveLength(100)
   api.getFriends.mockResolvedValueOnce(page(friends(1, 100), 101))
   await act(async () => {

@@ -272,7 +272,8 @@ export function FriendsStep({ friends, picked, onToggle, onRetry, none = NO_FRIE
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             onEndReachedThreshold={1.5}
-            onEndReached={() => paging?.hasMore && paging.onMore()}
+            // A page that failed is asked again by Try again, never by the scroll: the foot's own change of height reads as reaching the end.
+            onEndReached={() => paging?.hasMore && !paging.moreFailed && paging.onMore()}
             ListFooterComponent={
               paging ? <PagedFooter loading={paging.loadingMore} failed={paging.moreFailed} onRetry={paging.onMore} testID="friend-pick-more" /> : null
             }

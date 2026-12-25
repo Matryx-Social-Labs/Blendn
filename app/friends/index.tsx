@@ -240,7 +240,10 @@ function FriendsScreenContent() {
             onContentSizeChange={land}
             onScrollBeginDrag={() => (landing.current = null)}
             onEndReachedThreshold={1.5}
-            onEndReached={() => void shown.loadMore()}
+            // A page that failed is asked again by Try again, never by the scroll: the foot's own change of height reads as reaching the end.
+            onEndReached={() => {
+              if (!shown.moreFailed) void shown.loadMore()
+            }}
             initialNumToRender={12}
             windowSize={7}
             removeClippedSubviews
