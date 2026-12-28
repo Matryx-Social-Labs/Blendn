@@ -523,6 +523,32 @@ describe('the focused field over the keyboard', () => {
       expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: SAID_Y }))
     })
 
+    it('is kept in view when the server’s sentence for the whole form was there before it and leaves', async () => {
+      mockSignUp.mockResolvedValue({ success: false, error: 'That email is already registered.' })
+      await type('sign-in-email', 'asha@example.com')
+      await type('sign-in-password', 'correct horse battery')
+      await type('sign-in-name', 'Asha')
+      await type('sign-in-age', '27')
+      await submit()
+      expect(screen.getByTestId('sign-in-error')).toBeTruthy()
+      await refuse17('age', 'asha@example.com')
+      expect(screen.queryByTestId('sign-in-error')).toBeNull()
+      scrollTo.mockClear()
+      await keyboard('keyboardDidHide')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: SAID_Y }))
+    })
+
+    it('is let go on the way to Sign in: back on Create account the sheet stays at its top', async () => {
+      await refuse17('age', 'asha@example.com')
+      keysUp?.mockReturnValue(false)
+      await fireEvent.press(screen.getByRole('tab', { name: 'Sign in' }))
+      await stackGrows(PIECES['sign-in-password'].top + PIECES['sign-in-password'].height - STACK)
+      await createAccount()
+      scrollTo.mockClear()
+      await stackGrows(SENTENCE)
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
     it('gives way to the next field with the focus, and does not return as the keys go', async () => {
       await refuse17('age', 'asha@example.com')
       await fireEvent(screen.getByTestId('sign-in-name-input'), 'focus')

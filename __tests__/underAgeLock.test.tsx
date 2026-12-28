@@ -290,10 +290,12 @@ describe('the birthday page', () => {
   it('held by a refusal at sign-up: signing out leaves the date already in the draft alone', async () => {
     await lockUnderAge(NOW)
     await birthdayPage()
+    // The name page's Continue saved the name already.
+    mockUpdate.mockClear()
     await user.press(screen.getByTestId('onboarding-header-action'))
     await user.press(within(screen.getByTestId('sign-out-sheet')).getByLabelText('Sign out'))
     // Not `toHaveBeenLastCalledWith`: to it a date of `undefined`, which clears the draft's, is no date at all.
-    expect(mockUpdate.mock.lastCall).toStrictEqual([{ name: 'Sam Mehta' }])
+    expect(mockUpdate.mock.calls).toStrictEqual([[{ name: 'Sam Mehta' }]])
   })
 
   it('17 typed in full and put right before any press holds nothing', async () => {
