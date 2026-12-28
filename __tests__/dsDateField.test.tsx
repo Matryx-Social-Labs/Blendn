@@ -1,6 +1,6 @@
 /*
  * <DateField> (guidelines/components/DateField.html): DD · MM · YYYY in three
- * Geist Mono capsules at 1 : 1 : 1.5, day-first everywhere, focus moving on
+ * Geist Mono boxes at 1 : 1 : 1.5, day-first everywhere, focus moving on
  * when a box is full, one error sentence for all three, no haptic.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native'
@@ -8,7 +8,8 @@ import React, { useState } from 'react'
 import { StyleSheet, TextInput } from 'react-native'
 
 import { DateField, type DateParts } from '../components/ds/DateField'
-import { COLOR, FONT_FAMILY, SIZE } from '../lib/design/tokens'
+import { TextField } from '../components/ds/TextField'
+import { COLOR, FONT_FAMILY, RADIUS, SIZE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 
@@ -28,6 +29,21 @@ describe('<DateField>', () => {
     expect(flat('d-2').flex).toBe(1.5)
     expect(box('day').props.placeholder).toBe('DD')
     expect(box('year').props.placeholder).toBe('YYYY')
+  })
+
+  it('has the corner and the label line of every other field', async () => {
+    await render(
+      <>
+        <Controlled />
+        <TextField label="Name" value="" onChangeText={jest.fn()} testID="f" />
+      </>
+    )
+    expect(flat('f-box').borderRadius).toBe(RADIUS.button)
+    for (const i of [0, 1, 2]) {
+      expect(flat(`d-${i}`).borderRadius).toBe(RADIUS.button)
+      expect(flat(`d-${i}-border`).borderRadius).toBe(RADIUS.button)
+    }
+    expect(flat('d-label-row')).toEqual(flat('f-label-row'))
   })
 
   it('the digits are Geist Mono, tabular, on a number pad, capped at 1.3×', async () => {
