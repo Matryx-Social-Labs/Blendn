@@ -33,6 +33,7 @@ npm run ios                    # simulator
 npm run lint                   # ESLint
 npm test                       # Jest
 ./scripts/typecheck.sh         # types
+npx --no-install knip --production --check-suppressions   # nothing unused
 ```
 
 **There is a test suite and it is not optional** (`npx jest --listTests | wc -l`
@@ -41,6 +42,21 @@ earlier version of this file said "no test runner is configured — there are no
 unit tests", which was wrong, and an agent that believed it would skip the whole
 suite. `npm test` and `./scripts/typecheck.sh` are what EAS runs before any
 build; run both before proposing a change.
+
+**CI also fails on dead code.** Its `typecheck + lint` job ends with the knip
+command above. It names a file, export, type or package that nothing that ships
+uses. A use in a test, in `scripts/` or in `app/preview/` is not a use. Delete
+what it names. If knip is wrong, say so in `knip.jsonc`, with the reason. The
+leftovers from before the step are in `.knip-suppressions.production.json`, each
+with its reason. When you delete one or start to use one, its line goes in the
+same pull request: `npx --no-install knip --production --prune-suppressions`
+removes it. Whoever removes a line from the list lowers the number in
+`__tests__/knipLedger.test.ts` in the same commit.
+
+**It does not see a member of an object.** `offersApi` counts as used as soon as
+one of its calls is, so a test in `__tests__/offers.test.ts` keeps
+`offersApi.myOffers`. It also does not see an export that only its own file uses,
+`scripts/`, or an unused devDependency.
 
 **Simulator vs device is a per-machine fact, not a repo rule.** Some machines
 here keep Xcode and the iOS Simulator, some do not. If `xcrun simctl` works, use
