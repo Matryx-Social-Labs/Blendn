@@ -72,6 +72,10 @@ jobs:
         # components/, so lib/, the tests and the scripts went unread.
         run: npm run lint
 
+      - name: Dead code
+        # Fails on a file, export, type or package that nothing that ships uses. AGENTS.md says what to do.
+        run: npx --no-install knip --production --check-suppressions
+
   test:
     # Two halves side by side: jest was two thirds of one 6 minute job. Jest
     # splits the files itself, so a new test file lands in one half or the other.
