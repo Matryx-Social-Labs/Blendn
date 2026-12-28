@@ -9,6 +9,7 @@
  * Driven on the iOS sim against staging, 2026-10-01: qa.sk0924a.45 could not
  * finish; `profiles.onboarded` stayed false.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }))
@@ -133,6 +134,27 @@ describe('finishing', () => {
     })
 
     expect(update.mock.calls[0][1]).toMatchObject({ photos: [UPLOAD], onboarded: true })
+  })
+
+  it('does not send a stored draft’s date under 18, dropped when the draft is read, and sends an adult’s', async () => {
+    // From what is on the phone to what is sent: the real read, with the birthday page passed and the last step on screen.
+    read.mockImplementation(jest.requireActual('../lib/onboardingStorage').readOnboarding)
+    update.mockResolvedValue({ success: true })
+    const sent = async (dateOfBirth: string) => {
+      const stored = { progress: { step: 'ready', completed: ALL_BEFORE_READY }, draft: { name: 'Qa Fortyfive', dateOfBirth, bio: 'Hello' } }
+      await AsyncStorage.setItem('blendn.onboarding.u_1', JSON.stringify(stored))
+      const { result, unmount } = await mounted('ready')
+      await act(async () => {
+        await result.current.finish()
+      })
+      await unmount()
+      return update.mock.calls.at(-1)
+    }
+
+    // Sixteen at the most, whatever the day.
+    const under18 = `${new Date().getUTCFullYear() - 16}-01-01`
+    expect(await sent(under18)).toStrictEqual(['u_1', { name: 'Qa Fortyfive', bio: 'Hello', onboarded: true }])
+    expect(await sent('1998-04-17')).toStrictEqual(['u_1', { name: 'Qa Fortyfive', dateOfBirth: '1998-04-17', bio: 'Hello', onboarded: true }])
   })
 
   it('says why it failed, in a toast, with the server sentence, and stays', async () => {
