@@ -3,9 +3,9 @@
  * onboarding's birthday. Only the time of the refusal is kept. The clock is the test's, never the machine's.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { act, fireEvent, render, renderHook, screen, userEvent } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, screen, userEvent, within } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo, AppState, Keyboard, StyleSheet } from 'react-native'
+import { AccessibilityInfo, AppState, Keyboard, StyleSheet, TextInput } from 'react-native'
 
 import { forgetHeldForm } from '../lib/heldSignInForm'
 import { ADULTS_ONLY } from '../lib/onboarding'
@@ -141,28 +141,33 @@ it('a read that began before the refusal never undoes it', async () => {
 })
 
 describe('sign-up’s Age', () => {
-  it('17 is held whatever else is wrong with the form, and the keys go when Age is all that is', async () => {
+  it('17 is held and refused at that press whatever else is wrong: the keys go, and no other field takes the focus', async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {})
+    const focus = jest.spyOn(TextInput.prototype, 'focus')
     await signUpForm()
     await fireEvent.changeText(age(), '17')
     await press()
     expect(screen.getByText('Enter a valid email address.')).toBeTruthy()
     refusalReads('sign-in-age')
     expect(await isUnderAgeLocked(NOW)).toBe(true)
-    expect(dismiss).not.toHaveBeenCalled()
-
-    await fill('')
-    await press()
     expect(dismiss).toHaveBeenCalledTimes(1)
+    expect(focus).not.toHaveBeenCalled()
   })
 
-  it('a press while it is held says why again, and does not start the day again', async () => {
-    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+  it.each([
+    ['Age is all that is wrong', true],
+    ['the email is wrong too', false],
+  ])('a press while it is held says why again when %s, and does not start the day again', async (_when, filled) => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
     await lockUnderAge(NOW - 1000)
     await signUpForm()
-    await fill('')
+    if (filled) await fill('')
+    // The other fields' own sentences are spoken as they arrive, at the first press.
     await press()
-    expect(say).toHaveBeenLastCalledWith(ADULTS_ONLY)
+    say.mockClear()
+    await press()
+    // Queued, as every field's sentence is, so the reader's own word for the button does not cut it off.
+    expect(say.mock.calls).toEqual([[ADULTS_ONLY, { queue: true }]])
     expect(await isUnderAgeLocked(NOW - 1000 + UNDER_AGE_LOCK_MS)).toBe(false)
   })
 
@@ -280,6 +285,15 @@ describe('the birthday page', () => {
     await user.press(screen.getByLabelText('Sign out'))
     expect(mockUpdate).toHaveBeenLastCalledWith({ name: 'Sam Mehta', dateOfBirth: undefined })
     expect(await isUnderAgeLocked(NOW)).toBe(false)
+  })
+
+  it('held by a refusal at sign-up: signing out leaves the date already in the draft alone', async () => {
+    await lockUnderAge(NOW)
+    await birthdayPage()
+    await user.press(screen.getByTestId('onboarding-header-action'))
+    await user.press(within(screen.getByTestId('sign-out-sheet')).getByLabelText('Sign out'))
+    // Not `toHaveBeenLastCalledWith`: to it a date of `undefined`, which clears the draft's, is no date at all.
+    expect(mockUpdate.mock.lastCall).toStrictEqual([{ name: 'Sam Mehta' }])
   })
 
   it('17 typed in full and put right before any press holds nothing', async () => {

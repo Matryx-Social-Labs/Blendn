@@ -406,6 +406,14 @@ describe('the focused field over the keyboard', () => {
     expect(scrollTo).not.toHaveBeenCalled()
   })
 
+  /** The sheet's own listener is the newest: it is set again with each focus. */
+  const keyboard = async (event: 'keyboardDidShow' | 'keyboardDidHide') => {
+    const heard = (KeyboardEvents.addListener as jest.Mock).mock.calls.filter((call) => call[0] === event)
+    await act(async () => {
+      heard[heard.length - 1][1]()
+    })
+  }
+
   /*
    * The simulator drive of 2026-12-22, largest text: the server's sentence for the whole form came in under the last
    * field, the scroll stayed on the field with the focus, and the sentence was under the button.
@@ -424,13 +432,6 @@ describe('the focused field over the keyboard', () => {
       await submit()
       expect(screen.getByTestId('sign-in-error')).toBeTruthy()
       await stackGrows(FORM_ERROR.top + FORM_ERROR.height - STACK)
-    }
-    /** The sheet's own listener is the newest: it is set again with each focus. */
-    const keyboard = async (event: 'keyboardDidShow' | 'keyboardDidHide') => {
-      const heard = (KeyboardEvents.addListener as jest.Mock).mock.calls.filter((call) => call[0] === event)
-      await act(async () => {
-        heard[heard.length - 1][1]()
-      })
     }
 
     it.each([
@@ -475,6 +476,59 @@ describe('the focused field over the keyboard', () => {
       grown = { 'sign-in-name': 64 }
       await stackGrows(64)
       expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 148 }))
+    })
+  })
+
+  // A refused age is the last of the stack and takes no focus, so nothing brought its sentence into view (SCRUM-1462).
+  describe('a refused Age', () => {
+    const SENTENCE = 40
+    const SAID_Y = CONTENT + SENTENCE - VISIBLE
+    const refuse17 = async (focused: string, email: string) => {
+      keysUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+      await type('sign-in-email', email)
+      await type('sign-in-password', 'correct horse battery')
+      await type('sign-in-name', 'Asha')
+      await type('sign-in-age', '17')
+      await fireEvent(screen.getByTestId(`sign-in-${focused}-input`), 'focus')
+      scrollTo.mockClear()
+      await submit()
+      expect(screen.getByText('Blend’n is for people 18 and over.')).toBeTruthy()
+      grown = { 'sign-in-age': SENTENCE }
+      await stackGrows(SENTENCE)
+    }
+
+    it('with a bad email too, its sentence is the one scrolled to, not the email', async () => {
+      await refuse17('email', 'asha')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: SAID_Y }))
+    })
+
+    it.each([
+      ['alone', 'age', 'asha@example.com'],
+      ['with a bad email', 'email', 'asha'],
+    ])('%s: its sentence is over the button once the keys are gone and the title is back', async (_what, focused, email) => {
+      await refuse17(focused, email)
+      const title = 40
+      await fireEvent(screen.getByTestId('sign-in-title'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 342, height: title } } })
+      await fireEvent(screen.getByTestId('sign-in-scroll'), 'contentSizeChange', 390, CONTENT + SENTENCE + title + SHEET.titleGap)
+      scrollTo.mockClear()
+      await keyboard('keyboardDidHide')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: SAID_Y + title + SHEET.titleGap }))
+    })
+
+    it('a press while it is held, with the keys away and nothing new on the page, brings it back into view', async () => {
+      await refuse17('age', 'asha@example.com')
+      keysUp?.mockReturnValue(false)
+      scrollTo.mockClear()
+      await submit()
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: SAID_Y }))
+    })
+
+    it('gives way to the next field with the focus, and does not return as the keys go', async () => {
+      await refuse17('age', 'asha@example.com')
+      await fireEvent(screen.getByTestId('sign-in-name-input'), 'focus')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 88 }))
+      await keyboard('keyboardDidHide')
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }))
     })
   })
 })

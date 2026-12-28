@@ -99,14 +99,17 @@ describe('<DateField>', () => {
     expect(box('year').props.accessibilityHint).toBe('Blend’n is for people 18 and over.')
   })
 
-  it('disabled by its own refusal: not dimmed, so the sentence reads', async () => {
+  it('disabled by its own refusal: the boxes are dimmed, and the sentence is not', async () => {
     await render(<DateField label="Date of birth" value={['', '', '']} onChange={jest.fn()} disabled error="No." testID="d" />)
     expect(flat('d').opacity).toBeUndefined()
+    for (const i of [0, 1, 2]) expect(flat(`d-${i}`).opacity).toBe(OPACITY.disabled)
   })
 
   it('disabled: 45%, not editable', async () => {
     await render(<DateField label="Date of birth" value={['14', '03', '1998']} onChange={jest.fn()} disabled testID="d" />)
     expect(flat('d').opacity).toBe(OPACITY.disabled)
+    // Once, not twice over.
+    expect(flat('d-0').opacity).toBeUndefined()
     expect(box('day').props.editable).toBe(false)
   })
 
