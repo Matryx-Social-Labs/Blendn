@@ -147,7 +147,11 @@ export function EmailSheet({ ref, title, children, error, dock, reveal, drivesLa
   }
   const show = (name?: string | null, keysUp = Keyboard.isVisible()) => {
     const box = name ? boxOf(name) : undefined
-    if (!box) return
+    if (!box) {
+      // A refused item that has left the stack (sign-up's Age, on Sign in) is not asked for when it is back.
+      refusal.current = false
+      return
+    }
     // With the keys up the title has stepped aside (its block is 0); at rest it is there.
     const titleBlock = keysUp ? 0 : titleH.get() + (titleH.get() > 0 ? SHEET.titleGap : 0)
     const field = inContent(box, titleBlock)
