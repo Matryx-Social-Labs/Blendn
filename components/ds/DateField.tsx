@@ -19,7 +19,7 @@ const BOXES = [
 const DIGIT_TRACKING = 1
 
 /**
- * The date of birth (guidelines/components/DateField.html): three capsules,
+ * The date of birth (guidelines/components/DateField.html): three boxes,
  * DD · MM · YYYY at 1 : 1 : 1.5, Geist Mono tabular so the digits never jump.
  * Focus moves to the next box when one is full, and back from an empty box on
  * backspace. No wheel picker: typing a birth date is faster than scrolling 30
