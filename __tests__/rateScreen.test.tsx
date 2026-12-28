@@ -80,13 +80,62 @@ it('a failed load says so and offers Try again; it never says "Nothing to rate"'
   api.getRatablePeers.mockResolvedValue({ success: false, error: 'x' } as never)
   api.getConversations.mockResolvedValue({ success: true, data: [] } as never)
   api.getEvent.mockResolvedValue({ success: true, data: {} } as never)
-  api.getMyEventRating.mockResolvedValue({ success: true, data: { rating: null } } as never)
+  api.getMyEventRating.mockResolvedValue({ success: false, error: 'x' } as never)
   await view()
   expect(await screen.findByText('Couldn’t load who you met')).toBeTruthy()
   expect(screen.queryByText('Nothing to rate')).toBeNull()
   loads()
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('header', { name: 'How was the night?' })).toBeTruthy()
+})
+
+describe('only the people fail to load', () => {
+  const peopleFail = () => {
+    loads()
+    api.getRatablePeers.mockResolvedValue({ success: false, error: 'x' } as never)
+  }
+
+  it('the night can still be rated; their failure is said after it, and Try again goes to them without asking about the night twice', async () => {
+    peopleFail()
+    await view()
+    await fireEvent.press(await screen.findByLabelText(/^The night: 5 out of 5, Loved it/))
+    await waitFor(() => expect(api.rateEvent).toHaveBeenCalledWith('e1', 5))
+    expect(await screen.findByText('Couldn’t load who you met', {}, AFTER_THE_BEAT)).toBeTruthy()
+    expect(screen.getByText(/^Your rating of the night is sent\./)).toBeTruthy()
+    // The server may not have caught up: it still says the night is unrated.
+    loads()
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Night Cat')).toBeTruthy()
+    expect(api.rateEvent).toHaveBeenCalledTimes(1)
+  })
+
+  it('skipping the night says so too, and a retry that finds nobody ends in "All done"', async () => {
+    peopleFail()
+    await view()
+    await fireEvent.press(await screen.findByRole('button', { name: 'Skip' }))
+    expect(await screen.findByText('Couldn’t load who you met')).toBeTruthy()
+    expect(screen.queryByText(/is sent/)).toBeNull()
+    loads({ peers: [] })
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('All done')).toBeTruthy()
+    expect(screen.queryByText('Nothing to rate')).toBeNull()
+  })
+
+  it('a night already rated has only the people left, so it says they failed', async () => {
+    loads({ rated: true })
+    api.getRatablePeers.mockResolvedValue({ success: false, error: 'x' } as never)
+    await view()
+    expect(await screen.findByText('Couldn’t load who you met')).toBeTruthy()
+    expect(screen.queryByText('How was the night?')).toBeNull()
+  })
+
+  it('a refusal is not a failed load: the night is not offered', async () => {
+    loads()
+    api.getRatablePeers.mockResolvedValue({ success: false, error: 'x', errorCode: 'FORBIDDEN' } as never)
+    await view()
+    expect(await screen.findByText('Couldn’t load who you met')).toBeTruthy()
+    expect(screen.queryByText('How was the night?')).toBeNull()
+  })
 })
 
 it('the night: the event in a row (its title, the day in its own zone, the venue), "How was the night?", and step 1 of 3', async () => {

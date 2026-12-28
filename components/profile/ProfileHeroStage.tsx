@@ -76,6 +76,8 @@ export type ProfileHeroStageProps = {
 export function ProfileHeroStage({ width, height: fitted, scrollY, photos, blurredUri, name, age, subtitle, seed, anonymous = false, onPressPhoto, testID }: ProfileHeroStageProps) {
   const insets = useSafeAreaInsets()
   const bold = useBoldText()
+  // The age, in mono, stands on the name's own line, so the two ask for the same one.
+  const nameType = font('display', bold, undefined, CONTROL_FONT_CAP)
   const contrast = useIncreaseContrast()
   const sel = useSelection()
   const height = fitted ?? heroHeightFor(width)
@@ -144,13 +146,13 @@ export function ProfileHeroStage({ width, height: fitted, scrollY, photos, blurr
           accessibilityLabel={label}
           numberOfLines={2}
           maxFontSizeMultiplier={CONTROL_FONT_CAP}
-          style={[font('display', bold), styles.ink]}
+          style={[nameType, styles.ink]}
         >
           {name}
           {age ? (
             <>
               {', '}
-              <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('display', bold, FONT_FAMILY.mono[700])]}>{age}</Text>
+              <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('display', bold, FONT_FAMILY.mono[700]), { lineHeight: nameType.lineHeight }]}>{age}</Text>
             </>
           ) : null}
         </Text>

@@ -4,7 +4,7 @@
  * ring in the screen's hue, the card's fill stepping to the hue's, and the check disc; H.select on a change, never on the selected
  * card or a disabled one; Android has no ripple (the ring is the feedback).
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
@@ -12,7 +12,7 @@ import * as Reanimated from 'react-native-reanimated'
 import { LookingForCard } from '../components/ds/LookingForCard'
 import { RadioCard } from '../components/ds/RadioCard'
 import { HueProvider, SELECTION } from '../components/ds/shared'
-import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, TYPE } from '../lib/design/tokens'
+import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, SPACE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY, tint } from '../lib/theme'
 
@@ -260,12 +260,58 @@ describe('<RadioCard layout="lead"> (Flow 4 `.rc`, SCRUM-1025)', () => {
   })
 })
 
-describe('<RadioCard layout="row"> (Flow 4 `.jr`, SCRUM-1025)', () => {
-  it('a short row, radius 12 (RADIUS.tile), 12 by 16 in, its text clear of the check disc', async () => {
-    await render(card({ layout: 'row', icon: undefined, title: 'Just here for the event', hint: 'Not looking to meet anyone', deselectable: true }))
-    expect(flat('r')).toMatchObject({ alignItems: 'flex-start', borderRadius: RADIUS.tile, paddingVertical: 12, paddingLeft: 16, paddingRight: 44 })
-    expect(StyleSheet.flatten(screen.getByText('Just here for the event').props.style)).toMatchObject({ fontSize: TYPE.rowTitle.fontSize, lineHeight: TYPE.rowTitle.lineHeight, fontFamily: 'Satoshi_500Medium' })
-    expect(screen.getByRole('checkbox', { name: 'Just here for the event, Not looking to meet anyone' })).toBeTruthy()
+describe('<RadioCard layout="row"> (mock-up 23, "Just here": 01b item 21)', () => {
+  const row = (props: Partial<React.ComponentProps<typeof RadioCard>> = {}) => card({ layout: 'row', icon: undefined, title: 'Just here', hint: 'no matching', deselectable: true, ...props })
+
+  it('is one line in a 16% edge with no fill: 72 tall, radius 16, 20 in, the title left and the hint grey on the right', async () => {
+    await render(row())
+    expect(flat('r')).toMatchObject({ flexDirection: 'row', alignItems: 'center', minHeight: 72, borderRadius: RADIUS.card, paddingHorizontal: 20, backgroundColor: 'transparent' })
+    expect(flat('r').height).toBeUndefined()
+    expect(flat('r-ring')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong, borderRadius: RADIUS.card, opacity: 1 })
+    expect(StyleSheet.flatten(screen.getByText('Just here').props.style)).toMatchObject({ fontSize: 16, color: COLOR.textPrimary, fontFamily: 'Satoshi_500Medium' })
+    expect(StyleSheet.flatten(screen.getByText('no matching').props.style)).toMatchObject({ fontSize: 14, color: COLOR.textSecondary })
+    expect(screen.getByRole('checkbox', { name: 'Just here, no matching' })).toBeTruthy()
+  })
+
+  it('picked, it takes the hue’s fill and ring and shows the check in the place kept for it: nothing moves', async () => {
+    await render(row())
+    const place = flat('r-check-place')
+    expect(place).toMatchObject({ width: 24, height: 24 })
+    expect(flat('r-check').opacity).toBe(0)
+    await render(row({ selected: true }))
+    expect(flat('r-check-place')).toEqual(place)
+    expect(flat('r-check').opacity).toBe(1)
+    expect(flat('r').backgroundColor).not.toBe('transparent')
+    expect(flat('r-ring').borderWidth).toBe(2)
+  })
+
+  it('its words shrink before they push each other out, so at the largest text they wrap and the row grows', async () => {
+    await render(row())
+    for (const word of ['Just here', 'no matching']) expect(StyleSheet.flatten(screen.getByText(word).props.style).flexShrink).toBe(1)
+  })
+
+  // jest has no layout, so both cases pin the same thing: what lets the hint take a line of its own. That the short words stay on
+  // one line, and that the long hint lands under its title and not beside it, only a frame shows (SCRUM-1723).
+  it.each([
+    ['onboarding’s words', 'Just here', 'no matching'],
+    ['Event preferences’ longer words', 'Just here for the event', 'Not looking to meet anyone'],
+  ])('%s: the row may wrap, 4 between its lines, and the title with the check’s place is one item, the hint another', async (_case, title, hint) => {
+    await render(row({ title, hint }))
+    expect(flat('r')).toMatchObject({ flexWrap: 'wrap', alignContent: 'center', columnGap: SPACE.md, rowGap: SPACE.xs })
+    // The check's empty place goes with the title: alone, it could take a line of its own.
+    const head = within(screen.getByTestId('r-head'))
+    expect(head.getByText(title)).toBeTruthy()
+    expect(head.getByTestId('r-check-place', { includeHiddenElements: true })).toBeTruthy()
+    expect(head.queryByText(hint)).toBeNull()
+    // It fills its line, which keeps a hint that fits at the right edge.
+    expect(flat('r-head')).toMatchObject({ flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexShrink: 1, gap: SPACE.md })
+  })
+
+  it('control: the picture card keeps its surface, its radius and no edge at rest', async () => {
+    await render(card())
+    expect(flat('r')).toMatchObject({ backgroundColor: COLOR.surface, borderRadius: RADIUS.sheet })
+    expect(flat('r-ring').opacity).toBe(0)
+    expect(screen.queryByTestId('r-check-place', { includeHiddenElements: true })).toBeNull()
   })
 })
 

@@ -37,18 +37,18 @@ afterEach(() => resetScale())
 
 describe('onboarding payoff card (#477): the first name', () => {
   it.each(WORST_NAMES)('%s takes at most two lines, cut at its end, and never runs under the card edge', async (first) => {
-    await render(<PayoffCard first={first} age={27} interest="Live music" />)
-    const name = text(`${first}, 27`)
+    await render(<PayoffCard first={first} />)
+    const name = text(first)
     expect(slotOf(name)).toEqual({ lines: 2, ellipsize: 'tail' })
     expect(rowThatOverflows(name)).toBeNull()
     // Read whole, whatever the card shows.
-    expect(screen.getByTestId('ready-card').props.accessibilityLabel).toBe(`Your card: ${first}, 27, Live music`)
+    expect(screen.getByTestId('ready-card').props.accessibilityLabel).toBe(`Your card: ${first}`)
   })
 
   it('at the largest text size the name still stops at two lines', async () => {
     await atScale(AX_XXXL)
-    await render(<PayoffCard first={WORST.firstNameHyphenated} age={27} />)
-    expect(slotOf(text(`${WORST.firstNameHyphenated}, 27`)).lines).toBe(2)
+    await render(<PayoffCard first={WORST.firstNameHyphenated} />)
+    expect(slotOf(text(WORST.firstNameHyphenated)).lines).toBe(2)
   })
 })
 

@@ -1,8 +1,10 @@
 import { gridHeight, inSlotOrder, moveInto, moveItem, reordered, slotAt, slotRect, slotXY } from '../lib/photoOrder'
 
-/* Board A 03 (Me + settings, owner approved 2026-11-18): the main photo 2fr wide over two rows, two slots 1fr beside it, gap 8; slots 4–6 under them. */
+/* Mock-up 09 (D-070): the main photo 2fr wide over two rows, two slots 1fr beside it, gap 8; under them three equal slots, 96 tall. */
 const GRID = { width: 308, gap: 8 }
-// S = (308 − 8) / 3 = 100 wide; the board's top block is 240 tall, so a row is (240 − 8) / 2 = 116 (not square).
+// S = (308 − 8) / 3 = 100 wide; the top block is 240 tall, so a row beside the main is (240 − 8) / 2 = 116 (not square).
+/** The mock-up's own grid: the kit's 402 pt phone inside the 24 gutters. */
+const KIT = { width: 354, gap: 8 }
 
 describe('slots', () => {
   it('the main spans two rows at 2fr, two slots stand beside it at 1fr', () => {
@@ -11,16 +13,22 @@ describe('slots', () => {
     expect(slotRect(2, GRID)).toEqual({ x: 208, y: 124, w: 100, h: 116 })
   })
 
-  it('slots 4–6 sit under them, the first two halving the main’s width so every edge lines up', () => {
-    expect(slotRect(3, GRID)).toEqual({ x: 0, y: 248, w: 96, h: 116 })
-    expect(slotRect(4, GRID)).toEqual({ x: 104, y: 248, w: 96, h: 116 })
-    expect(slotRect(5, GRID)).toEqual({ x: 208, y: 248, w: 100, h: 116 })
-    expect(slotXY(5, GRID)).toEqual({ x: 208, y: 248 })
+  it('slots 4–6 sit under them as three equal cells, 96 tall, filling the width', () => {
+    const [a, b, c] = [3, 4, 5].map((slot) => slotRect(slot, KIT))
+    for (const cell of [a, b, c]) {
+      expect(cell.w).toBeCloseTo(112.67, 1)
+      expect(cell).toMatchObject({ y: 248, h: 96 })
+    }
+    expect(a.x).toBe(0)
+    expect(b.x - (a.x + a.w)).toBeCloseTo(8)
+    expect(c.x - (b.x + b.w)).toBeCloseTo(8)
+    expect(c.x + c.w).toBeCloseTo(354)
+    expect(slotXY(5, KIT)).toEqual({ x: c.x, y: 248 })
   })
 
-  it('is two rows tall until a fourth slot shows, then three', () => {
+  it('is two rows tall until a fourth slot shows, then a 96 row more', () => {
     expect(gridHeight(3, GRID)).toBe(240)
-    expect(gridHeight(4, GRID)).toBe(364)
+    expect(gridHeight(4, GRID)).toBe(344)
   })
 
   it('finds the slot under a dragged tile’s centre, inside the photos there are', () => {

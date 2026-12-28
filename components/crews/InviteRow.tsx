@@ -52,6 +52,7 @@ export function InviteRow({ row, onSee, now }: { row: InviteRowData; onSee: () =
             pressHaptic={false}
             accessibilityLabel={`See invite, ${invite.name}`}
             onPress={onSee}
+            style={styles.centred}
           />
         )}
       </View>
@@ -69,6 +70,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE.lg,
   },
   lapsed: { opacity: LAPSED_OPACITY },
+  // A small button stands at the top of its row unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   body: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.md },
   text: { flexGrow: 1, flexShrink: 1 },
   ink: { color: COLOR.textPrimary },

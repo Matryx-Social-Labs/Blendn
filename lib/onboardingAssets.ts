@@ -40,9 +40,12 @@ import { Image } from 'expo-image'
  * `Asset.loadAsync` stays for the splash gate: it is what makes the promise
  * resolve only once the bytes are on disk.
  */
+/** The app's own map, still and with no names on it: behind the landing, and on the location step until the live one has drawn. */
+export const MAP_STILL = require('../assets/onboarding/map-still.webp')
+
 export const ONBOARDING_IMAGES = [
-  // Direction A draws these three; the rest of the folder is the preview harness's and is not worth waiting for at the splash.
-  require('../assets/onboarding/location-map.jpg'),
+  // The screens draw these three; the rest of the folder is the preview harness's and is not worth waiting for at the splash.
+  MAP_STILL,
   require('../assets/onboarding/looking-friendship.jpg'),
   require('../assets/onboarding/looking-networking.jpg'),
 ]

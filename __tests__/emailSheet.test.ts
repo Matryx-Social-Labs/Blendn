@@ -4,13 +4,11 @@
  * - The sheet is its content and its dock, capped under the back button; it sits on the keyboard.
  * - The scroll shows the focused field and, if it moves at all, moves the switch fully out of view (the SE frame).
  * - The landing hands over in sequence: its tagline and Dock are gone by 40% and 50%, the form comes in after 35%.
- * - The lockup fades over the 24 pt the sheet's edge takes to reach it.
  */
 import {
   SHEET,
   handover,
   inContent,
-  lockupShown,
   revealOffset,
   sheetCeiling,
   sheetHeight,
@@ -40,7 +38,7 @@ describe('sheetHeight', () => {
   })
 
   it('the constants are the board’s', () => {
-    expect(SHEET).toEqual({ padTop: 24, gap: 16, foot: 8, headroom: 8, titleGap: 24, fade: 24 })
+    expect(SHEET).toEqual({ padTop: 24, gap: 16, foot: 8, headroom: 8, titleGap: 24 })
   })
 })
 
@@ -76,15 +74,6 @@ describe('handover (the landing → the form, one progress 0 → 1)', () => {
     expect(handover(0.35).form).toBe(0)
     expect(handover(0.45).actions).toBe(0)
     expect(handover(0.5).tagline).toBe(0)
-  })
-})
-
-describe('lockupShown', () => {
-  it('whole until the sheet’s edge is 24 pt from it, gone once the edge reaches it', () => {
-    expect(lockupShown(408, 288)).toBe(1)
-    expect(lockupShown(300, 288)).toBeCloseTo(0.5, 5)
-    expect(lockupShown(288, 288)).toBe(0)
-    expect(lockupShown(120, 288)).toBe(0)
   })
 })
 

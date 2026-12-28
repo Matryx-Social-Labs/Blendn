@@ -42,28 +42,24 @@ describe('the footer with the keyboard up', () => {
         onContinue={jest.fn()}
         secondaryLabel="Not you? Sign out"
         onSecondary={jest.fn()}
-        footerNote="Never shared"
       >
         <TextField label="Your name" hint="In event rooms you go by a made-up name." value="" onChangeText={() => {}} />
       </OnboardingScreen>
     )
   }
 
-  it('shows the button and the small print at rest', async () => {
+  it('shows the button and the way out at rest', async () => {
     await page()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Not you? Sign out' })).toBeTruthy()
   })
 
-  it('keeps the button and the way out while the keyboard is up; only the footnote waits', async () => {
+  it('keeps the button and the way out while the keyboard is up', async () => {
     const listeners = keyboardListeners()
         await page()
     await act(async () => listeners.keyboardWillShow())
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Not you? Sign out' })).toBeTruthy()
-    expect(screen.queryByText('Never shared')).toBeNull()
-    await act(async () => listeners.keyboardWillHide())
-    expect(screen.getByText('Never shared')).toBeTruthy()
   })
 })
 

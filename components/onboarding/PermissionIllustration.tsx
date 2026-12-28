@@ -1,31 +1,34 @@
 import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
 
-import { COLOR, RADIUS } from '../../lib/design/tokens'
+import { COLOR, ICON, RADIUS, SIZE, SPACE } from '../../lib/design/tokens'
 import type { LngLat } from '../../lib/mapLit'
+import { mapCreditLine } from '../../lib/mapStyleEmber'
 import { useReducedMotion } from '../../lib/motion'
+import { MAP_STILL } from '../../lib/onboardingAssets'
+import { MapCredit } from '../home/MapCredit'
+import { Icon } from '../ui/Icon'
 import { LiveCityMap } from './LiveCityMap'
 
 /**
- * The picture in the middle of the location step (direction A): the app's lit map, live (`LiveCityMap`: the landing's
- * sequence, once), over a still of it. The still is what shows under Reduce Motion, offline, and until the live map has
- * fully drawn, so the step never shows a broken map. No creature glyphs on onboarding (owner). Decorative, hidden from a
- * screen reader (the question and its sentence say what the step is for), and it names no city (SCRUM-997).
+ * The picture on the location step (mock-up 26): the app's lit map, live (`LiveCityMap`), over a still of it, with a pin on
+ * its middle. The still is what shows under Reduce Motion, offline, and until the live map has fully drawn, so the step never
+ * shows a broken map. Decorative, hidden from a screen reader (the question and its sentence say what the step is for), and it
+ * names no city (SCRUM-997). Its credit is not: one, over the still and the live map alike, for as long as either shows.
+ *
+ * It takes the page down to the dock, and never less than `MAP_MIN`: under that the page scrolls.
  */
 
-const MAP = require('../../assets/onboarding/location-map.jpg')
-const MAP_HEIGHT = 300
-/** The map card's height with the "Precise location is off" notice above it (the frame draws 232). */
-export const MAP_HEIGHT_WITH_NOTICE = 232
+const MAP_MIN = 232
+/** The disc's own ink edge, so it reads on any street. */
+const PIN_EDGE = SPACE.xs
 
 export function LocationIllustration({
-  notice = false,
   you = null,
   onShown,
   onLive,
   mapOn = true,
 }: {
-  notice?: boolean
   you?: LngLat | null
   onShown?: () => void
   onLive?: (live: boolean) => void
@@ -34,18 +37,42 @@ export function LocationIllustration({
 }) {
   const reduceMotion = useReducedMotion()
   return (
-    <View
-      testID="location-map"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.card, { height: notice ? MAP_HEIGHT_WITH_NOTICE : MAP_HEIGHT }]}
-    >
-      <Image source={MAP} contentFit="cover" style={StyleSheet.absoluteFill} />
-      {reduceMotion || !mapOn ? null : <LiveCityMap you={you} onShown={onShown} onLive={onLive} />}
+    <View testID="location-map" style={styles.card}>
+      <View testID="location-picture" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.picture}>
+        <Image source={MAP_STILL} contentFit="cover" style={StyleSheet.absoluteFill} />
+        {reduceMotion || !mapOn ? null : <LiveCityMap you={you} onShown={onShown} onLive={onLive} />}
+        <View testID="location-pin" style={styles.pin}>
+          <Icon name="map-pin" size={ICON.control} color={COLOR.ink} />
+        </View>
+      </View>
+      <View pointerEvents="box-none" style={styles.credit}>
+        {/* Made anew once the next step covers this one, so its sheet does not stay open over that step. */}
+        <MapCredit text={mapCreditLine(false)} stays key={mapOn ? 'on' : 'covered'} />
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: RADIUS.card, overflow: 'hidden', backgroundColor: COLOR.surfaceSunken },
+  card: {
+    flexGrow: 1,
+    minHeight: MAP_MIN,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLOR.hairline,
+    overflow: 'hidden',
+    backgroundColor: COLOR.surfaceSunken,
+  },
+  picture: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  credit: { position: 'absolute', top: 0, left: SPACE.sm, right: SPACE.sm },
+  pin: {
+    width: SIZE.control,
+    height: SIZE.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.capsule,
+    borderWidth: PIN_EDGE,
+    borderColor: COLOR.ink,
+    backgroundColor: COLOR.textPrimary,
+  },
 })

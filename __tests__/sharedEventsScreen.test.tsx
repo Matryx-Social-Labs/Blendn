@@ -20,7 +20,11 @@ const page = (from: number, n: number, total: number, next: string | null) => ({
 })
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  // The rows' own year: a date in another year says its year.
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-20T10:00:00Z'))
+})
 
 it('asks for this handle, says with whom and how many, and draws the rows with their date and place', async () => {
   api.getSharedEvents.mockResolvedValueOnce(page(0, 2, 2, null) as never)

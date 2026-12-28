@@ -33,6 +33,7 @@
  * only decides whether to bother refreshing — so a base64 decode of the middle
  * segment is both sufficient and the only option that stays testable.
  */
+import { serverNow } from './serverClock'
 
 /**
  * Refresh when the token expires within this window.
@@ -91,15 +92,16 @@ export interface AuthPayload {
  * was invisible until someone left the app open for twenty minutes.
  *
  * A failed refresh still sends whatever token exists rather than sending
- * nothing. The server rejects it and socket.io retries, which is a recoverable
- * state; sending `null` is an immediate, indistinguishable auth failure.
+ * nothing. The server refuses it and `socketClient` asks for one more renewal;
+ * sending `null` is an immediate, indistinguishable auth failure.
  */
 export async function buildAuthPayload(deps: {
   getToken: () => Promise<string | null>
   refresh: () => Promise<boolean>
   now?: () => number
 }): Promise<AuthPayload> {
-  const now = deps.now ?? Date.now
+  // The server's clock, as `apiClient` does: by its own, a phone running fast renews on every attempt (SCRUM-1678).
+  const now = deps.now ?? serverNow
   const token = await deps.getToken()
 
   if (!isExpiringSoon(token, now())) {

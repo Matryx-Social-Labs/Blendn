@@ -39,7 +39,7 @@ export function LockScreenPreview({ samples, testID }: { samples: readonly Sampl
       <Lights />
       {/* The label above says it all; TalkBack would otherwise stop on each line too. */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text maxFontSizeMultiplier={FRAME_FONT_CAP} style={[font('display', bold), styles.clock]}>
+        <Text maxFontSizeMultiplier={FRAME_FONT_CAP} style={[font('display', bold, undefined, FRAME_FONT_CAP), styles.clock]}>
           9:41
         </Text>
         <View style={styles.stack}>

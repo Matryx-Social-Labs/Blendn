@@ -224,6 +224,42 @@ describe('the sizes the mocks draw', () => {
   })
 })
 
+describe('cell (mock 20: a topic, one of a two-column grid)', () => {
+  const slot = () => StyleSheet.flatten(screen.getByTestId('c').parent!.props.style)
+
+  it('48 tall, radius 12, a 16% edge, 15/500 centred, as wide as its cell', async () => {
+    await draw({ size: 'cell' })
+    expect(flat('c')).toMatchObject({
+      minHeight: 48, borderRadius: 12, backgroundColor: 'transparent', alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center', paddingHorizontal: 12,
+    })
+    expect(slot()).toMatchObject({ alignSelf: 'stretch', flexGrow: 1 })
+    expect(flat('c-edge')).toMatchObject({ borderWidth: 1, borderColor: COLOR.hairlineStrong })
+    expect(text('Live music')).toMatchObject({ fontSize: 15, fontFamily: FONT_FAMILY.brand[500], color: COLOR.textPrimary, textAlign: 'center' })
+  })
+
+  it('on: white under ink, still 500', async () => {
+    await draw({ size: 'cell', selected: true })
+    expect(flat('c').backgroundColor).toBe(COLOR.textPrimary)
+    expect(text('Live music')).toMatchObject({ color: COLOR.ink, fontFamily: FONT_FAMILY.brand[500] })
+  })
+
+  it.each(['ios', 'android'] as const)('%s: 48 is the whole target, so it needs no slop', async (os) => {
+    on(os)
+    await draw({ size: 'cell' })
+    expect(screen.getByTestId('c').props.hitSlop).toMatchObject({ top: 0, bottom: 0 })
+  })
+
+  it.each(['md', 'lg', 'header'] as const)('%s stays as wide as its label, from the left (control)', async (size) => {
+    await draw({ size })
+    for (const box of [flat('c'), slot()]) {
+      expect(box.alignSelf).toBe('flex-start')
+      expect(box.flexGrow).toBeUndefined()
+    }
+    expect(flat('c').justifyContent).toBeUndefined()
+    expect(text('Live music').textAlign).toBeUndefined()
+  })
+})
+
 describe('the solid fill (no hue, no pour)', () => {
   const transition = (id: string) => String(StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.jestInlineStyle).transition)
 

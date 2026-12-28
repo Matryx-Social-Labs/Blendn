@@ -2,7 +2,7 @@
  * /onboarding/details (Flow 2 details 01 to 06, R4.1 2.2): the bio and its cap,
  * the prompts, the interests and theirs, the server-fed lists loading and failing, and the expertise under the field.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet } from 'react-native'
 
@@ -117,7 +117,7 @@ describe('details', () => {
     await render(<DetailsScreen />)
     await screen.findByText('Interest 0')
     expect(screen.getByTestId('onboarding-dock-caption').props.children).toBe('None picked yet')
-    await fireEvent.press(screen.getByLabelText(/^Interest 0\b/))
+    await userEvent.press(screen.getByLabelText(/^Interest 0\b/))
     expect(screen.getByTestId('onboarding-dock-caption').props.children).toBe('1 picked')
     for (let i = 1; i < 10; i++) await fireEvent.press(screen.getByLabelText(new RegExp(`^Interest ${i}\\b`)))
     expect(screen.getByTestId('onboarding-dock-caption').props.children).toBe('10 picked, the most')

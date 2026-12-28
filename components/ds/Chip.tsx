@@ -60,8 +60,9 @@ export type ChipVariant = 'default' | 'outline' | 'dashed'
 /**
  * `lg`: the 44 pt capsule in body, for a set that is the screen's one question (onboarding's interests, direction A).
  * `header`: the 36 pt capsule of a header row (the Pulse's chips and city chip, board `.qc` / `.cc`).
+ * `cell`: one of a grid (Support's topics, mock 20): 48 tall, as wide as its cell, the label centred. Use it through a ChipSet.
  */
-export type ChipSize = 'md' | 'lg' | 'header'
+export type ChipSize = 'md' | 'lg' | 'header' | 'cell'
 /** `single` picks one of a set; `multi` is pick-any and draws the + / ✓ slot. */
 export type ChipSelection = 'single' | 'multi'
 
@@ -79,14 +80,16 @@ type Look = {
 }
 
 /**
- * The three chips the mock-ups draw (D-070). All are 12-radius, clear, with a 1 pt edge, and fill solid light when chosen,
+ * The four chips the mock-ups draw (D-070). All are 12-radius, clear, with a 1 pt edge, and fill solid light when chosen,
  * the type going ink. `md`: mock 37's filter (36, 0 12, 14/400 → 500, a 16% edge, white on). `lg`: mock 24's interest (40,
  * 0 16 0 12 beside a glyph, 15/500, a 16% edge, white on). `header`: mock 02's pill (36, 0 12, 14/500, a 10% edge, #F4F1F0 on).
+ * `cell`: mock 20's topic (48, 15/500, a 16% edge, white on).
  */
 const LOOK: Record<ChipSize, Look> = {
   md: { height: SIZE.tagHeader, role: 'meta', weightOn: 500, edge: COLOR.hairlineStrong, on: COLOR.textPrimary },
   lg: { height: CHIP_LG, role: 'control', weightOn: 500, edge: COLOR.hairlineStrong, on: COLOR.textPrimary },
   header: { height: SIZE.tagHeader, role: 'meta', weightOn: 500, edge: COLOR.hairline, on: COLOR.lightFill },
+  cell: { height: SIZE.control, role: 'control', weightOn: 500, edge: COLOR.hairlineStrong, on: COLOR.textPrimary },
 }
 
 export type ChipProps = {
@@ -187,7 +190,8 @@ export function Chip({
   const ink = lit ? COLOR.ink : COLOR.textPrimary
   const glyphTone = lit ? COLOR.ink : COLOR.textTertiary
   const radius = RADIUS.control
-  const slop = (minTarget() - look.height) / 2
+  const slop = Math.max(0, minTarget() - look.height) / 2
+  const cell = size === 'cell'
   const lead0 = !!lead || multi || !!icon
 
   // The edge the chip has when it is off; a selected chip keeps it drawn at 0 opacity, so it fades out as the fill comes in.
@@ -224,7 +228,7 @@ export function Chip({
       {multi && !lead ? slot : null}
       {!multi && !lead && icon ? <Glyph name={icon} size={ICON.inline} color={glyphTone} active={selected} play={selected} /> : null}
       <Text
-        style={[font(look.role, bold, FONT_FAMILY.brand[lit ? look.weightOn : size === 'md' ? 400 : 500]), styles.label, { color: ink }]}
+        style={[font(look.role, bold, FONT_FAMILY.brand[lit ? look.weightOn : size === 'md' ? 400 : 500]), styles.label, cell && styles.labelCell, { color: ink }]}
         maxFontSizeMultiplier={CONTROL_FONT_CAP}
         // Past its lines it ends in an ellipsis; it is read whole either way (the label is the accessibility label).
         numberOfLines={lines}
@@ -260,6 +264,7 @@ export function Chip({
     { minHeight: look.height, borderRadius: radius, backgroundColor: lit ? look.on : 'transparent' },
     size === 'lg' && (lead0 ? styles.chipLgLed : styles.chipLg),
     size === 'header' && chevron && styles.chipPicker,
+    cell && styles.chipCell,
     (dimmed || disabled) && { opacity: OPACITY.disabled },
   ]
 
@@ -272,7 +277,7 @@ export function Chip({
   }
 
   return (
-    <View style={[styles.slot, pressed && !android ? styles.pressedIos : null]}>
+    <View style={[styles.slot, cell && styles.fill, pressed && !android ? styles.pressedIos : null]}>
       <ScalePress
         testID={testID}
         onPress={() => {
@@ -314,6 +319,8 @@ export function InterestChip({ label, shared, testID }: { label: string; shared?
 
 const styles = StyleSheet.create({
   slot: { alignSelf: 'flex-start', maxWidth: '100%' },
+  // As wide as its cell, and as tall as a neighbour whose label takes a second line.
+  fill: { alignSelf: 'stretch', flexGrow: 1 },
   slot16: { width: ICON.inline, height: ICON.inline },
   stack: {
     position: 'absolute',
@@ -323,6 +330,7 @@ const styles = StyleSheet.create({
     height: ICON.inline,
   },
   label: { flexShrink: 1 },
+  labelCell: { textAlign: 'center' },
   pressedIos: { transform: [{ scale: PRESS.scale }] },
   chip: {
     // The height is a minimum (LOOK): a two-line label (`lines`) grows it (shared.ts: a height is a minimum).
@@ -340,5 +348,6 @@ const styles = StyleSheet.create({
   chipLgLed: { paddingLeft: SPACE.md, paddingRight: SPACE.lg },
   // Mock 02's city pill (`.bl-city`): 8 either side, 4 between its parts.
   chipPicker: { paddingHorizontal: SPACE.sm, gap: SPACE.xs },
+  chipCell: { alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center' },
   wash: { backgroundColor: PRESSED_WASH.android },
 })

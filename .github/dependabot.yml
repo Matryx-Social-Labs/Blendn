@@ -1,0 +1,12 @@
+# The actions are pinned to commits, so nothing moves them on its own. One pull request a month, for all of them.
+#
+# npm is not here: Expo sets which versions work together, so those move with `npx expo install --fix`.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

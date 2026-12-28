@@ -405,17 +405,23 @@ it('draws the facts as three rows (Flow 4 E-B): When with Add to calendar, Where
   // At the default text size the rows carry their glyph and their action circle (the largest text drops both: below).
   const window = Dimensions.get('window')
   Dimensions.set({ window: { ...window, fontScale: 1 }, screen: { ...window, fontScale: 1 } })
-  api.getEvent.mockResolvedValue(detail() as never)
-  await open()
-  expect(await whenLabel()).toMatch(/^\w{3} \d+ \w{3}, \d+(:\d\d)? (AM|PM)\. Till /)
-  // The venue, its area and how far from the last fix (D16), each in its own segment.
-  expect(screen.getByTestId('scene-guide-where').props.accessibilityLabel).toBe('Toit. Bengaluru. 2.2 km away')
-  expect(screen.getByTestId('scene-guide-who').props.accessibilityLabel).toBe('42 going · 18+. By Toit')
-  await fireEvent.press(screen.getByTestId('scene-directions', { includeHiddenElements: true }))
-  expect(openInMaps).toHaveBeenCalled()
-  await fireEvent.press(screen.getByTestId('scene-add-calendar', { includeHiddenElements: true }))
-  expect(addToCalendar).toHaveBeenCalled()
-  Dimensions.set({ window, screen: window })
+  // The date is fixed and the timers still run: three hours on from the real clock is next year late on 31 December, and the row then writes the year.
+  jest.useFakeTimers({ now: new Date('2026-10-20T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+  try {
+    api.getEvent.mockResolvedValue(detail() as never)
+    await open()
+    expect(await whenLabel()).toMatch(/^\w{3} \d+ \w{3}, \d+(:\d\d)? (AM|PM)\. Till /)
+    // The venue, its area and how far from the last fix (D16), each in its own segment.
+    expect(screen.getByTestId('scene-guide-where').props.accessibilityLabel).toBe('Toit. Bengaluru. 2.2 km away')
+    expect(screen.getByTestId('scene-guide-who').props.accessibilityLabel).toBe('42 going · 18+. By Toit')
+    await fireEvent.press(screen.getByTestId('scene-directions', { includeHiddenElements: true }))
+    expect(openInMaps).toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('scene-add-calendar', { includeHiddenElements: true }))
+    expect(addToCalendar).toHaveBeenCalled()
+  } finally {
+    jest.useRealTimers()
+    Dimensions.set({ window, screen: window })
+  }
 })
 
 it('at the largest text the rows drop the glyph and the circle, and keep the action for a screen reader', async () => {

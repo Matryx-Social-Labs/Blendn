@@ -16,9 +16,9 @@
  * line height and tracking scaled to match. Nothing happens at 1× or below: the floor leaves nothing to shrink.
  */
 import { isValidElement, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react'
-import { Platform, StyleSheet, Text, useWindowDimensions, type TextLayoutEvent, type TextStyle } from 'react-native'
+import { StyleSheet, Text, useWindowDimensions, type TextLayoutEvent, type TextStyle } from 'react-native'
 
-import { androidSpToDp, NONLINEAR_FONT_API } from '../../lib/design/androidFontScale'
+import { androidSpToDp, curvedScaling } from '../../lib/design/androidFontScale'
 import { MAX_FONT_SCALE, TYPE } from '../../lib/design/tokens'
 import { font, PAGE_TITLE, useBoldText } from './shared'
 
@@ -98,9 +98,6 @@ export function metricsAt(base: Metrics, size: number): TextStyle {
   return { fontSize: size, lineHeight: Math.round(base.lineHeight * ratio), letterSpacing: base.letterSpacing * ratio }
 }
 
-/** Android 14+ draws `sp` along its own curves (`androidFontScale`); elsewhere a size is multiplied by the scale. */
-const curvedScaling = () => Platform.OS === 'android' && Number(Platform.Version) >= NONLINEAR_FONT_API
-
 /** The size the phone draws a `size` role at `fontScale`, stopped at the role's cap as React Native stops it. */
 export function drawnSize(size: number, fontScale: number, cap: number): number {
   return curvedScaling() ? Math.min(androidSpToDp(size, fontScale), size * cap) : size * Math.min(fontScale, cap)
@@ -131,7 +128,7 @@ export function Title({ variant = 'title', family, maxFontSizeMultiplier, style,
   const bold = useBoldText()
   const { fontScale, width } = useWindowDimensions()
   const cap = maxFontSizeMultiplier ?? capOf(variant)
-  const roleType: TextStyle = variant === 'page' ? PAGE_TITLE : font(variant, bold, family)
+  const roleType: TextStyle = variant === 'page' ? PAGE_TITLE : { ...font(variant, bold, family), lineHeight: TYPE[variant].lineHeight }
   const flat = StyleSheet.flatten([roleType, style]) as TextStyle
   const base: Metrics = { fontSize: flat.fontSize ?? 0, lineHeight: flat.lineHeight ?? 0, letterSpacing: flat.letterSpacing ?? 0 }
   // The floor is 1×: at or under it there is nothing to shrink, so nothing is measured.

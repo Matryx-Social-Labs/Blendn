@@ -68,7 +68,7 @@ export type ChipSetProps = {
   capHint?: string
   /** Replaces the counter ("Any", "2 chosen"). */
   counter?: string
-  /** Every chip's size (`Chip` `size`). */
+  /** Every chip's size (`Chip` `size`); `cell` lays them out two to a row (mock 20). */
   size?: ChipSize
   /** Fold everything past this many into a "+n more" chip; a chosen one beyond it stays drawn. */
   foldAfter?: number
@@ -121,6 +121,8 @@ export function ChipSet({
   })
   const toggle = useCallback((key: string) => latestToggle.current(key), [])
 
+  const itemStyle = size === 'cell' ? styles.half : styles.item
+
   const chip = (item: ChipItem) => {
     const on = selected.includes(item.key)
     return (
@@ -152,7 +154,7 @@ export function ChipSet({
         entering={FadeIn.duration(reduceMotion ? REDUCE_MOTION.duration.base : DURATION.quick).delay(
           reduceMotion ? 0 : Math.min(i, STAGGER.itemsMax) * STAGGER.tight
         )}
-        style={styles.item}
+        style={itemStyle}
       >
         {chip(item)}
       </Animated.View>
@@ -186,7 +188,7 @@ export function ChipSet({
           revealed.includes(item) ? (
             reveal(item)
           ) : (
-            <Animated.View key={item.key} layout={glide} style={styles.item}>
+            <Animated.View key={item.key} layout={glide} style={itemStyle}>
               {chip(item)}
             </Animated.View>
           )
@@ -215,4 +217,6 @@ const styles = StyleSheet.create({
   // Mocks 24 / 37: 8 between chips and between rows.
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
   item: { maxWidth: '100%' },
+  // Two to a row: a third's 40% never fits beside two, and the two grow to share the row.
+  half: { flexBasis: '40%', flexGrow: 1 },
 })

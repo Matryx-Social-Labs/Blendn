@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import { MomentReady } from '../../components/ds/MomentReady'
 import { OnboardingScreen } from '../../components/onboarding/OnboardingScreen'
 import { PayoffCard } from '../../components/onboarding/PayoffCard'
-import { wholeYearsSince } from '../../lib/onboarding'
 import { firstNameOf } from '../../lib/profileIdentity'
 import { useAuth } from '../../lib/useAuth'
 import { useOnboarding } from '../../lib/useOnboarding'
@@ -20,7 +19,7 @@ import { useOnboarding } from '../../lib/useOnboarding'
  * Everything in the draft is re-sent here, not just the flag, so this doubles
  * as the backstop for any per-step save that failed on a bad connection.
  *
- * Their card rather than a straight "done" (direction A: photo, first name and age, one interest), because it is the one
+ * Their card rather than a straight "done" (mock-up 27: their photo and first name), because it is the one
  * moment someone sees themselves as others will; "Edit my details" is the cheap way to fix a typo before it is in a room.
  */
 export default function ReadyScreen() {
@@ -76,9 +75,8 @@ export default function ReadyScreen() {
     <>
       <OnboardingScreen
         step="ready"
-        hero={<PayoffCard first={first} age={wholeYearsSince(draft.dateOfBirth)} photo={draft.photos?.[0]} interest={draft.interests?.[0]} />}
-        // White, as the render draws it: under the card the words sit nearer the lights than a question's do.
-        title={first ? `You’re in, ${first}.` : 'You’re in.'}
+        hero={<PayoffCard first={first} photo={draft.photos?.[0]} />}
+        title={first ? `You’re in, ${first}` : 'You’re in'}
         subtitle="This is how people see you once you choose to show who you are."
         ctaLabel="See what’s on"
         ctaBusy={saving || leaveBusy}

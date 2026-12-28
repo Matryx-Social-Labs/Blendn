@@ -13,14 +13,19 @@ const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8')
  * to show it at check-in — every check-in starts unrevealed.
  */
 describe('onboarding tells the truth about names in rooms', () => {
+  // The three lines of the list (`NAME_SEEN`, mock-up 22), as one text.
+  const nameLines = () => {
+    const list = read('app/onboarding/basics.tsx').match(/const NAME_SEEN[^=]*= \[([\s\S]*?)\n\]/)?.[1] ?? ''
+    return [...list.matchAll(/line: '([^']+)'/g)].map((m) => m[1])
+  }
+
   it('does not promise that only a first name shows', () => {
-    const helper = read('app/onboarding/basics.tsx').match(/const NAME_HINT = '([^']+)'/)?.[1]
-    expect(helper).toBeDefined()
-    expect(helper).toMatch(/made-up name/)
+    expect(nameLines()).toHaveLength(3)
+    expect(nameLines().join(' ')).toMatch(/made-up name/)
   })
 
   it('says a person shown in a room shows their first name, and the full name is for people they match or talk with (server, SCRUM-493)', () => {
-    const helper = read('app/onboarding/basics.tsx').match(/const NAME_HINT = '([^']+)'/)?.[1]
+    const helper = nameLines().join(' ')
     expect(helper).toMatch(/see your first name/)
     expect(helper).toMatch(/full name is for people you match or talk with/)
     expect(helper).not.toMatch(/see your full name/)

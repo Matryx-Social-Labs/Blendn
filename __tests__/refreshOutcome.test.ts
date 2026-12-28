@@ -28,7 +28,7 @@ describe('a failed refresh is retried in the background (SCRUM-142)', () => {
     // The retries are scheduled off the settled promise; the 401 handler's
     // 'failed' branch is unchanged and returns immediately.
     const handler = src.slice(src.indexOf('if (response.status === 401 && requireAuth)'))
-    const failedBranch = handler.slice(handler.indexOf("if (refreshed === 'failed')"), handler.indexOf('await TokenStorage.clearAll()'))
+    const failedBranch = handler.slice(handler.indexOf("if (refreshed === 'failed')"), handler.indexOf('this.endRejectedSession()'))
     expect(failedBranch).not.toContain('REFRESH_RETRY_DELAYS_MS')
     expect(failedBranch).not.toContain('setTimeout')
   })
@@ -62,7 +62,7 @@ describe('a refresh distinguishes rejected from failed', () => {
 
   it('keeps the session on a failed refresh and clears it only when rejected', () => {
     const handler = src.slice(src.indexOf('if (response.status === 401 && requireAuth)'))
-    const failedBranch = handler.slice(handler.indexOf("if (refreshed === 'failed')"), handler.indexOf('await TokenStorage.clearAll()'))
+    const failedBranch = handler.slice(handler.indexOf("if (refreshed === 'failed')"), handler.indexOf('this.endRejectedSession()'))
     expect(failedBranch).toContain('return { success: false, error: TIMEOUT_MESSAGE }')
     expect(failedBranch).not.toContain('clearAll')
     expect(failedBranch).not.toContain('markSessionExpired')

@@ -4,7 +4,7 @@
  * fades into the page while there is more under it, and is clean at the end.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
 jest.mock('expo-linear-gradient', () => {
@@ -47,6 +47,8 @@ describe('KeyboardPage foot', () => {
     const scroll = await page()
     await act(async () => fireEvent(scroll, 'contentSizeChange', 390, 680))
     expect(fade()).toBeTruthy()
+    // Over the dock's top edge, on the form: inside the dock it would fade ink into ink.
+    expect(StyleSheet.flatten(fade()!.props.style)).toMatchObject({ position: 'absolute', bottom: '100%' })
     await act(async () => fireEvent.scroll(scroll, scrolled(80)))
     expect(fade()).toBeNull()
     await act(async () => fireEvent.scroll(scroll, scrolled(10)))

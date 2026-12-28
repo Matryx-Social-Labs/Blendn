@@ -14,7 +14,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 /* eslint-disable import/first */
 import { ChatHeader, chatCapsuleHeight, chatFeedFrame, chatHeaderBottom } from '../components/chat/ChatHeader'
-import { RADIUS, SIZE, SPACE } from '../lib/design/tokens'
+import { RADIUS, SIZE, SPACE, TYPE } from '../lib/design/tokens'
 /* eslint-enable import/first */
 
 const window = Dimensions.get('window')
@@ -70,23 +70,28 @@ describe('rc9 D4: a name of two lines keeps its subtitle at large text', () => {
   const long = 'RC7 Crew G × RC4 Crew Y'
   const header = <ChatHeader title={long} subtitle={<Text>Nicknames only</Text>} leading={<Text>c</Text>} onBack={() => {}} onMore={() => {}} moreLabel="More" testID="hdr" />
 
-  it('the name may take two lines', async () => {
+  it('the name may take two lines, and they and the subtitle fit the capsule, which clips', async () => {
     await render(header)
-    expect(screen.getByText(long).props.numberOfLines).toBe(2)
+    const name = screen.getByText(long)
+    expect(name.props.numberOfLines).toBe(2)
+    // Negative control: the role's own 24 line (D-070) needs 64 of the 56.
+    const block = (scale: number) => (2 * StyleSheet.flatten(name.props.style).lineHeight + TYPE.caption.lineHeight) * scale
+    expect(block(1)).toBeLessThanOrEqual(chatCapsuleHeight(1))
+    expect(block(1.3)).toBeLessThanOrEqual(chatCapsuleHeight(1.3))
   })
 
   it('the capsule grows with the text, to the header’s cap, and the feed starts at its new foot', async () => {
     expect(chatCapsuleHeight(1)).toBe(SIZE.input)
-    expect(chatCapsuleHeight(1.3)).toBe(SIZE.input + 19)
+    expect(chatCapsuleHeight(1.3)).toBe(SIZE.input + 17)
     // Past the cap the header's own text stops growing, so does the capsule.
     expect(chatCapsuleHeight(3.5)).toBe(chatCapsuleHeight(1.3))
     // Never below the builder's height: a smaller-than-default text size is not a shorter capsule.
     expect(chatCapsuleHeight(0.85)).toBe(SIZE.input)
     await atScale(1.3)
     await render(header)
-    // Negative control: a capsule fixed at 56 (the old `chatCapsuleHeight()`) fails this: two 31 pt lines (bodyStrong 24 at 1.3) and a 21 pt one need 75.
-    expect(capsule().height).toBe(SIZE.input + 19)
-    expect(chatFeedFrame(INSET_TOP, 0, 1.3).style.marginTop).toBe(INSET_TOP + 2 + SIZE.input + 19)
-    expect(chatHeaderBottom(INSET_TOP, 1.3)).toBe(INSET_TOP + 2 + SIZE.input + 19 + SPACE.md)
+    // Negative control: a capsule fixed at 56 (the old `chatCapsuleHeight()`) fails this: two 26 pt lines (20 at 1.3) and a 21 pt one need 73.
+    expect(capsule().height).toBe(SIZE.input + 17)
+    expect(chatFeedFrame(INSET_TOP, 0, 1.3).style.marginTop).toBe(INSET_TOP + 2 + SIZE.input + 17)
+    expect(chatHeaderBottom(INSET_TOP, 1.3)).toBe(INSET_TOP + 2 + SIZE.input + 17 + SPACE.md)
   })
 })

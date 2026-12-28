@@ -125,7 +125,7 @@ Google counts sponsored items in a feed as native ads, and a wrong "No" risks su
 
 **Legal reviews this before submit** (Epic SCRUM-1122; the processor list is SCRUM-1144). Nothing here is final until legal signs it off.
 
-**Re-read it against the actual 1.0 binary.** This draft describes the binary after the client's launch gate 5 (Blend'n+ deleted). The Plus screens are gone (client task 03a). RevenueCat (`react-native-purchases`) is still in `package.json` on `dev` until client task 04 merges. If it ships, add Purchases (purchase history) and RevenueCat to both forms. Task 11 checks this on the real build.
+**Re-read it against the actual 1.0 binary.** This draft describes the binary after the client's launch gate 5 (Blend'n+ deleted). The Plus screens are gone (client task 03a). RevenueCat (`react-native-purchases`) is gone too, so neither form lists purchases. A binary cut before that removal still carries it: don't submit one. Task 11 checks this on the real build.
 
 - **Tracking (Apple) / Shared for ads (Play):** none. No ad SDK, no IDFA, no App Tracking Transparency.
 - **Encrypted in transit:** yes.
@@ -200,10 +200,21 @@ Play's rule is that the page names the app and the developer as the listing does
 
 The page is the seo lane's, which owns the fix. Check it again before pasting the URL.
 
+## Play: child safety standards
+
+Play asks every Social app, 18+ ones too, for this in Play Console › App content › Child safety standards
+([policy help](https://support.google.com/googleplay/android-developer/answer/14747720)):
+
+- **A public page** that sets out the rules against child sexual abuse and exploitation and names the app or developer as the
+  listing does. Read on 2026-12-25: `www.blendn.app` has none. `/community-guidelines` and `/safety` touch on it only.
+- **A way to report inside the app:** Report on a message, person, room, event or crew.
+- **A named contact** who can answer for how the app prevents and handles it.
+- **Self-certification** that child sexual abuse material is removed and reported, and that child safety law is followed.
+
 ## Before submit (ops task 11, then 12)
 
 - [ ] **Which commit is the store binary.** Task 11 establishes it from the build itself (`eas build:view`: profile `production`, the git commit). Never assume it from `stage`: pilot build 3 was cut by hand from `f333c0ab`, and `stage` is one build behind TestFlight.
-- [ ] **Re-read the privacy draft above against that binary:** RevenueCat present or not; Firebase present; no new SDK.
+- [ ] **Re-read the privacy draft above against that binary:** RevenueCat absent; Firebase present; no new SDK.
 - [ ] Merged Android manifest: `POST_NOTIFICATIONS` present, `BILLING` absent.
 - [ ] 16 KB page alignment of every native library in the production AAB.
 - [ ] `aps-environment` is `production` in the signed IPA.
@@ -214,6 +225,7 @@ The page is the seo lane's, which owns the fix. Check it again before pasting th
 - [ ] Every launch gate is merged and promoted to production (task 12, the promotion playbook).
 - [ ] Legal has signed off the privacy answers (Epic SCRUM-1122).
 - [ ] The deletion page matches the listing (above).
+- [ ] The child safety page is live, signed off by legal, and its link and contact are in Play Console (above).
 
 Task 11 records its results and build numbers here, under this heading.
 

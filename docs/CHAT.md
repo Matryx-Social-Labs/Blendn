@@ -57,7 +57,10 @@ LongPressMenu · ReactionFlight · SenderCard
   retries. Too many links is "Not sent · Two links at most". It survives
   leaving the room (`lib/chatOutbox.ts`, SCRUM-633) and shows on the Banter.
   **Offline**, a send waits ("Waiting for connection", a clock), sends itself
-  when the connection is back, and is "Not sent" after two minutes (5.8).
+  when the connection is back, and is "Not sent" after two minutes (5.8). Left
+  and opened again, the chat picks that up where it was.
+- **A second message** sent while the first is still going is drawn at once and
+  goes after it (`lib/useSendQueue.ts`), in rooms and DMs alike.
 - **Withheld by moderation** at send: the dashed placeholder in its place and a
   toast — never a modal.
 - **The composer** says why it can't post, in the server's words: muted

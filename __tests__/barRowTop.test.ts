@@ -48,6 +48,6 @@ it('the floating Pulse capsule and bell start at the top of their band, not cent
 })
 
 it('the Pulse band, the Me column and the hero pips are measured from the circles, not from a gap above them', () => {
-  expect(read('app/(tabs)/profile.tsx')).toContain('barCircleBottom(insets.top')
+  expect(read('app/(tabs)/profile.tsx')).toContain('barTop(insets.top)')
   expect(read('components/profile/ProfileHeroStage.tsx')).toContain('barCircleBottom(insets.top')
 })

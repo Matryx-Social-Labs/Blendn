@@ -70,6 +70,13 @@ describe('the Pulse', () => {
   })
 })
 
+describe('a failed first page is not followed by page two', () => {
+  it('the end of the list, reached at once under the failed page, reads nothing until a first page has come', () => {
+    // Negative control: without it, page two landed alone and stood as the whole list.
+    expect(src('app/(tabs)/events.tsx')).toMatch(/!hasMore \|\| !initialLoadedRef\.current \|\|/)
+  })
+})
+
 describe('the Pulse waits out the server\'s wait, whoever asks (M4, M5)', () => {
   const events = src('app/(tabs)/events.tsx')
   const body = (name: string) => events.slice(events.indexOf(name), events.indexOf(name) + 900)

@@ -2,7 +2,7 @@
  * Launch gate 5 (SCRUM-1178): Blend'n+ is deleted from the client, not hidden. 1.0 goes to App Review with no
  * in-app purchase, so no route may open a paywall and no module may reach the Plus layer. The code lives on at the
  * git tag `plus-paused-2026-11`; bringing it back is a revert of that deletion, which this guard will then name.
- * `lib/purchases.ts` (the RevenueCat SDK wrapper) stays until task 04's native rebuild, so it is not listed here.
+ * The purchase SDK went after it: `storeGuards.test.ts`.
  */
 import { readdirSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
@@ -57,7 +57,6 @@ it('the guard regex catches each shape it is meant to catch (negative control)',
   ])
     expect(line).toMatch(PLUS_IMPORT)
   for (const line of [
-    "import { syncPurchasesUser } from './purchases'",
     "import { Icon } from './ui/Icon'",
     "import Plus from 'lucide-react-native/icons/plus'",
   ])

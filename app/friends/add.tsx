@@ -112,7 +112,10 @@ function AddFriendsScreenContent() {
           </Animated.View>
         )}
         onEndReachedThreshold={1.5}
-        onEndReached={() => void loadMore('outgoing')}
+        // A page that failed is asked again by Try again, never by the scroll: the foot's own change of height reads as reaching the end.
+        onEndReached={() => {
+          if (!outgoingPage.moreFailed) void loadMore('outgoing')
+        }}
         initialNumToRender={8}
         windowSize={7}
         // No removeClippedSubviews: on iOS it takes a leaving row's view out from under its exit and the reflow, a one-frame cut (SCRUM-1001).

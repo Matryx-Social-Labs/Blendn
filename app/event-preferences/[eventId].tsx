@@ -74,7 +74,7 @@ import { useReducedMotion } from '../../lib/motion'
 /** Two tiles and "Just here" (no Dating: it is not an intent in 1.0, register D-002). */
 const INTENTS: { value: Intent; label: string; hint: string }[] = [
   { value: 'networking', label: 'Networking', hint: 'People to work with or learn from' },
-  { value: 'friendship', label: 'Making friends', hint: 'People to spend time with' },
+  { value: 'friendship', label: 'Friendship', hint: 'People to spend time with' },
   { value: 'just_here', label: 'Just here for the event', hint: 'Not looking to meet anyone' },
 ]
 

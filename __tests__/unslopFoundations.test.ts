@@ -48,12 +48,38 @@ const CHECKS: readonly { name: string; check: (t: Tokens) => unknown[]; breakIt:
     breakIt: (j) => (j.type.roles.body.size = 17),
   },
   {
-    name: 'type: no tracking except the empty-state title (−0.01em at 32)',
-    check: (t) =>
-      Object.entries(t.TYPE as Record<string, { letterSpacing: number; fontFamily: string }>)
-        .filter(([k, r]) => r.fontFamily.startsWith('Satoshi') && r.letterSpacing !== (k === 'stateTitle' ? -0.32 : 0))
-        .map(([k]) => k),
-    breakIt: (j) => (j.type.roles.display.tracking = -0.7),
+    name: 'type: letter-spacing is a fixed -0.225 at every size, as the mock-ups draw it (D-090); three roles keep their own',
+    check: (t) => {
+      // The kit sets -0.015em on a 15 px frame (kit/phone.css), and CSS hands down the computed -0.225 px, not the em.
+      // Never 0: React Native passes it to iOS as a kern of 0, which turns pair kerning off. A role with none omits the key.
+      const want: Record<string, [size: number, letterSpacing: number, unslopMockups: string]> = {
+        moment: [44, -0.225, 'no mock-up draws 44: by the rule'],
+        display: [32, -0.225, '03, 22, 32'],
+        title: [28, -0.225, '07, 08, 20'],
+        tab: [28, -0.225, '02, 05'],
+        entry: [24, -0.225, '27'],
+        heading: [20, -0.225, '02, 09, 11'],
+        button: [17, -0.225, '01, 02, 10'],
+        lede: [17, -0.225, '11, 13, 17'],
+        body: [16, -0.225, '15, 19, 22'],
+        bodyStrong: [16, -0.225, '07, 08, 20'],
+        rowTitle: [16, -0.225, '07, 08, 10'],
+        control: [15, -0.225, '06, 15, 28'],
+        meta: [14, -0.225, '07, 08, 19'],
+        sectionLabel: [14, -0.225, '07, 08, 10'],
+        note: [13, -0.225, '06, 08, 20'],
+        caption: [12, -0.225, '01, 03, 31'],
+        // Their own.
+        stateTitle: [32, -0.32, '13 to 18: -0.01em in their own CSS'],
+        label: [12, 0.6, 'no mock-up draws it: kept'],
+        numericDisplay: [40, -1, 'no mock-up draws it: kept'],
+      }
+      const got = t.TYPE as Record<string, { fontSize: number; letterSpacing: number }>
+      return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter(
+        (k) => got[k]?.letterSpacing === 0 || got[k]?.fontSize !== want[k]?.[0] || got[k]?.letterSpacing !== want[k]?.[1]
+      )
+    },
+    breakIt: (j) => (j.type.roles.body.tracking = 0),
   },
   {
     name: 'type: the section label is Satoshi 14/20 500, sentence case',

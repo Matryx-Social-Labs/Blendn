@@ -15,9 +15,9 @@ import { IC_HAIRLINE, useIncreaseContrast } from './shared'
  * `KeyboardFrame` it rides the keyboard's top edge), tells the Android snackbar where it stands, and reports its height
  * so a page that scrolls under it can pad for it.
  *
- * The entry and onboarding screens (Flow 1 landing, sign-in; Flow 2 `frame`) draw it in the flow, with a 32 pt top corner
- * (`glass={false}` is the sign-in form at rest, where the dock is only the primary on the page). The Scene, event
- * preferences and Rate pin it over their scroll (`floating`) as a straight bar, as Flow 3 draws it.
+ * The landing and the onboarding steps draw it in the flow with no backing (`glass={false}`, D-070, mock-ups 01, 10, 15, 22
+ * to 27 and 32): only the layout, its foot 40 from the bottom of a phone with a 34 pt inset. The Scene, event preferences and
+ * Rate pin it over their scroll (`floating`) as a straight bar, as Flow 3 draws it.
  */
 export function Dock({
   glass = true,
@@ -31,7 +31,7 @@ export function Dock({
   children,
   testID,
 }: {
-  /** The bar's glass; off, the dock is only the layout. */
+  /** The bar's glass; off, the dock is only the layout: no fill, no corner, and its foot nearer the edge (`BARE_FOOT`). */
   glass?: boolean
   /** The keyboard is up: from the screen when it tracks it itself, else read from the keyboard. */
   keyboardUp?: boolean
@@ -61,11 +61,12 @@ export function Dock({
   const solid = useMaterialTier() === 'solid'
   // The toast adds the bottom inset itself, and this dock holds it only at rest: over the keyboard its padding has none to subtract.
   useToastDock(Math.max(0, height - (keyboard ? 0 : insets.bottom)))
+  const foot = glass ? insets.bottom + SPACE.lg : Math.max(insets.bottom + BARE_FOOT.overInset, BARE_FOOT.least)
   const style = [
     styles.dock,
     floating && styles.floating,
-    round && styles.round,
-    line ? [styles.line, one && styles.one, { paddingBottom: Math.max(insets.bottom, SPACE.md) }] : { gap, paddingBottom: keyboard ? SPACE.md : insets.bottom + SPACE.lg },
+    round && glass && styles.round,
+    line ? [styles.line, one && styles.one, { paddingBottom: Math.max(insets.bottom, SPACE.md) }] : { gap, paddingBottom: keyboard ? SPACE.md : foot },
   ]
   const onLayout = (e: { nativeEvent: { layout: { height: number } } }) => setHeight(e.nativeEvent.layout.height)
   // The fade is drawn over the page above the bar, so a page padded by the bar alone ended under it: the Scene's last
@@ -91,6 +92,9 @@ export function Dock({
     </Material>
   )
 }
+
+/** With no backing, the foot is the inset and 6 (40 on the mock-ups' phone), and 24 where the phone has no inset. */
+const BARE_FOOT = { overInset: SPACE.xs + SPACE.xxs, least: SPACE.xl } as const
 
 /** The solid tier's fade above a floating dock. */
 export const DOCK_FADE = SPACE.xxxl

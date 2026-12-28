@@ -113,6 +113,12 @@ describe('LiveCityMap', () => {
     expect(mockStops).toHaveLength(1)
   })
 
+  it('carries no credit of its own: the step’s stays over it (SCRUM-1745)', async () => {
+    await render(<LiveCityMap you={null} />)
+    await fire('onDidFinishRenderingMapFully')
+    expect(screen.queryByText(/OpenStreetMap/, { includeHiddenElements: true })).toBeNull()
+  })
+
   it('lights the places one by one, every band of a place at once, and stops there (no loop)', async () => {
     await render(<LiveCityMap you={null} />)
     expect(mockBands).toEqual([])
@@ -214,14 +220,12 @@ describe('LiveCityMap', () => {
     expect(mockStops).toHaveLength(stops)
   })
 
-  it('tells the step whether there is a live map to fly, once it has drawn; and credits the map data then', async () => {
+  it('tells the step whether there is a live map to fly, once it has drawn', async () => {
     const onLive = jest.fn()
     await render(<LiveCityMap you={null} onLive={onLive} />)
     expect(onLive).toHaveBeenLastCalledWith(false)
-    expect(screen.queryByText(/OpenStreetMap/)).toBeNull()
     await fire('onDidFinishRenderingMapFully')
     expect(onLive).toHaveBeenLastCalledWith(true)
-    expect(screen.getByText(/OpenStreetMap/)).toBeTruthy()
   })
 
   it('draws no place names: the style it is given has no place labels (SCRUM-997)', async () => {

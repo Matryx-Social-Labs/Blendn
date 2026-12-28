@@ -1,7 +1,6 @@
 /*
- * Flow 1c, option C (owner's pick, 2026-11-04): /sign-in and /forgot-password are drawn OVER the landing, which keeps
- * turning behind their glass sheet, so both are transparent modals with no stack animation of their own (the sheet grows
- * out of the Dock itself, components/onboarding/EmailSheet.tsx). A push would cover the landing and stop its sky.
+ * The email screens open over the landing, not in its place (Flow 1c, option C): both are transparent modals with no stack
+ * animation of their own (the sheet rises by itself, components/onboarding/EmailSheet.tsx). A push would cover the landing.
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'

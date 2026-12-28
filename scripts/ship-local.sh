@@ -209,7 +209,7 @@ android_toolchain() {
     decline android "the smoke test needs adb and the emulator from $ANDROID_HOME." || return 1
   [ -f "$HOME/.android/debug.keystore" ] ||
     decline android "the smoke test signs its APK with ~/.android/debug.keystore, and there is none. Any debug build makes it." || return 1
-  "$ANDROID_HOME/emulator/emulator" -list-avds 2>/dev/null | grep -qx "$avd" || [ -n "$(adb_serial)" ] ||
+  "$ANDROID_HOME/emulator/emulator" -list-avds 2>/dev/null | grep -x "$avd" >/dev/null || [ -n "$(adb_serial)" ] ||
     decline android "the smoke test needs a running emulator or the AVD $avd (SMOKE_AVD), and there is neither."
 }
 
@@ -306,7 +306,7 @@ smoke_android() (
   # NullPointerException in handleBindApplication for a good build: the
   # package-install broadcast was still going round. Let it settle.
   for _ in $(seq 30); do
-    a shell pm path "$pkg" 2>/dev/null | grep -q '^package:' && break
+    a shell pm path "$pkg" 2>/dev/null | grep '^package:' >/dev/null && break
     sleep 1
   done
   sleep 10

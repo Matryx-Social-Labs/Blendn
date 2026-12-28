@@ -104,6 +104,30 @@ describe('a pinned title over content that scrolls', () => {
   })
 })
 
+describe('titleVariant (01b item 22: mock-ups 34 to 36 draw a sheet title at 20/28, mock-up 37 at 28/36)', () => {
+  const window = Dimensions.get('window')
+  const atScale = (fontScale: number) => act(async () => Dimensions.set({ window: { ...window, fontScale }, screen: { ...window, fontScale } }))
+  afterEach(() => atScale(window.fontScale))
+  const title = () => StyleSheet.flatten(screen.getByText('Sign out?').props.style)
+
+  it('heading draws 20/28; a sheet that does not ask for it still draws 28/36 (control)', async () => {
+    await atScale(1)
+    const { rerender } = await render(signOut({ titleVariant: 'heading' }))
+    expect(title()).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: 20, lineHeight: 28, color: COLOR.textPrimary })
+    await rerender(signOut())
+    expect(title()).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: 28, lineHeight: 36, color: COLOR.textPrimary })
+  })
+
+  it.each(['heading', undefined] as const)('changes the type only: %s is pinned at the default size and scrolls with its content at large text', async (titleVariant) => {
+    await atScale(1)
+    await render(signOut({ titleVariant }))
+    expect(within(screen.getByTestId('s-pinned')).getByRole('header', { name: 'Sign out?' })).toBeTruthy()
+    await atScale(3)
+    expect(screen.queryByTestId('s-pinned')).toBeNull()
+    expect(within(screen.getByTestId('s-content')).getByRole('header', { name: 'Sign out?' })).toBeTruthy()
+  })
+})
+
 describe('headerNote (audit D5)', () => {
   const note = { lead: '1', text: ' of 3 · Name and vibe', label: 'Step 1 of 3, Name and vibe' }
 

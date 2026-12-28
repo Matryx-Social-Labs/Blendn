@@ -13,7 +13,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' }, AppState: { addEventListener: () => ({ remove: () => {} }), currentState: 'active' } }))
 jest.mock('../lib/logger', () => ({ Logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } }))
 jest.mock('../lib/sentry', () => ({ Sentry: { setUser: jest.fn() } }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn() }))
 
 /** Every native call, in the order it was queued. */
 const mockLog: string[] = []
@@ -29,6 +28,12 @@ function mockQueue<T>(name: string, body: () => T | Promise<T>): Promise<T> {
 const mockNever = () => new Promise<never>(() => {})
 /** Whether usernotificationsd answers. The stuck test runs last: a stuck read is remembered for the process. */
 let mockAnswers = true
+/** While set, the keychain refuses every read and write that runs (its deletes still go). */
+let mockRefusing = false
+const mockUnlessRefusing = <T,>(value: () => T): T => {
+  if (mockRefusing) throw new Error('Keychain: refused')
+  return value()
+}
 /*
  * Service-aware, as the keychain is: builds before SCRUM-878 kept the session under 'blendn.api.auth', kept apart here as
  * `legacy:<key>`. A service-agnostic mock would have the legacy delete that follows each write delete the value just written.
@@ -36,9 +41,9 @@ let mockAnswers = true
  */
 const mockSlot = (k: string, o?: { keychainService?: string }) => (o?.keychainService === 'blendn.api.auth' ? `legacy:${k}` : k)
 jest.mock('expo-secure-store', () => ({
-  getItemAsync: (k: string, o?: { keychainService?: string }) => mockQueue(`get ${mockSlot(k, o)}`, () => mockSecure.get(mockSlot(k, o)) ?? null),
+  getItemAsync: (k: string, o?: { keychainService?: string }) => mockQueue(`get ${mockSlot(k, o)}`, () => mockUnlessRefusing(() => mockSecure.get(mockSlot(k, o)) ?? null)),
   setItemAsync: (k: string, v: string, o?: { keychainService?: string }) =>
-    mockQueue(`set ${mockSlot(k, o)}`, () => void mockSecure.set(mockSlot(k, o), v)),
+    mockQueue(`set ${mockSlot(k, o)}`, () => mockUnlessRefusing(() => void mockSecure.set(mockSlot(k, o), v))),
   deleteItemAsync: (k: string, o?: { keychainService?: string }) =>
     mockQueue(`delete ${mockSlot(k, o)}`, () => void mockSecure.delete(mockSlot(k, o))),
 }))
@@ -58,7 +63,7 @@ const { forgetPushPermission, readPushPermission, PERMISSION_READ_MS } = require
 const { setAppIconBadge } = require('../lib/appBadge') as typeof import('../lib/appBadge')
 const { PAINT_GRACE_MS } = require('../lib/criticalPath') as typeof import('../lib/criticalPath')
 const { getPushTokenRef, setPushTokenRef } = require('../lib/pushTokenRef') as typeof import('../lib/pushTokenRef')
-const { consumeSessionEnd } = require('../lib/sessionEvents') as typeof import('../lib/sessionEvents')
+const { consumeSessionEnd, subscribeSessionExpired } = require('../lib/sessionEvents') as typeof import('../lib/sessionEvents')
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const ACCESS = 'blendn_access_token'
@@ -78,6 +83,8 @@ let mockExpiredAccess: string | null = null
 const mockExpired = new Set<string>()
 /** The next token refresh waits for this before it answers (one-shot). */
 let mockHoldRefresh: Promise<void> | null = null
+/** The next token refresh is refused: the server has ended the session (one-shot). */
+let mockRefuseRefresh = false
 /** The bearer each session read carried, in order. */
 let sessionBearers: (string | null)[] = []
 /** A new process: memory is gone, and the native queue with it; the keychain and AsyncStorage are what is left. */
@@ -93,6 +100,8 @@ beforeEach(() => {
   mockExpiredAccess = null
   mockExpired.clear()
   mockHoldRefresh = null
+  mockRefuseRefresh = false
+  mockRefusing = false
   mockLog.length = 0
   signedOutOnServer = 0
   jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
@@ -103,6 +112,10 @@ beforeEach(() => {
       const hold = mockHoldRefresh
       mockHoldRefresh = null
       if (hold) await hold
+      if (mockRefuseRefresh) {
+        mockRefuseRefresh = false
+        return json(401, { success: false, error: 'Invalid or expired refresh token' })
+      }
       const n = session++
       return json(200, { success: true, data: { accessToken: `access-${n}`, refreshToken: `refresh-${n}` } })
     }
@@ -158,6 +171,130 @@ it('a sign-out still waiting on the server does not clear the session signed in 
   expect(mockSecure.get(ACCESS)).toBe(stored)
   expect((await auth.getCurrentUser())?.id).toBe(USER.id)
   await auth.signOut()
+})
+
+it('the end of a session behind a stuck native queue leaves the account signed in after it alone (SCRUM-1697)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  let free = () => {}
+  void mockQueue('stuck', () => new Promise<void>((resolve) => (free = resolve)))
+  // The server ends the session: memory is cleared at once, the keychain's deletes wait behind the stuck call.
+  mockExpired.add((await TokenStorage.getAccessToken())!)
+  mockRefuseRefresh = true
+  const ending = apiClient.getSession()
+  await jest.advanceTimersByTimeAsync(0)
+  expect(await TokenStorage.getAccessToken()).toBeNull()
+  // Signed out, and another account signed in, before the queue frees.
+  const leaving = auth.signOut()
+  const arriving = auth.signInWithEmail('b@b.c', 'pw')
+  await jest.advanceTimersByTimeAsync(5_000)
+  await Promise.all([leaving, arriving])
+  const refresh = await TokenStorage.getRefreshToken()
+  expect(refresh).not.toBeNull()
+
+  free()
+  await jest.advanceTimersByTimeAsync(1_000)
+  await ending
+
+  expect((await auth.getCurrentUser())?.id).toBe(USER.id)
+  expect(await TokenStorage.getRefreshToken()).toBe(refresh)
+  await expect(consumeSessionEnd()).resolves.toBeNull()
+  // The keychain holds it too: the next launch is signed in.
+  relaunch()
+  expect((await auth.reinitializeAuth()).user?.id).toBe(USER.id)
+  expect(mockSecure.get(REFRESH)).toBe(refresh)
+  await auth.signOut()
+})
+
+it('a session the server ends behind a stuck native queue is ended here at once, with its reason (SCRUM-1699)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  const heard = jest.fn()
+  const unsubscribe = subscribeSessionExpired(heard)
+  let free = () => {}
+  void mockQueue('stuck', () => new Promise<void>((resolve) => (free = resolve)))
+  mockExpired.add((await TokenStorage.getAccessToken())!)
+  mockRefuseRefresh = true
+  const ending = apiClient.getSession()
+  await jest.advanceTimersByTimeAsync(0)
+
+  // The keychain's deletes are still behind the stuck call.
+  expect(mockSecure.has(ACCESS)).toBe(true)
+  expect(heard).toHaveBeenCalledTimes(1)
+  expect(await auth.getCurrentUser()).toBeNull()
+  await expect(ending).resolves.toMatchObject({ success: false })
+  expect((await consumeSessionEnd())?.reason).toBe('expired')
+
+  // They were queued then, and land when it frees.
+  free()
+  await jest.advanceTimersByTimeAsync(0)
+  expect(mockSecure.has(ACCESS)).toBe(false)
+  expect(mockSecure.has(REFRESH)).toBe(false)
+  expect(heard).toHaveBeenCalledTimes(1)
+  unsubscribe()
+})
+
+it('a session the server ended behind a stuck native queue, then a kill: the relaunch restores no one, and says why (SCRUM-1699)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  void mockQueue('stuck', mockNever)
+  mockExpired.add((await TokenStorage.getAccessToken())!)
+  mockRefuseRefresh = true
+  const ending = apiClient.getSession()
+  await jest.advanceTimersByTimeAsync(0)
+  await ending
+  // The deletes never ran: the session is still in the keychain when iOS kills the app.
+  expect(mockSecure.has(REFRESH)).toBe(true)
+
+  relaunch()
+  expect((await auth.reinitializeAuth()).user).toBeNull()
+  expect(mockSecure.has(ACCESS)).toBe(false)
+  expect(mockSecure.has(REFRESH)).toBe(false)
+  expect((await consumeSessionEnd())?.reason).toBe('expired')
+})
+
+it('signing out everywhere behind a stuck native queue finishes once the server has confirmed (SCRUM-1699)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  let free = () => {}
+  void mockQueue('stuck', () => new Promise<void>((resolve) => (free = resolve)))
+  const done = jest.fn()
+  void auth.signOutEverywhere().then(done)
+  await jest.advanceTimersByTimeAsync(0)
+  expect(signedOutOnServer).toBe(1)
+
+  // Settings waits 20 s in all and the request may take 15 of them, so the clear has 5.
+  await jest.advanceTimersByTimeAsync(4_900)
+  expect(done).toHaveBeenCalledTimes(1)
+  expect(done).toHaveBeenCalledWith({ success: true })
+  expect(await auth.getCurrentUser()).toBeNull()
+
+  // The deletes were queued then, and land when it frees.
+  free()
+  await jest.advanceTimersByTimeAsync(0)
+  expect(mockSecure.has(ACCESS)).toBe(false)
+  expect(mockSecure.has(REFRESH)).toBe(false)
+})
+
+it('a clear that lands late leaves what a newer session kept beside a keychain that refused it (SCRUM-1699)', async () => {
+  await auth.signInWithEmail('a@b.c', 'pw')
+  let free = () => {}
+  void mockQueue('stuck', () => new Promise<void>((resolve) => (free = resolve)))
+  const leaving = auth.signOut()
+  const arriving = auth.signInWithEmail('b@b.c', 'pw')
+  await jest.advanceTimersByTimeAsync(5_000)
+  await Promise.all([leaving, arriving])
+  const refresh = await TokenStorage.getRefreshToken()
+  expect(refresh).not.toBeNull()
+
+  // The queue frees: the old deletes run, and the new session's writes are refused, so it is kept in AsyncStorage.
+  mockRefusing = true
+  free()
+  await jest.advanceTimersByTimeAsync(1_000)
+  expect(mockSecure.has(REFRESH)).toBe(false)
+  relaunch()
+  expect(await TokenStorage.getRefreshToken()).toBe(refresh)
+
+  // Negative control: with no newer session, a clear takes that copy too.
+  await auth.signOut()
+  relaunch()
+  expect(await TokenStorage.getRefreshToken()).toBeNull()
 })
 
 describe('sign-out clears the keychain before it tells the server (security review of D1)', () => {

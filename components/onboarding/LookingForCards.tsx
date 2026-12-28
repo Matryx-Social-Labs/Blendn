@@ -6,7 +6,7 @@ import { INTENTS, type Intent } from '../profile/MatchingFields'
 import { SPACE } from '../../lib/design/tokens'
 
 /**
- * "What brings you out?" (direction A): Edit profile's intents, in its words (`INTENTS`), so onboarding and the editor write
+ * "What brings you out?" (mock-up 23): Edit profile's intents, in its words (`INTENTS`), so onboarding and the editor write
  * the same `intent_default` values. Friendship and Networking are photo tiles in one row, half the width each, either or both;
  * "Just here" (no matching) is the plain answer under them, and it is exclusive (`toggleIntent`: the server refuses the mix).
  * No Dating tile: dating is not an intent in 1.0 (register D-002).
@@ -42,6 +42,7 @@ export function LookingForCards({ selected, onToggle }: { selected: readonly Int
         ))}
       </View>
       <RadioCard
+        layout="row"
         title={JUST_HERE?.label ?? 'Just here'}
         hint={JUST_HERE?.hint}
         deselectable
@@ -54,7 +55,7 @@ export function LookingForCards({ selected, onToggle }: { selected: readonly Int
 }
 
 const styles = StyleSheet.create({
-  list: { gap: SPACE.md },
+  list: { gap: SPACE.sm },
   // A row, so each tile's own `flex: 1` takes half the width.
   row: { flexDirection: 'row', gap: SPACE.sm },
 })

@@ -39,9 +39,14 @@ export function PageFooter({
         accessibilityLabel={`Couldn’t load more ${what}. Try again`}
         onPress={onRetry}
         testID={testID}
+        style={styles.centred}
       />
     </View>
   )
 }
 
-const styles = StyleSheet.create({ footer: { alignItems: 'center', paddingVertical: SPACE.lg } })
+const styles = StyleSheet.create({
+  footer: { alignItems: 'center', paddingVertical: SPACE.lg },
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
+})

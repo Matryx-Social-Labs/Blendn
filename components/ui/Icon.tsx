@@ -168,6 +168,7 @@ import UserX from 'lucide-react-native/icons/user-x'
 import Users from 'lucide-react-native/icons/users'
 import UsersRound from 'lucide-react-native/icons/users-round'
 import Utensils from 'lucide-react-native/icons/utensils'
+import VenetianMask from 'lucide-react-native/icons/venetian-mask'
 import Volume2 from 'lucide-react-native/icons/volume-2'
 import VolumeX from 'lucide-react-native/icons/volume-x'
 import Wifi from 'lucide-react-native/icons/wifi'
@@ -341,6 +342,7 @@ const ICONS = {
   users: Users,
   'users-round': UsersRound,
   utensils: Utensils,
+  'venetian-mask': VenetianMask,
   'volume-2': Volume2,
   'volume-x': VolumeX,
   wifi: Wifi,

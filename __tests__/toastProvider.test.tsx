@@ -194,7 +194,8 @@ describe('docks and the room left under a snackbar (Android)', () => {
   function Screen({ dock, onInset }: { dock?: number; onInset?: (n: number) => void }) {
     const { showToast } = useToast()
     useToastDock(dock ?? 0)
-    onInset?.(useToastInset())
+    const inset = useToastInset()
+    onInset?.(inset)
     return (
       <Pressable accessibilityRole="button" onPress={() => showToast('Saved', 'success')}>
         <Text>save</Text>

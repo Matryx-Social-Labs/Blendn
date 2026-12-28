@@ -14,7 +14,6 @@ jest.mock('react-native-safe-area-context', () => jest.requireActual('react-nati
 jest.mock('../lib/logger', () => ({ Logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } }))
 jest.mock('../components/friends/PendingInvite', () => ({ PendingInvite: () => null }))
 jest.mock('expo-notifications', () => ({ setBadgeCountAsync: jest.fn(async () => true), getPermissionsAsync: jest.fn() }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn() }))
 const USER = { id: 'u-a', email: 'asha@example.com', name: 'Asha' }
 jest.mock('../lib/apiClient', () => ({
   apiClient: {

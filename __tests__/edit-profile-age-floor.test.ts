@@ -27,8 +27,8 @@ describe('the account floor is 18', () => {
   })
 
   it('sign-up requires an age, and refuses under 18 with the reason', () => {
-    expect(accountAgeError('', { required: true })).toBe("Enter your age. Blend’n is for people 18 and over.")
-    expect(accountAgeError('  ', { required: true })).toBe("Enter your age. Blend’n is for people 18 and over.")
+    expect(accountAgeError('', { required: true })).toBe('Enter your age.')
+    expect(accountAgeError('  ', { required: true })).toBe('Enter your age.')
     expect(accountAgeError('17', { required: true })).toBe(ADULTS_ONLY)
     expect(accountAgeError('13', { required: true })).toBe(ADULTS_ONLY)
     expect(accountAgeError('18', { required: true })).toBeNull()
@@ -149,9 +149,9 @@ describe('one age rule for every form that takes an age', () => {
   it('shows Edit profile the reason when Save is refused, wherever the person is on the page', () => {
     const src = read('app/edit-profile.tsx')
     const refused = src.slice(src.indexOf('if (errors.name || errors.age)')).slice(0, 900)
-    // To the Basic Information card's own offset, not 0 (the photo grid)...
-    expect(refused).toMatch(/scrollRef\.current\?\.scrollTo\(\{ *y: *basicInfoY\.current/)
-    expect(src).toContain('<EditCard title="You" onLayout={(y) => (basicInfoY.current = y)}>')
+    // To the "You" section's own offset under the pinned bar, not 0 (the photo grid)...
+    expect(refused).toMatch(/scrollRef\.current\?\.scrollTo\(\{ *y: *basicInfoY\.current - bar\.contentTop/)
+    expect(src).toContain('<FormSection title="You" testID="edit-profile-you" onLayout={(y) => (basicInfoY.current = y)}>')
     // ...and focus on the field to fix, not left on Save.
     expect(refused).toContain('(errors.name ? nameInputRef : ageInputRef).current?.focus()')
     expect(src).toMatch(/label="Name"\s*inputRef=\{nameInputRef\}/)

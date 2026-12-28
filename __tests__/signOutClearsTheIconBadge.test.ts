@@ -14,7 +14,6 @@ jest.mock('../lib/apiClient', () => ({
   apiClient: { signOut: jest.fn(), signOutEverywhere: jest.fn() },
   TokenStorage: { clearAll: jest.fn(async () => {}), getUser: jest.fn(async () => null) },
 }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn() }))
 
 import { apiClient } from '../lib/apiClient'
 import { signOut, signOutEverywhere } from '../lib/useAuth'

@@ -10,7 +10,6 @@ jest.mock('../lib/apiClient', () => ({
   apiClient: { signOut: jest.fn(async () => ({ success: true })), signOutEverywhere: jest.fn(async () => ({ success: true })) },
   TokenStorage: { clearAll: jest.fn(async () => {}), getUser: jest.fn(async () => null) },
 }))
-jest.mock('../lib/purchases', () => ({ syncPurchasesUser: jest.fn() }))
 
 import { getEventDetailCache, setEventDetailCache } from '../lib/eventDetailCache'
 import { recallRoster, rememberRoster } from '../lib/rosterMemory'

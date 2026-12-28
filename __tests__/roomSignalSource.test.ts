@@ -17,7 +17,8 @@ import type { RoomButtonEvent } from '../lib/roomButton'
 import { clearRoomSignal, getRoomSignal, publishRoomSignal } from '../lib/roomSignal'
 /* eslint-enable import/first */
 
-const T0 = Date.parse('2026-10-27T18:00:00Z')
+// 7:30 PM in Bengaluru, where the venue is: an hour on is still that day.
+const T0 = Date.parse('2026-10-27T14:00:00Z')
 const DOORS = T0 + 4 * 60_000
 // ~0.0009 deg of latitude is ~100 m.
 const VENUE = { latitude: 12.97, longitude: 77.59 }
@@ -174,7 +175,8 @@ it('publishes nothing once disposed (sign-out) (M3)', async () => {
 })
 
 describe('what is yours does not depend on the nearest page (M4)', () => {
-  const tonight = { start_time: new Date(T0 + 3600_000).toISOString(), end_time: new Date(T0 + 2 * 3600_000).toISOString() }
+  // With its zone, as the server always sends it: "today" is the event's own day, whatever zone runs the test.
+  const tonight = { timezone: 'Asia/Kolkata', start_time: new Date(T0 + 3600_000).toISOString(), end_time: new Date(T0 + 2 * 3600_000).toISOString() }
 
   it('a going event far from you lights “today” though it is not among the nearest', async () => {
     const h = harness([], [{ id: 'far', ...tonight, rsvp_status: 'going', is_favorited: false }])

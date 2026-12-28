@@ -1,16 +1,17 @@
 /*
  * <SectionHeader> (guidelines/components/SectionHeader.html): the heading at
- * 20, an optional "· N" in Geist Mono at textSecondary, and at the right a
- * text action in 700 14 white (the R3 ruling: one weight, white, for every
- * row-scale text action) or a built slot; an optional caption under it.
+ * 20, an optional count in Satoshi 14/20 at textTertiary, 8 after the title,
+ * and at the right a text action in 500 14 at textSecondary (mock-ups 05, 28,
+ * 35, 36; D-070) or a built slot; an optional caption under it.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet, Text } from 'react-native'
 
-import { CONTROL_FONT_CAP, HueProvider, SELECTION } from '../components/ds/shared'
+import { CONTROL_FONT_CAP, font, HueProvider, SELECTION } from '../components/ds/shared'
 import { SectionHeader } from '../components/ds/SectionHeader'
-import { COLOR, FONT_FAMILY, SIZE, TYPE } from '../lib/design/tokens'
+import { androidSpToDp } from '../lib/design/androidFontScale'
+import { COLOR, FONT_FAMILY, MAX_FONT_SCALE, SIZE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY } from '../lib/theme'
 
@@ -42,10 +43,13 @@ it('the row wraps: the title’s side holds its size (capped at the row), the sl
   expect(slot).toMatchObject({ flexShrink: 1, minWidth: 0, marginLeft: 'auto' })
 })
 
-it('the count is "· N" in Geist Mono 700, tabular, at textSecondary; the heading reads "{title}, {N}"', async () => {
+it('the count is the number alone, Satoshi 14/20 at 400, tabular, at textTertiary, 8 after the title; the heading reads "{title}, {N}"', async () => {
   await render(<SectionHeader title="Everyone here" count={14} />)
-  expect(style('14')).toMatchObject({ fontFamily: FONT_FAMILY.mono[700], color: COLOR.textSecondary, fontVariant: ['tabular-nums'] })
-  expect(style('·').color).toBe(COLOR.textSecondary)
+  expect(style('14')).toMatchObject({ fontFamily: FONT_FAMILY.brand[400], fontSize: 14, lineHeight: 20, color: COLOR.textTertiary, fontVariant: ['tabular-nums'] })
+  expect(screen.queryByText('·', { includeHiddenElements: true })).toBeNull()
+  const left = StyleSheet.flatten(screen.getByRole('header').props.style)
+  expect(left.gap + style('14').marginLeft).toBe(8)
+  expect(screen.getByText('14').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE.meta)
   expect(screen.getByRole('header', { name: 'Everyone here, 14' })).toBeTruthy()
 })
 
@@ -75,6 +79,12 @@ describe('countStyle="lit"', () => {
     expect(screen.getByRole('header', { name: 'Waiting on you, 3' })).toBeTruthy()
   })
 
+  it('keeps its own 4 pt after the title: only the plain count moved to 8 (control)', async () => {
+    await lit(3)
+    expect(StyleSheet.flatten(screen.getByRole('header').props.style).gap).toBe(4)
+    expect(StyleSheet.flatten(screen.getByTestId('h-count').props.style).marginLeft).toBeUndefined()
+  })
+
   it('one digit fits the 22 as a circle: 6 a side, the edge and a ~7.5 pt mono digit stay inside it', async () => {
     await lit(3)
     const capsule = StyleSheet.flatten(screen.getByTestId('h-count').props.style)
@@ -93,15 +103,15 @@ describe('countStyle="lit"', () => {
   it('without a count there is no capsule; plain is the default', async () => {
     await render(<SectionHeader title="Everyone here" count={14} countStyle="plain" testID="h" />)
     expect(screen.queryByTestId('h-count')).toBeNull()
-    expect(style('·').color).toBe(COLOR.textSecondary)
+    expect(style('14').color).toBe(COLOR.textTertiary)
   })
 })
 
-it('the action is its own button, 700 14 white, silent, reaching the 44 pt target', async () => {
+it('the action is its own button, 500 14 at textSecondary, silent, reaching the 44 pt target', async () => {
   const onPress = jest.fn()
   const haptics = Object.keys(H).map((k) => jest.spyOn(H, k as keyof typeof H).mockImplementation(() => {}))
   await render(<SectionHeader title="Tonight" action={{ label: 'See all', onPress }} testID="h" />)
-  expect(style('See all')).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.meta.fontSize, color: COLOR.textPrimary })
+  expect(style('See all')).toMatchObject({ fontFamily: FONT_FAMILY.brand[500], fontSize: TYPE.meta.fontSize, color: COLOR.textSecondary })
   const button = screen.getByRole('button', { name: 'See all' })
   await fireEvent.press(button)
   expect(onPress).toHaveBeenCalledTimes(1)
@@ -185,8 +195,10 @@ describe('<SectionHeader variant="label">', () => {
     expect(screen.getByText('Privacy & safety').props.maxFontSizeMultiplier).toBe(2)
   })
 
-  it('its count sits in the same quiet type', async () => {
+  it('its count sits in the same quiet type, "· N" as before: item 15 changed the heading only (control)', async () => {
     await draw(<SectionHeader variant="label" title="Past" count={12} testID="h" />)
+    expect(style('·')).toMatchObject({ fontSize: 14, color: COLOR.textTertiary })
+    expect(style('12').marginLeft).toBeUndefined()
     expect(style('12')).toMatchObject({ fontSize: 14, color: COLOR.textTertiary })
     expect(screen.getByRole('header', { name: 'Past, 12' })).toBeTruthy()
   })
@@ -195,5 +207,47 @@ describe('<SectionHeader variant="label">', () => {
     await draw(<SectionHeader title="Privacy & safety" testID="h" />)
     expect(style('Privacy & safety')).toMatchObject({ fontSize: TYPE.heading.fontSize, color: COLOR.textPrimary })
     expect(StyleSheet.flatten(screen.getByTestId('h-block').props.style).paddingTop).toBeUndefined()
+  })
+})
+
+describe('Android 14+ past the default size: the 20 pt heading keeps the foot of its y, g and p (01b item 30, SCRUM-1109)', () => {
+  const was = { OS: Platform.OS, Version: Platform.Version }
+  const phone = (OS: string, Version: number, fontScale: number) => {
+    Object.defineProperty(Platform, 'OS', { value: OS, configurable: true })
+    Object.defineProperty(Platform, 'Version', { value: Version, configurable: true })
+    Dimensions.set({ window: { ...defaultWindow, fontScale }, screen: { ...defaultWindow, fontScale } })
+  }
+  afterEach(() => phone(was.OS, was.Version as number, 1))
+
+  it.each([1.3, 1.5, 1.8, 2])('at %s the line is drawn as many times the letters as the role’s own', async (scale) => {
+    phone('android', 34, scale)
+    await render(<SectionHeader title="Any day" testID="h" />)
+    const { fontSize, lineHeight } = style('Any day')
+    expect(fontSize).toBe(TYPE.heading.fontSize)
+    expect(androidSpToDp(lineHeight, scale) / androidSpToDp(fontSize, scale)).toBeCloseTo(TYPE.heading.lineHeight / TYPE.heading.fontSize)
+  })
+
+  it.each([
+    ['the default size', 'android', 34, 1],
+    ['Android 13', 'android', 33, 2],
+    ['an iPhone', 'ios', 27, 2],
+  ])('%s keeps the role’s line', async (_, os, version, scale) => {
+    phone(os, version, scale)
+    await render(<SectionHeader title="Any day" testID="h" />)
+    expect(style('Any day').lineHeight).toBe(TYPE.heading.lineHeight)
+  })
+
+  it.each([1.3, 1.5, 1.8, 2])('the 32 pt display role too, at %s', (scale) => {
+    phone('android', 34, scale)
+    const { fontSize, lineHeight } = font('display', false)
+    expect(fontSize).toBe(TYPE.display.fontSize)
+    expect(androidSpToDp(lineHeight, scale) / androidSpToDp(fontSize, scale)).toBeCloseTo(TYPE.display.lineHeight / TYPE.display.fontSize)
+  })
+
+  it('no other role changes, nor either of these set in mono, whose digits have no foot to lose', () => {
+    phone('android', 34, 2)
+    expect(font('display', false, FONT_FAMILY.mono[700]).lineHeight).toBe(TYPE.display.lineHeight)
+    expect(font('body', false).lineHeight).toBe(TYPE.body.lineHeight)
+    expect(font('heading', false, FONT_FAMILY.mono[700]).lineHeight).toBe(TYPE.heading.lineHeight)
   })
 })
