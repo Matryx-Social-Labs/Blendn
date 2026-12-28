@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router'
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { BackHandler, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { KeyboardEvents, useKeyboardContext } from 'react-native-keyboard-controller'
 import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -42,7 +42,13 @@ export function SheetItem({ name, children }: { name: string; children: ReactNod
   return <View ref={(piece) => report?.(name, piece)}>{children}</View>
 }
 
-export function EmailSheet({ title, children, error, dock, reveal, drivesLanding = false, testID }: {
+export type EmailSheetHandle = {
+  /** Brings a refused `SheetItem` that takes no focus into view, and keeps it there as the keyboard goes. */
+  showRefusal: (item: string) => void
+}
+
+export function EmailSheet({ ref, title, children, error, dock, reveal, drivesLanding = false, testID }: {
+  ref?: Ref<EmailSheetHandle>
   /** The heading, stepped aside while the keyboard is up. Null for a sheet whose heading is in its stack. */
   title: ReactNode
   /** The stack under the title: the switch, the fields. */
@@ -128,6 +134,8 @@ export function EmailSheet({ title, children, error, dock, reveal, drivesLanding
   const view = useRef({ visible: 0, content: 0 })
   const scroll = useRef<ScrollView>(null)
   const revealed = useRef(reveal)
+  /** What is revealed is a refusal, not the focused field: it is shown with the keys away as well. */
+  const refusal = useRef(false)
   /**
    * Where a piece is in the stack, measured when it is asked for: a layout event gives its place in its own wrapper, and
    * sign-up's Name and Age share one, so neither was ever scrolled to. The answer comes before `measureLayout` returns.
@@ -151,12 +159,13 @@ export function EmailSheet({ title, children, error, dock, reveal, drivesLanding
   useEffect(() => {
     const showField = () => {
       revealed.current = reveal
+      refusal.current = false
       show(reveal)
     }
     showField()
     const shown = KeyboardEvents.addListener('keyboardDidShow', showField)
     const hidden = KeyboardEvents.addListener('keyboardDidHide', () => {
-      if (revealed.current === ERROR) show(ERROR, false)
+      if (refusal.current) show(revealed.current, false)
       else scroll.current?.scrollTo({ y: 0, animated: !reduceMotion })
     })
     return () => {
@@ -168,15 +177,27 @@ export function EmailSheet({ title, children, error, dock, reveal, drivesLanding
   // The latest to ask is kept in view: the sheet's own error as it comes, then the next field to take the focus.
   const hasError = Boolean(error)
   useEffect(() => {
+    // An error that goes takes only itself out of view: the refusal that took its place stays.
+    if (!hasError && revealed.current !== ERROR) return
     revealed.current = hasError ? ERROR : reveal
+    refusal.current = hasError
   }, [hasError]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useImperativeHandle(ref, () => ({
+    showRefusal: (item) => {
+      revealed.current = item
+      refusal.current = true
+      show(item)
+    },
+  }))
 
   /**
    * A line that arrived under the focused field (a refusal) is kept over the button too, once the sheet has its new size.
-   * The sheet's own error is shown with the keys away as well: "go" puts them away before the server answers.
+   * The sheet's own error is shown with the keys away as well: "go" puts them away before the server answers. So is a
+   * refused item that took no focus.
    */
   const showGrown = () => {
-    if (Keyboard.isVisible() || revealed.current === ERROR) show(revealed.current)
+    if (Keyboard.isVisible() || refusal.current) show(revealed.current)
   }
 
   // Under a sheet over it (forgot-password over sign-in) this one steps out of sight, and comes back with Back.

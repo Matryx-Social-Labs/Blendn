@@ -235,7 +235,7 @@ export function TextField({
   const eye = minTarget()
 
   return (
-    // Off because of what it was given: the sentence that says so is never dimmed.
+    // Off because of what it was given: the box is dimmed, the sentence that says so is not.
     <View testID={testID} style={[styles.field, disabled && !error && { opacity: OPACITY.disabled }]}>
       {label && labelAside ? (
         // An action at the row's end (Flow 1c: "Forgot password?"): FieldHeader's spread, stacked at the accessibility sizes.
@@ -249,7 +249,7 @@ export function TextField({
         accessible={false} importantForAccessibility="no"
         onPress={() => input.current?.focus()}
         disabled={disabled}
-        style={[styles.box, { height: box.height, paddingHorizontal: box.pad }, secure && { paddingRight: eye + SPACE.sm }, label && size === 'compact' ? styles.nearLabel : null]}
+        style={[styles.box, { height: box.height, paddingHorizontal: box.pad }, secure && { paddingRight: eye + SPACE.sm }, label && size === 'compact' ? styles.nearLabel : null, disabled && error ? { opacity: OPACITY.disabled } : null]}
       >
         <TextInput
           {...rest}

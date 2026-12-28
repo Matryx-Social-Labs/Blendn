@@ -140,7 +140,8 @@ function BasicsScreenInner() {
   const [signingOut, setSigningOut] = useState(false)
   const leave = async () => {
     setSigningOut(true)
-    update(underAge ? { ...patch, dateOfBirth: undefined } : patch)
+    // Held, the boxes are empty, and the date already in the draft is not theirs to clear.
+    update(ageLocked ? { name: patch.name } : underAge ? { ...patch, dateOfBirth: undefined } : patch)
     // The root layout routes to the entry screen when the user clears.
     await signOut()
     setSigningOut(false)

@@ -65,14 +65,14 @@ export function DateField({
   }
 
   return (
-    // Off because of what it was given: the sentence that says so is never dimmed.
+    // Off because of what it was given: the boxes are dimmed, the sentence that says so is not.
     <View testID={testID} style={[styles.field, disabled && !error && { opacity: OPACITY.disabled }]}>
       <View testID={testID && `${testID}-label-row`} style={styles.labelRow}>
         <FieldLabel text={label} bold={bold} contrast={contrast} />
       </View>
       <View style={styles.row}>
         {BOXES.map((box, i) => (
-          <View key={box.name} testID={testID && `${testID}-${i}`} style={[styles.box, { flex: box.flex }]}>
+          <View key={box.name} testID={testID && `${testID}-${i}`} style={[styles.box, { flex: box.flex }, disabled && error ? { opacity: OPACITY.disabled } : null]}>
             <TextInput
               ref={(r) => {
                 refs.current[i] = r

@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { LegalLine } from '../components/LegalLine'
 import { Logger } from '../lib/logger'
 import { currentDeviceInfo } from '../components/onboarding/authForm'
-import { EmailSheet, SheetItem } from '../components/onboarding/EmailSheet'
+import { EmailSheet, SheetItem, type EmailSheetHandle } from '../components/onboarding/EmailSheet'
 import { useRefusedPulse } from '../components/onboarding/useRefusedPulse'
 import { Banner } from '../components/ds/Banner'
 import { BannerPresence } from '../components/motion/BannerPresence'
@@ -98,6 +98,7 @@ export default function SignIn() {
   const passwordRef = useRef<TextInput>(null)
   const ageRef = useRef<TextInput>(null)
   const refs: Record<Field, React.RefObject<TextInput | null>> = { name: nameRef, email: emailRef, password: passwordRef, age: ageRef }
+  const sheet = useRef<EmailSheetHandle>(null)
   const { refused, refuse } = useRefusedPulse()
   const { locked: ageLocked, lock: lockAge } = useUnderAgeLock()
   // The page has moved under the header: it wears the bar (r7 M11).
@@ -173,11 +174,13 @@ export default function SignIn() {
       // The hold says its own sentence, and takes it away when the day is over.
       setFieldErrors(heldAge ? { ...problems, age: undefined } : problems)
       setError(null)
-      // The first bad field takes focus; the primary shakes with the one H.error. A held Age takes none: the keys go.
-      if (first === 'age' && heldAge) {
+      // The first bad field takes focus; the primary shakes with the one H.error. A held Age comes before them all and
+      // takes none: the keys go, and its sentence, the last of the stack, is brought into view.
+      if (heldAge) {
         Keyboard.dismiss()
+        sheet.current?.showRefusal('age')
         // The sentence spoke as it appeared. On a later press nothing on the page changes, so it is said again.
-        if (ageLocked) AccessibilityInfo.announceForAccessibility(ADULTS_ONLY)
+        if (ageLocked) AccessibilityInfo.announceForAccessibilityWithOptions(ADULTS_ONLY, { queue: true })
       } else refs[first].current?.focus()
       refuse()
       return
@@ -291,6 +294,7 @@ export default function SignIn() {
 
   return (
     <EmailSheet
+      ref={sheet}
       testID="sign-in"
       drivesLanding
       reveal={focusedField}
