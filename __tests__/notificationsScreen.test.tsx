@@ -251,6 +251,15 @@ describe('the states', () => {
     }
   })
 
+  it('mock-up 06: the large title under the bare ⋯, and the page 12 below it', async () => {
+    await render(<Screen />)
+    await screen.findByRole('header', { name: 'Waiting on you, 1' })
+    expect(within(screen.getByTestId('notifications-top-large')).getByRole('header', { name: 'Notifications' })).toBeTruthy()
+    expect(within(screen.getByTestId('notifications-top-right')).getByRole('button', { name: 'More' })).toBeTruthy()
+    // The 59 inset, 2, the 40 row, 8, the 36 title, then 12.
+    expect(StyleSheet.flatten(screen.getByTestId('notifications-list').props.contentContainerStyle).paddingTop).toBe(59 + 2 + 40 + 8 + 36 + 12)
+  })
+
   it('mock-up 06: Waiting on you is rows on the page, not a card, with its count in the label', async () => {
     await render(<Screen />)
     await screen.findByRole('header', { name: 'Waiting on you, 1' })
@@ -1034,6 +1043,16 @@ describe('Waiting on you is the shared lists, whatever the feed holds (SCRUM-106
     expect(screen.getByText('Crew k1')).toBeTruthy()
   })
 
+  it('a feed that failed over requests from the shared lists says so above them, not at the foot', async () => {
+    api.getNotifications.mockResolvedValue({ success: false, error: 'offline' } as never)
+    await render(<Surfaces />)
+    expect(await screen.findByRole('header', { name: 'Waiting on you, 14' })).toBeTruthy()
+    expect(screen.getByText('Couldn’t load notifications')).toBeTruthy()
+    // The inline state's round well: a whole page's state has a bare glyph.
+    expect(screen.getByTestId('notifications-failed-well', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('notifications-fade', { includeHiddenElements: true })).toBeTruthy()
+  })
+
   it('an Accept in Waiting on you on a request older than 7 days leaves both counts at 13', async () => {
     api.respondToFriendRequest.mockResolvedValue({ success: true } as never)
     await render(<Surfaces />)
@@ -1090,6 +1109,38 @@ describe('Flow 9 A · empty, cleared, failed (SCRUM-1075)', () => {
     await render(<Screen />)
     fireEvent.press(await screen.findByRole('button', { name: 'Notification settings' }))
     expect(router.push).toHaveBeenCalledWith('/notification-settings')
+  })
+
+  // As Muted rooms and Blocked (D-070, D-107). Every box between the list and the state grows, or the state would not reach the foot.
+  const expectAtFoot = (id: string) => {
+    const list = screen.getByTestId('notifications-list')
+    expect(StyleSheet.flatten(list.props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0 })
+    expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: 56 })
+    const box = screen.getByTestId('notifications-state')
+    expect(StyleSheet.flatten(box.props.style)).toMatchObject({ flexGrow: 1, paddingHorizontal: SPACE.gutter })
+    expect(StyleSheet.flatten(box.parent!.props.style)).toMatchObject({ flexGrow: 1 })
+    // Nothing scrolls under it, so nothing fades over its button.
+    expect(screen.queryByTestId('notifications-fade', { includeHiddenElements: true })).toBeNull()
+    return list
+  }
+
+  it('empty stands at the foot of the page, and a pull still reads again', async () => {
+    api.getNotifications.mockResolvedValue(feed([]) as never)
+    await render(<Screen />)
+    await screen.findByText('Quiet for now')
+    const list = expectAtFoot('notifications-empty')
+    expect(StyleSheet.flatten(screen.getByTestId('notifications-empty').parent!.props.style)).toMatchObject({ flexGrow: 1 })
+    api.getNotifications.mockResolvedValue(feed([match]) as never)
+    // Pulled well past where it arms, and let go.
+    fireEvent(list, 'scrollEndDrag', { nativeEvent: { contentOffset: { y: -200 } } })
+    expect(await screen.findByText('You have a new match')).toBeTruthy()
+  })
+
+  it('failed stands where empty does, so the page does not jump', async () => {
+    api.getNotifications.mockResolvedValue({ success: false, error: 'offline' } as never)
+    await render(<Screen />)
+    await screen.findByText('Couldn’t load notifications')
+    expectAtFoot('notifications-failed')
   })
 
   it('failed: Try again is the screen’s one hero, with no banner over it', async () => {

@@ -76,7 +76,7 @@ type LandingParams = { type?: string; requestId?: string; crewId?: string; event
 function NotificationsScreenContent() {
   const bold = useBoldText()
   const insets = useSafeAreaInsets()
-  const bar = useTopBarOverlay()
+  const bar = useTopBarOverlay({ large: true })
   const reduceMotion = useReducedMotion()
   const params = useLocalSearchParams<LandingParams>()
   const list = useRef<FlatList<NotificationEntry>>(null)
@@ -140,6 +140,8 @@ function NotificationsScreenContent() {
   )
   // Offline over nothing would claim to show what you had (Android stacked three messages): the banner only over rows.
   const offlineShown = offline && entries.length > 0
+  // The page is one state, empty or failed, and it has its own foot. A failed read over requests from the shared lists is said above them.
+  const atFoot = feed.load !== 'loading' && !entries.length
   // Failed is the one thing the screen says: no banner above it.
   const pushOffShown = push.off && feed.load === 'ready'
   const volatile = useMemo(
@@ -306,22 +308,23 @@ function NotificationsScreenContent() {
         body="Check your connection and try again."
         // The screen's one hero (Flow 9 A · 3, button direction C).
         actions={[{ label: 'Try again', kind: 'primary', onPress: () => void feed.retry(), pressHaptic: H.primary, testID: 'notifications-retry' }]}
+        variant={atFoot ? 'screen' : 'inline'}
+        inList
         fitActions
-        gutter
         testID="notifications-failed"
       />
     )
-  } else if (!entries.length) {
+  } else if (atFoot) {
     state = (
-      <Animated.View exiting={reduceMotion ? EMPTY_OUT_REDUCED : emptyOut}>
+      <Animated.View exiting={reduceMotion ? EMPTY_OUT_REDUCED : emptyOut} style={styles.grow}>
         <StateScreen
           icon="bell"
           title="Quiet for now"
           body={feed.clearedOpenRequests ? EMPTY_AFTER_CLEAR : EMPTY_BODY}
           // One way on (Flow 9 A · 3): the settings the copy implies, neutral.
           actions={[{ label: 'Notification settings', icon: 'settings', kind: 'secondary', onPress: () => router.push('/notification-settings') }]}
-          fitActions
-          gutter
+          variant="screen"
+          inList
           testID="notifications-empty"
         />
       </Animated.View>
@@ -330,7 +333,7 @@ function NotificationsScreenContent() {
 
   const chrome = (
     <>
-      <SolidBarFade testID="notifications-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} />
+      {atFoot ? null : <SolidBarFade testID="notifications-fade" color={COLOR.ink} pointerEvents="none" style={styles.fade} />}
       {pull.native ? null : (
         <View pointerEvents="none" style={{ position: 'absolute', top: bar.indicatorTop, left: 0, right: 0 }}>
           <PullIndicator progress={pull.progress} />
@@ -339,6 +342,7 @@ function NotificationsScreenContent() {
       {pill ? <NewPill label="New" accessibilityLabel="New notifications, go to the top" top={bar.indicatorTop + SPACE.md} onPress={toTop} testID="notifications-new-pill" /> : null}
       <View style={bar.barPin} onLayout={bar.onBarLayout} pointerEvents="box-none">
         <TopBar
+          large
           title="Notifications"
           state={bar.state}
           onBack={() => router.back()}
@@ -377,11 +381,11 @@ function NotificationsScreenContent() {
           ListHeaderComponent={
             <>
               {banners}
-              {state ? <View style={styles.state}>{state}</View> : null}
+              {state ? <View testID="notifications-state" style={atFoot ? styles.atFoot : styles.overRows}>{state}</View> : null}
             </>
           }
-          ListHeaderComponentStyle={state ? styles.headerFill : undefined}
-          contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: Math.max(PAGE_FADE, insets.bottom) + SPACE.lg }]}
+          ListHeaderComponentStyle={atFoot ? styles.grow : undefined}
+          contentContainerStyle={[styles.content, { paddingTop: bar.contentTop, paddingBottom: atFoot ? 0 : Math.max(PAGE_FADE, insets.bottom) + SPACE.lg }]}
           scrollIndicatorInsets={{ top: bar.indicatorTop }}
           showsVerticalScrollIndicator={false}
           onScroll={onScroll}
@@ -421,8 +425,9 @@ const styles = StyleSheet.create({
   // Over the first row, into whose top padding See all's touch area reaches.
   labelOver: { zIndex: 1 },
   banners: { paddingHorizontal: SPACE.gutter, gap: SPACE.sm },
-  state: { flexGrow: 1, justifyContent: 'center', paddingBottom: SPACE.xxxl },
-  headerFill: { flexGrow: 1 },
+  atFoot: { flexGrow: 1, paddingHorizontal: SPACE.gutter },
+  overRows: { paddingHorizontal: SPACE.gutter, paddingBottom: SPACE.xxxl },
+  grow: { flexGrow: 1 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: PAGE_FADE },
   more: { alignItems: 'center', paddingTop: SPACE.sm, paddingBottom: SPACE.lg },
   // The page's last words start at the gutter, as mock-ups 07 and 08 write theirs.
