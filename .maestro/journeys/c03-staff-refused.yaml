@@ -1,6 +1,8 @@
 # TQ-C03 / SCRUM-198. A staff account (organizer@, venue.owner@, sponsor@,
-# admin@) signs in with the right password and is refused with the sentence
-# that sends them to the dashboard. Env: STAFF_EMAIL, PASSWORD.
+# admin@) signs in with the right password and gets the answer a wrong one gets
+# (Blendn-Admin #1305, SCRUM-1803). A mistyped password passes too, so be sure of
+# it first. Each play spends one of the account's sign-in tries, which the
+# dashboard shares. Env: STAFF_EMAIL, PASSWORD.
 appId: com.matryxsociallabs.blendn
 tags:
   - tq-c03
@@ -18,7 +20,9 @@ tags:
     env:
       EMAIL: ${STAFF_EMAIL}
 - extendedWaitUntil:
-    visible: ".*app is for attendees.*"
+    visible:
+      id: "sign-in-error-text"
+      text: "Invalid email or password"
     timeout: 30000
 - assertNotVisible: "Pulse"
 - takeScreenshot: c03-staff-refused
