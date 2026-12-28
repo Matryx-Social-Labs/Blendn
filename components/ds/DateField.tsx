@@ -67,7 +67,7 @@ export function DateField({
   return (
     // Off because of what it was given: the sentence that says so is never dimmed.
     <View testID={testID} style={[styles.field, disabled && !error && { opacity: OPACITY.disabled }]}>
-      <View style={styles.labelRow}>
+      <View testID={testID && `${testID}-label-row`} style={styles.labelRow}>
         <FieldLabel text={label} bold={bold} contrast={contrast} />
       </View>
       <View style={styles.row}>
@@ -103,7 +103,7 @@ export function DateField({
               focused={focused === i || previewFocus === i}
               error={bad}
               contrast={contrast}
-              radius={RADIUS.capsule}
+              radius={RADIUS.button}
             />
           </View>
         ))}
@@ -115,9 +115,9 @@ export function DateField({
 
 const styles = StyleSheet.create({
   field: { gap: SPACE.sm },
-  labelRow: { paddingHorizontal: SPACE.xs },
+  labelRow: { paddingRight: SPACE.xs },
   row: { flexDirection: 'row', gap: SPACE.sm },
-  box: { height: SIZE.input, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surface, justifyContent: 'center' },
+  box: { height: SIZE.input, borderRadius: RADIUS.button, backgroundColor: COLOR.surface, justifyContent: 'center' },
   // Fills its 56 pt box, so a tap anywhere in it lands on the text.
   digits: {
     flex: 1,
