@@ -1,11 +1,12 @@
 /**
  * Audit L7, L8, L10 (a11y-motion 2026-10-24): the small names and roles a screen reader needs.
  * L7: the crew overflow menu's backdrop is a button ("Close menu"), not a nameless tappable.
+ * SCRUM-1870: it stands beside the menu, not around it, or VoiceOver on iOS cannot reach the menu's items.
  * L8: an empty photo slot after the first is out of TalkBack's reach too (`importantForAccessibility="no"`), not only
  * `accessible={false}`, which TalkBack still landed on and read with no name.
  * L10: the hold's screen-reader button, with no `srLabel`, says the verb ("Blend in"), not "Hold to blend in".
  */
-import { act, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo } from 'react-native'
 
@@ -22,6 +23,32 @@ jest.mock('react-native-reanimated', () => {
 it('L7: the menu’s backdrop is a button named Close menu', async () => {
   await render(<OverflowMenu visible onClose={jest.fn()} items={[{ icon: 'log-out', label: 'Leave crew', onPress: jest.fn() }]} />)
   expect(screen.getByRole('button', { name: 'Close menu' })).toBeTruthy()
+})
+
+describe('SCRUM-1870: the ⋯ menu for a screen reader', () => {
+  const items = [
+    { icon: 'settings' as const, label: 'Notification settings', onPress: jest.fn() },
+    { icon: 'trash-2' as const, label: 'Clear all', onPress: jest.fn() },
+  ]
+
+  it('no item stands inside another accessible element: iOS would hide it from VoiceOver', async () => {
+    await render(<OverflowMenu visible onClose={jest.fn()} items={items} testID="menu" />)
+    const accessibleAround = (id: string) => {
+      let around = 0
+      for (let n = screen.getByTestId(id).parent; n; n = n.parent) if (n.props.accessible) around += 1
+      return around
+    }
+    expect(items.map((_, i) => accessibleAround(`menu-row-${i}`))).toEqual([0, 0])
+  })
+
+  it('a tap outside and the escape gesture still close it', async () => {
+    const onClose = jest.fn()
+    await render(<OverflowMenu visible onClose={onClose} items={items} testID="menu" />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Close menu' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    await fireEvent(screen.getByTestId('menu-page'), 'accessibilityEscape')
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
 })
 
 it('L8: an empty slot kept out of the reading order is out of it on Android too; the first stays the one Add', async () => {

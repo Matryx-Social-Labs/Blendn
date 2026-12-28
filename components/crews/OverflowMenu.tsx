@@ -34,7 +34,9 @@ export function OverflowMenu({ visible, items, onClose, testID = 'menu' }: { vis
       onDismiss={turn.onDismiss}
       testID={`${testID}-modal`}
     >
-      <Pressable style={[styles.dim, { paddingTop: barCircleBottom(insets.top, Platform.OS === 'android') + MENU_GAP }]} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu">
+      <View testID={`${testID}-page`} style={[styles.page, { paddingTop: barCircleBottom(insets.top, Platform.OS === 'android') + MENU_GAP }]} accessibilityViewIsModal onAccessibilityEscape={onClose}>
+        {/* Beside the menu, never around it: on iOS an accessible element hides what is inside it from VoiceOver. */}
+        <Pressable style={[StyleSheet.absoluteFill, styles.dim]} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
         <View style={styles.anchor}>
           <ContextMenu
             testID={testID}
@@ -48,12 +50,13 @@ export function OverflowMenu({ visible, items, onClose, testID = 'menu' }: { vis
             }))}
           />
         </View>
-      </Pressable>
+      </View>
     </Modal>
   )
 }
 
 const styles = StyleSheet.create({
-  dim: { flex: 1, backgroundColor: tint(COLOR.ink, DIM), alignItems: 'flex-end', paddingHorizontal: SPACE.lg },
+  page: { flex: 1, alignItems: 'flex-end', paddingHorizontal: SPACE.lg },
+  dim: { backgroundColor: tint(COLOR.ink, DIM) },
   anchor: { alignItems: 'flex-end' },
 })
