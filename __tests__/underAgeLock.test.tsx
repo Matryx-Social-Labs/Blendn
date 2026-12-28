@@ -273,6 +273,15 @@ describe('the birthday page', () => {
     expect(dateBoxes()[0].editable).toBe(true)
   })
 
+  it('17 typed in full and never submitted: signing out keeps the name and no date, and holds nothing', async () => {
+    await birthdayPage()
+    await dob('14', '05', '2009')
+    await user.press(screen.getByTestId('onboarding-header-action'))
+    await user.press(screen.getByLabelText('Sign out'))
+    expect(mockUpdate).toHaveBeenLastCalledWith({ name: 'Sam Mehta', dateOfBirth: undefined })
+    expect(await isUnderAgeLocked(NOW)).toBe(false)
+  })
+
   it('17 typed in full and put right before any press holds nothing', async () => {
     await birthdayPage()
     await dob('14', '05', '2009')
