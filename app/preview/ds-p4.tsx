@@ -151,7 +151,7 @@ function LiveRequest() {
     return () => clearTimeout(timer)
   }, [state])
   return (
-    <Cell label="live · tap Accept" testID="ds-notification-live" style={styles.surface}>
+    <Cell label="live · tap Accept" testID="ds-notification-live">
       <NotificationRow
         visual={{ type: 'creature', pseudonym: 'Quiet Heron' }}
         title="Quiet Heron asked to join your car"
@@ -159,7 +159,6 @@ function LiveRequest() {
         fresh={!state}
         state={state}
         doneText="You’re in the car"
-        ground={COLOR.surface}
         actions={[
           { label: 'Join', kind: 'lit', icon: 'users', onPress: () => setState('pending') },
           { label: 'View', kind: 'secondary', onPress: noop },

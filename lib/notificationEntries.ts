@@ -1,7 +1,7 @@
 import { WAITING_SHOWN, type FeedGroups, type FeedRow } from './notificationRows'
 
 /**
- * The Notifications list as flat entries (Flow 9 · 9.2 frame 05): Waiting on you is one entry, a card of up to
+ * The Notifications list as flat entries (Flow 9 · 9.2 frame 05): Waiting on you is one entry of up to
  * three rows ("See all N" opens the rest), then New and Earlier each a header and its rows, then the foot.
  * Pure, so what the screen draws in each state is pinned without a render.
  */
@@ -48,7 +48,7 @@ export function buildEntries(
 /** Whether a row is, or holds (`folded`), the notification `id`. */
 export const rowHolds = (row: FeedRow, id: string) => row.id === id || !!row.folded?.includes(id)
 
-/** Where a row sits in the list: Waiting on you's card is one entry, so a row in it is the card's index; a folded row is found by any it holds. */
+/** Where a row sits in the list: Waiting on you is one entry, so a row in it is that entry's index; a folded row is found by any it holds. */
 export function entryIndexOf(entries: readonly NotificationEntry[], id: string): number {
   return entries.findIndex((e) => (e.type === 'waiting' ? e.rows.some((r) => rowHolds(r, id)) : e.type === 'row' && rowHolds(e.row, id)))
 }

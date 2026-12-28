@@ -168,6 +168,16 @@ describe('the states', () => {
     expect(screen.queryByText('Quiet for now')).toBeNull()
   })
 
+  it('the skeleton’s rows stand where the real ones land: 80 tall under a label’s 36, a 48 picture and 16 to the text', async () => {
+    api.getNotifications.mockReturnValue(new Promise(() => {}) as never)
+    await render(<Screen />)
+    const list = screen.getByTestId('notifications-skeleton')
+    expect(StyleSheet.flatten(list.props.style)).toMatchObject({ paddingTop: 36, paddingHorizontal: SPACE.gutter })
+    const rows = screen.getAllByTestId('notifications-skeleton-row')
+    expect(rows).toHaveLength(6)
+    expect(StyleSheet.flatten(rows[0].props.style)).toMatchObject({ minHeight: 80, gap: 16, alignItems: 'center' })
+  })
+
   it('says it could not load, and Try again reads it again', async () => {
     api.getNotifications.mockResolvedValueOnce({ success: false, error: 'offline' } as never)
     await render(<Screen />)
@@ -209,15 +219,66 @@ describe('the states', () => {
     expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
   })
 
-  it('sits on the app’s one 24 pt gutter, like every other list (r7 M3)', async () => {
+  // The first ancestor that insets it, whichever way.
+  const insetOf = (id: string) => {
+    let node = screen.getByTestId(id, { includeHiddenElements: true }).parent
+    const side = () => {
+      const style = StyleSheet.flatten(node!.props.style)
+      return style?.paddingHorizontal ?? style?.marginHorizontal
+    }
+    while (node && side() === undefined) node = node.parent
+    return node && side()
+  }
+
+  it('sits on the app’s one 24 pt gutter, like every other list (r7 M3): the labels, and the rows with them (mock-up 06)', async () => {
+    await render(<Screen />)
+    await screen.findByRole('header', { name: 'Waiting on you, 1' })
+    for (const id of ['notifications-waiting', 'notifications-new', 'notifications-earlier', 'notification-f1', 'notification-m1', 'notification-e1']) {
+      expect([id, insetOf(id)]).toEqual([id, SPACE.gutter])
+    }
+  })
+
+  it('mock-up 06: its sections are quiet labels, 16 above and nothing below', async () => {
+    await render(<Screen />)
+    await screen.findByRole('header', { name: 'Waiting on you, 1' })
+    for (const [id, title] of [['notifications-waiting', 'Waiting on you'], ['notifications-new', 'New'], ['notifications-earlier', 'Earlier']]) {
+      expect(StyleSheet.flatten(screen.getByText(title).props.style)).toMatchObject({ fontSize: 14, lineHeight: 20, color: COLOR.textTertiary })
+      const label = StyleSheet.flatten(screen.getByTestId(`${id}-block`).props.style)
+      const around = StyleSheet.flatten(screen.getByTestId(`${id}-block`).parent!.props.style)
+      expect([label.paddingTop + around.marginTop, label.paddingBottom + around.marginBottom]).toEqual([16, 0])
+      // Only Waiting's lies over its first row, for See all's touch area; the others would take that row's top 8 from it.
+      expect(around.zIndex).toBe(title === 'Waiting on you' ? 1 : undefined)
+    }
+  })
+
+  it('mock-up 06: the large title under the bare ⋯, and the page 12 below it', async () => {
+    await render(<Screen />)
+    await screen.findByRole('header', { name: 'Waiting on you, 1' })
+    expect(within(screen.getByTestId('notifications-top-large')).getByRole('header', { name: 'Notifications' })).toBeTruthy()
+    expect(within(screen.getByTestId('notifications-top-right')).getByRole('button', { name: 'More' })).toBeTruthy()
+    // The 59 inset, 2, the 40 row, 8, the 36 title, then 12.
+    expect(StyleSheet.flatten(screen.getByTestId('notifications-list').props.contentContainerStyle).paddingTop).toBe(59 + 2 + 40 + 8 + 36 + 12)
+  })
+
+  it('mock-up 06: Waiting on you is rows on the page, not a card, with its count in the label', async () => {
     await render(<Screen />)
     await screen.findByRole('header', { name: 'Waiting on you, 1' })
     const card = StyleSheet.flatten(screen.getByTestId('notifications-waiting-card').props.style)
-    expect(card.marginHorizontal).toBe(SPACE.gutter)
-    // The section heading's inset: the first ancestor that pads it.
-    let node = screen.getByTestId('notifications-new').parent
-    while (node && StyleSheet.flatten(node.props.style)?.paddingHorizontal === undefined) node = node.parent
-    expect(StyleSheet.flatten(node!.props.style).paddingHorizontal).toBe(SPACE.gutter)
+    expect(card?.backgroundColor).toBeUndefined()
+    expect(card?.borderRadius).toBeUndefined()
+    // The rows carry their own line; no capsule holds the count.
+    expect(screen.queryByTestId('notifications-waiting-count')).toBeNull()
+    expect(screen.getByText('1')).toBeTruthy()
+  })
+
+  it('mock-up 06: the page fades into its foot over 64, under nobody’s finger', async () => {
+    await render(<Screen />)
+    await screen.findByRole('header', { name: 'Waiting on you, 1' })
+    const fade = screen.getByTestId('notifications-fade', { includeHiddenElements: true })
+    expect(StyleSheet.flatten(fade.props.style)).toMatchObject({ position: 'absolute', bottom: 0, height: 64 })
+    expect(fade.props.pointerEvents).toBe('none')
+    // The last line scrolls clear of it.
+    expect(StyleSheet.flatten(screen.getByTestId('notifications-list').props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(64)
   })
 
   it('shows three of the requests and “See all N” for the rest', async () => {
@@ -485,12 +546,10 @@ describe('answering a request in place', () => {
 describe('the rose world (foundations C, part 2)', () => {
   const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)
 
-  it('lights the Waiting count and the glyph tile in rose; the Accept pill is the one positive look (board C)', async () => {
+  it('mock-up 06 lights no count and no tile; the Accept pill is the one positive look (board C)', async () => {
     await render(<Screen />)
     await screen.findByText('New friend request')
-    expect(flat('notifications-waiting-count').backgroundColor).toBe(COLOR.selectionRoseFill)
-    expect(flat('notifications-waiting-count').borderColor).toBe(COLOR.brandRose)
-    expect(flat('notification-f1-art-tile').backgroundColor).toBe(COLOR.selectionRoseFill)
+    expect(flat('notification-f1-art-tile').backgroundColor).toBe(COLOR.surfaceRaised)
     expect(isLitControl(screen.getByTestId('notification-f1-pill-0'))).toBe(true)
     expect(screen.getByRole('header', { name: 'Waiting on you, 1' })).toBeTruthy()
   })
@@ -498,8 +557,9 @@ describe('the rose world (foundations C, part 2)', () => {
   it('a friend row is the person and the time: no event, no room', async () => {
     await render(<Screen />)
     await screen.findByText('New friend request')
-    expect(screen.getAllByText('5 min ago').length).toBeGreaterThan(0)
-    expect(screen.queryByText(/·/)).toBeNull()
+    const row = within(screen.getByTestId('notification-f1'))
+    expect(row.getByText('5 min ago')).toBeTruthy()
+    expect(row.queryByText(/·/)).toBeNull()
   })
 
   it('answering turns the tile’s glyph from user-plus to user-check', async () => {
@@ -512,20 +572,17 @@ describe('the rose world (foundations C, part 2)', () => {
     expect(JSON.stringify(screen.getByTestId('notification-f1-art-tile', { includeHiddenElements: true }).children)).not.toBe(before)
   })
 
-  it('Turn on is a lit button with the bell (board C: no hue on buttons)', async () => {
-    permissions.mockResolvedValue({ status: 'denied', canAskAgain: false })
-    await render(<Screen />)
-    await screen.findByText(/Push is off/)
-    expect(isLitControl(screen.getByTestId('notifications-push-off-action'))).toBe(true)
-  })
 })
 
 describe('Push is off', () => {
-  it('is a solid row above the list with Turn on, when the phone has said no', async () => {
+  it('mock-up 06: a row of the page above the list, with Turn on in the full gradient, when the phone has said no', async () => {
     permissions.mockResolvedValue({ status: 'denied', canAskAgain: false })
     await render(<Screen />)
-    expect(await screen.findByText(/Push is off\. These still land here/)).toBeTruthy()
+    // As the mock-up writes it: no full stop at the end.
+    expect(await screen.findByText('Push is off. These still land here, but your phone won’t tell you')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Turn on' })).toBeTruthy()
+    expect(screen.getByTestId('notifications-push-off-action-fill', { includeHiddenElements: true })).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('notifications-push-off').props.style)).toMatchObject({ minHeight: 64, borderTopWidth: 1, borderBottomWidth: 1 })
   })
 
   it('is not there when pushes are on', async () => {
@@ -986,6 +1043,16 @@ describe('Waiting on you is the shared lists, whatever the feed holds (SCRUM-106
     expect(screen.getByText('Crew k1')).toBeTruthy()
   })
 
+  it('a feed that failed over requests from the shared lists says so above them, not at the foot', async () => {
+    api.getNotifications.mockResolvedValue({ success: false, error: 'offline' } as never)
+    await render(<Surfaces />)
+    expect(await screen.findByRole('header', { name: 'Waiting on you, 14' })).toBeTruthy()
+    expect(screen.getByText('Couldn’t load notifications')).toBeTruthy()
+    // The inline state's round well: a whole page's state has a bare glyph.
+    expect(screen.getByTestId('notifications-failed-well', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('notifications-fade', { includeHiddenElements: true })).toBeTruthy()
+  })
+
   it('an Accept in Waiting on you on a request older than 7 days leaves both counts at 13', async () => {
     api.respondToFriendRequest.mockResolvedValue({ success: true } as never)
     await render(<Surfaces />)
@@ -1042,6 +1109,38 @@ describe('Flow 9 A · empty, cleared, failed (SCRUM-1075)', () => {
     await render(<Screen />)
     fireEvent.press(await screen.findByRole('button', { name: 'Notification settings' }))
     expect(router.push).toHaveBeenCalledWith('/notification-settings')
+  })
+
+  // As Muted rooms and Blocked (D-070, D-107). Every box between the list and the state grows, or the state would not reach the foot.
+  const expectAtFoot = (id: string) => {
+    const list = screen.getByTestId('notifications-list')
+    expect(StyleSheet.flatten(list.props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 0 })
+    expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: 56 })
+    const box = screen.getByTestId('notifications-state')
+    expect(StyleSheet.flatten(box.props.style)).toMatchObject({ flexGrow: 1, paddingHorizontal: SPACE.gutter })
+    expect(StyleSheet.flatten(box.parent!.props.style)).toMatchObject({ flexGrow: 1 })
+    // Nothing scrolls under it, so nothing fades over its button.
+    expect(screen.queryByTestId('notifications-fade', { includeHiddenElements: true })).toBeNull()
+    return list
+  }
+
+  it('empty stands at the foot of the page, and a pull still reads again', async () => {
+    api.getNotifications.mockResolvedValue(feed([]) as never)
+    await render(<Screen />)
+    await screen.findByText('Quiet for now')
+    const list = expectAtFoot('notifications-empty')
+    expect(StyleSheet.flatten(screen.getByTestId('notifications-empty').parent!.props.style)).toMatchObject({ flexGrow: 1 })
+    api.getNotifications.mockResolvedValue(feed([match]) as never)
+    // Pulled well past where it arms, and let go.
+    fireEvent(list, 'scrollEndDrag', { nativeEvent: { contentOffset: { y: -200 } } })
+    expect(await screen.findByText('You have a new match')).toBeTruthy()
+  })
+
+  it('failed stands where empty does, so the page does not jump', async () => {
+    api.getNotifications.mockResolvedValue({ success: false, error: 'offline' } as never)
+    await render(<Screen />)
+    await screen.findByText('Couldn’t load notifications')
+    expectAtFoot('notifications-failed')
   })
 
   it('failed: Try again is the screen’s one hero, with no banner over it', async () => {
