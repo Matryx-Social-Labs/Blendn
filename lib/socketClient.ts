@@ -371,13 +371,23 @@ let myUserId: string | null = null
 let appStateSubscription: { remove: () => void } | null = null
 
 /**
+ * The server refused the token itself: it has run out, or it is from before the phones were signed out (admin
+ * `lib/socket-server.ts`). An account state carries a code, and is `endedByOf`'s to read.
+ */
+function isTokenRefusal(error: Error & { data?: { code?: unknown } }): boolean {
+  return !error.data?.code && (error.message === "Invalid or expired token" || error.message === "Authentication required")
+}
+
+/**
  * Initialize the socket connection
  */
 /**
+ * `renewed` marks the one connection made after a refused token was renewed.
+ *
  * `force` builds a fresh socket even when the current one says it is
  * connected — for a phone back from the background, where it may be lying.
  */
-export async function connect(opts: { force?: boolean } = {}): Promise<boolean> {
+export async function connect(opts: { force?: boolean; renewed?: boolean } = {}): Promise<boolean> {
   if (socket?.connected && !opts.force) {
     Logger.debug("socket", "Already connected")
     emitConnectionStatus({
@@ -490,6 +500,10 @@ export async function connect(opts: { force?: boolean } = {}): Promise<boolean> 
     // Set up event handlers
     setupSocketHandlers(socket)
 
+    const dialled = socket
+    // The connection made with a renewed token does not renew again unless the server lets it in first (SCRUM-1679).
+    let mayRenew = !opts.renewed
+
     // Wait for connection
     return new Promise((resolve) => {
       const timeout = setTimeout(() => {
@@ -506,6 +520,7 @@ export async function connect(opts: { force?: boolean } = {}): Promise<boolean> 
       socket!.on("connect", () => {
         clearTimeout(timeout)
         Logger.info("socket", "Connected successfully")
+        mayRenew = true
         isConnecting = false
         reconnectAttempts = 0
         emitConnectionStatus({
@@ -550,6 +565,13 @@ export async function connect(opts: { force?: boolean } = {}): Promise<boolean> 
           endedBy: endedByOf(error),
         })
         resolve(false)
+        // socket.io does not try again after a refusal, so without this chat stayed down until the next return to the app.
+        if (mayRenew && isTokenRefusal(error)) {
+          void apiClient.refreshSession().then((renewed) => {
+            // Signed out, or dialled again, while the renewal was out: that connection is not this one's to replace.
+            if (renewed && socket === dialled) void connect({ renewed: true })
+          })
+        }
       })
     })
   } catch (error) {

@@ -162,7 +162,7 @@ export function UpcomingSheet({
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} accessibilityLiveRegion="polite" style={[font('meta', bold), styles.secondary]}>
                   {MORE_FAILED}
                 </Text>
-                <Button kind="secondary" size="sm" label="Try again" onPress={() => cursor && more(cursor)} testID="venue-upcoming-retry" />
+                <Button kind="secondary" size="sm" label="Try again" onPress={() => cursor && more(cursor)} testID="venue-upcoming-retry" style={styles.centred} />
               </View>
             ) : null}
           </View>
@@ -180,5 +180,7 @@ const styles = StyleSheet.create({
   ink: { color: COLOR.textPrimary },
   secondary: { color: COLOR.textSecondary },
   foot: { paddingTop: SPACE.sm },
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   center: { alignItems: 'center', gap: SPACE.sm },
 })

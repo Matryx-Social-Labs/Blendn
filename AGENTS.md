@@ -123,7 +123,7 @@ Resume reads the unfinished flow's progress from `AsyncStorage` (`lib/onboarding
 | 4 | Batch reads |
 | 5 | General queries |
 
-GET requests retry 2× with exponential backoff. Mutations do not retry. On 401, a single token refresh is attempted; tokens are cleared only if the server refuses the refresh, and kept if it never answered.
+GET requests retry 2× with exponential backoff. Mutations do not retry. On 401, a single token refresh is attempted; tokens are cleared only if the server itself refuses the refresh (a 401 or 403 in its JSON envelope), and kept on any other answer, or none.
 
 ### Real-time Data Sync
 

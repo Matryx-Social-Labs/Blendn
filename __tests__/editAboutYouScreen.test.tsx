@@ -8,7 +8,7 @@
  * sign until one is picked. "Show my badges" saves off. A refused Tier B change
  * shows the server's own sentence.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { ScrollView, StyleSheet } from 'react-native'
 
 let mockParams: Record<string, string> = {}
@@ -47,6 +47,7 @@ import { router } from 'expo-router'
 import EditAboutYouScreen, { LANGUAGES_SHOWN } from '../app/edit-about-you'
 import { apiClient, ProfileCache } from '../lib/apiClient'
 import { resetModalTurns } from '../lib/modalTurn'
+import { atScale, resetScale } from './helpers/ax'
 
 const api = apiClient as unknown as Record<string, jest.Mock>
 
@@ -207,13 +208,69 @@ describe('fields as rows that open sheets (Me + settings A 04)', () => {
   })
 
   it('a refused field says so on its row, in the server’s sentence', async () => {
-    api.updateProfile.mockResolvedValue({ success: false, error: 'x', errorCode: 'RATE_LIMITED' })
+    const sentence = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
+    api.updateProfile.mockResolvedValue({ success: false, error: sentence, errorCode: 'RATE_LIMITED' })
     await open()
     await openRow('home-state')
     await tap('Goa')
     await done('home-state')
     await save()
-    expect(rowHint('home-state', 'Not saved: you’ve changed this three times today. Try again tomorrow.')).toBeTruthy()
+    expect(rowHint('home-state', sentence)).toBeTruthy()
+  })
+})
+
+describe('as mock-up 10 draws it (D-070)', () => {
+  beforeEach(() => atScale(1))
+  afterEach(resetScale)
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
+  const page = () => StyleSheet.flatten(screen.getByTestId('about-you-scroll').props.contentContainerStyle)
+
+  it('the title is large, the line about it 8 under, and the rows 16 under that', async () => {
+    await open()
+    expect(StyleSheet.flatten(within(screen.getByTestId('about-you-top-large')).getByText('Shown when you share one').props.style)).toMatchObject({ fontSize: 28, lineHeight: 36 })
+    expect(flat('about-you-bar')).toMatchObject({ position: 'absolute', top: 0 })
+    // No status bar in this suite: 2, the arrow's 40, 8, the title's 36, and 8.
+    expect(page().paddingTop).toBe(94)
+    expect(StyleSheet.flatten(screen.getByText(/^On cards only when/).props.style)).toMatchObject({ fontSize: 14, lineHeight: 20, marginBottom: 16 })
+    // "On your card" carries its own 24 over it, so nothing else stands between the groups.
+    expect(page().gap ?? 0).toBe(0)
+  })
+
+  it('the bar is read before the page it stands over (U-M15)', async () => {
+    await open()
+    expect(within(screen.getByTestId('about-you-bar')).getByRole('header')).toBe(screen.getAllByRole('header')[0])
+    expect(StyleSheet.flatten(screen.getByTestId('about-you-bar').props.style).zIndex).toBe(1)
+  })
+
+  it('a title that grew takes the page down with it', async () => {
+    await open()
+    await act(async () => {
+      fireEvent(screen.getByTestId('about-you-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 402, height: 190 } } })
+    })
+    expect(page().paddingTop).toBe(188)
+  })
+
+  it('every row is 72 tall; the first group is ruled over its first row, "On your card" is not', async () => {
+    await open()
+    for (const row of ['languages', 'home-state', 'sign', 'this-or-that']) expect(flat(`about-you-row-${row}`).minHeight).toBe(72)
+    for (const row of ['sign', 'badges', 'shows-up']) expect(flat(`about-you-show-${row}`).minHeight).toBe(72)
+    expect(screen.getByTestId('about-you-rows-line-above', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.queryByTestId('about-you-on-card-line-above', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('Save stands on the page at its foot, with no bar behind it', async () => {
+    await open()
+    expect(within(screen.getByTestId('about-you-dock')).getByTestId('about-you-save')).toBeTruthy()
+    expect(flat('about-you-dock').backgroundColor).toBeUndefined()
+    // A phone with no home indicator, as this suite's.
+    expect(flat('about-you-dock').paddingBottom).toBe(24)
+  })
+
+  it('what it says when it could not load is centred in the page under the bar, not behind it', async () => {
+    api.getProfileOptions.mockResolvedValueOnce({ success: false, error: 'offline' })
+    await render(<EditAboutYouScreen />)
+    await waitFor(() => expect(screen.getByText('Couldn’t load this')).toBeTruthy())
+    expect(flat('about-you-state').paddingTop).toBe(98)
   })
 })
 
@@ -288,7 +345,8 @@ describe('"Show my badges" (M3) and the Tier B refusal (H1)', () => {
     expect(api.updateProfile).toHaveBeenCalledWith('me', { show_badges: false })
   })
 
-  it("says the day’s limit is spent, and what was not saved", async () => {
+  it("says the day’s limit is spent, in the server’s own words", async () => {
+    // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
     const sentence = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
     api.updateProfile.mockResolvedValue({ success: false, error: sentence, errorCode: 'RATE_LIMITED' })
     await open()
@@ -297,7 +355,7 @@ describe('"Show my badges" (M3) and the Tier B refusal (H1)', () => {
       fireEvent.press(screen.getByText('Tulu'))
     })
     await save()
-    expect(mockToast).toHaveBeenCalledWith('Couldn’t save. Try again.', 'error', { haptic: 'error' })
+    expect(mockToast).toHaveBeenCalledWith(sentence, 'error', { haptic: 'error' })
   })
 })
 
@@ -557,6 +615,7 @@ describe('the states', () => {
 })
 
 describe('the Tier B limit (three a day) costs only what it covers', () => {
+  // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
   const SENTENCE = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
   const refuseTierB = () =>
     api.updateProfile.mockImplementation(async (_id: string, body: Record<string, unknown>) =>
@@ -613,13 +672,15 @@ describe('the Tier B limit (three a day) costs only what it covers', () => {
     expect(router.back).toHaveBeenCalled()
   })
 
-  it('a refusal with nothing else changed says only what was not saved', async () => {
+  it('the limit’s code with no wait (the day’s limit), nothing else saved: the toast says the sentence its row carries, not "Try again"', async () => {
     refuseTierB()
     await open()
     await openRow('home-state')
     await tap('Goa')
+    await done('home-state')
     await save()
-    expect(mockToast).toHaveBeenCalledWith('Couldn’t save. Try again.', 'error', { haptic: 'error' })
+    expect(rowsSaying(SENTENCE).map((r) => r.props.testID)).toEqual(['about-you-row-home-state'])
+    expect(mockToast.mock.calls).toEqual([[SENTENCE, 'error', { haptic: 'error' }]])
   })
 
   it('a failed badge write stops there: nothing after it is sent as if it landed', async () => {
@@ -690,10 +751,11 @@ describe('the sweep: ChipSet and the this-or-that pair', () => {
 })
 
 describe('a partly saved profile (the sweep §4): the sentence goes under the field, the toast says what landed', () => {
-  const LIMIT = 'Not saved: you’ve changed this three times today. Try again tomorrow.'
-  const refuse = (errorCode?: string) => api.updateProfile.mockResolvedValue({ success: false, error: 'x', errorCode })
+  // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
+  const LIMIT = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
+  const refuse = (errorCode?: string, error: string | undefined = LIMIT) => api.updateProfile.mockResolvedValue({ success: false, error, errorCode })
 
-  it('a 429 on the Tier B write: the owner’s sentence on Home region’s row and, assertive, in its sheet; "Saved, except your home region."', async () => {
+  it('a 429 on the Tier B write: the server’s sentence, as sent, on Home region’s row and, assertive, in its sheet; "Saved, except your home region."', async () => {
     refuse('RATE_LIMITED')
     await open()
     await openRow('this-or-that')
@@ -711,7 +773,7 @@ describe('a partly saved profile (the sweep §4): the sentence goes under the fi
     expect(mockToast).toHaveBeenCalledWith('Saved, except your home region.', 'error', { haptic: 'error' })
   })
 
-  it('nothing landed: "Couldn’t save. Try again." and a retry line on any other refusal', async () => {
+  it('nothing landed: "Couldn’t save. Try again." and a retry line on any other refusal, whatever its words', async () => {
     refuse('SERVER_ERROR')
     await open()
     await openRow('languages')
@@ -720,6 +782,31 @@ describe('a partly saved profile (the sweep §4): the sentence goes under the fi
     await save()
     expect(rowHint('languages', 'Not saved. Try again.')).toBeTruthy()
     expect(mockToast).toHaveBeenCalledWith('Couldn’t save. Try again.', 'error', { haptic: 'error' })
+  })
+
+  it.each([
+    ['something that is not text', { message: LIMIT }],
+    ['no sentence', 'HTTP 429 (/profiles/me)'],
+  ])('the day’s limit with %s: the neutral line on the row, and the usual toast', async (_what, error) => {
+    refuse('RATE_LIMITED', error as never)
+    await open()
+    await openRow('languages')
+    await tap('Tulu')
+    await done('languages')
+    await save()
+    expect(rowHint('languages', 'Not saved. Try again tomorrow.')).toBeTruthy()
+    expect(mockToast.mock.calls).toEqual([['Couldn’t save. Try again.', 'error', { haptic: 'error' }]])
+  })
+
+  it('the same code with a wait (the per-minute limit): trying again is right, so the usual toast', async () => {
+    api.updateProfile.mockResolvedValue({ success: false, error: 'Too many requests', errorCode: 'RATE_LIMITED', retryAfter: 40 })
+    await open()
+    await openRow('languages')
+    await tap('Tulu')
+    await done('languages')
+    await save()
+    expect(rowHint('languages', 'Too many requests')).toBeTruthy()
+    expect(mockToast.mock.calls).toEqual([['Couldn’t save. Try again.', 'error', { haptic: 'error' }]])
   })
 
   it('changing the refused field clears its sentence; saving again clears the rest', async () => {
@@ -742,14 +829,20 @@ describe('a partly saved profile (the sweep §4): the sentence goes under the fi
     expect(screen.queryByText(LIMIT)).toBeNull()
   })
 
-  it('scrolls the first refused field into view', async () => {
+  it('scrolls the first refused field into view, clear of the pinned bar', async () => {
     refuse('RATE_LIMITED')
     await open()
     const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo').mockImplementation(() => {})
+    await act(async () => {
+      fireEvent(screen.getByTestId('about-you-rows-frame'), 'layout', { nativeEvent: { layout: { x: 0, y: 150, width: 354, height: 288 } } })
+    })
     await openRow('home-state')
     await tap('Goa')
     await save()
     expect(scrollTo).toHaveBeenCalledTimes(1)
+    // To just under the pinned bar (98), not behind it.
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 52 }))
+    scrollTo.mockRestore()
   })
 })
 
@@ -824,4 +917,16 @@ describe('lists follow the account’s country, as the server serves them (SCRUM
     expect(rowHint('home-state', 'Not set · a state, never a town')).toBeTruthy()
     expect(rowHint('languages', 'Not set · besides English, up to two')).toBeTruthy()
   })
+})
+
+// `userEvent` sends the view the whole touch, as a finger does; `fireEvent` only calls the handler. Neither sees what is drawn over a control: the device shows that.
+it('Back, a row, a switch and Save all take a press where they stand', async () => {
+  await open()
+  await userEvent.press(screen.getByRole('button', { name: 'Back' }))
+  expect(router.back).toHaveBeenCalledTimes(1)
+  await userEvent.press(screen.getByTestId('about-you-show-badges'))
+  await userEvent.press(screen.getByText('Save'))
+  await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith('me', { show_badges: false }))
+  await userEvent.press(screen.getByTestId('about-you-row-languages'))
+  expect(await screen.findByTestId('about-you-languages-done')).toBeTruthy()
 })

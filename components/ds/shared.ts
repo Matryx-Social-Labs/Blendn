@@ -5,8 +5,9 @@
  * the page it comes from, rather than as a literal in a component).
  */
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, I18nManager, Platform, useWindowDimensions, type AccessibilityChangeEventName, type ViewStyle } from 'react-native'
+import { AccessibilityInfo, I18nManager, PixelRatio, Platform, useWindowDimensions, type AccessibilityChangeEventName, type ViewStyle } from 'react-native'
 
+import { androidDpToSp, androidSpToDp, curvedScaling } from '../../lib/design/androidFontScale'
 import { COLOR, DURATION, EASING, FONT_FAMILY, MATERIAL, MAX_FONT_SCALE, REDUCE_MOTION, SIZE, SPACE, TYPE } from '../../lib/design/tokens'
 import { tint } from '../../lib/theme'
 
@@ -96,9 +97,26 @@ const BOLDER: Record<string, string> = {
   [FONT_FAMILY.mono[500]]: FONT_FAMILY.mono[700],
 }
 
-/** A type role, with its family swapped (`family`) and stepped up under Bold Text. */
-export function font(role: keyof typeof TYPE, bold: boolean, family: string = TYPE[role].fontFamily) {
-  return { ...TYPE[role], fontFamily: (bold && BOLDER[family]) || family }
+/**
+ * A large line, whole. Android 14+ grows it less than the letters on it, and y, g and p lost their foot (01b item 30, SCRUM-1109):
+ * past 1× it asks for the `sp` drawn in the design's own proportion. `cap` is the Text's `maxFontSizeMultiplier`, which holds the
+ * letters and not the line. `Title` draws its own dp and does not use this.
+ */
+export function wholeLine<T extends { fontSize: number; lineHeight: number }>(type: T, cap: number): T {
+  const { fontSize, lineHeight } = type
+  const scale = PixelRatio.getFontScale()
+  if (scale <= 1 || !curvedScaling()) return type
+  const letters = Math.min(androidSpToDp(fontSize, scale), fontSize * cap)
+  return { ...type, lineHeight: androidDpToSp((letters * lineHeight) / fontSize, scale) }
+}
+
+/**
+ * A type role, with its family swapped (`family`) and stepped up under Bold Text. A `heading` or `display` whose Text caps its
+ * letters lower than the role does passes that `cap`, for its line to stop with them.
+ */
+export function font(role: keyof typeof TYPE, bold: boolean, family: string = TYPE[role].fontFamily, cap: number = MAX_FONT_SCALE[role]) {
+  const type = { ...TYPE[role], fontFamily: (bold && BOLDER[family]) || family }
+  return (role === 'heading' || role === 'display') && family === TYPE[role].fontFamily ? wholeLine(type, cap) : type
 }
 
 /**

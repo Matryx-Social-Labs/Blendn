@@ -74,7 +74,7 @@ function RequestsScreen() {
             <PageFooter loading={false} failed onRetry={retry} what="requests" testID="requests-failed" />
           ) : more ? (
             <View style={styles.footer}>
-              <Button kind="tertiary" size="sm" label="Show more requests" loading={inbox.requestsLoadingMore} onPress={loadMore} testID="requests-more" />
+              <Button kind="tertiary" size="sm" label="Show more requests" loading={inbox.requestsLoadingMore} onPress={loadMore} testID="requests-more" style={styles.centred} />
             </View>
           ) : null
         }
@@ -96,6 +96,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLOR.ink },
   content: { paddingHorizontal: SPACE.gutter, paddingBottom: SPACE.xxl },
   gap: { height: SPACE.md },
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   footer: { alignItems: 'center', paddingVertical: SPACE.lg },
   emptyList: { flexGrow: 1, justifyContent: 'center' },
 })

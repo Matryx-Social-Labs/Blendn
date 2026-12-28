@@ -66,6 +66,7 @@ export function IncomingRequestRow({
         onPress={() => respond('accept')}
         loading={waiting('accept')}
         disabled={busy && !waiting('accept')}
+        style={styles.accept}
       />
     </View>
   )
@@ -118,6 +119,8 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   text: { flex: 1, minWidth: 0 },
   answers: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: SPACE.sm },
+  // A small button hugs its label from the row's top; beside the 44 pt × it stands in the middle.
+  accept: { alignSelf: 'center' },
   ink: { color: COLOR.textPrimary },
   muted: { color: COLOR.textSecondary },
 })

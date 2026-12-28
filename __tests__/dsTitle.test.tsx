@@ -200,6 +200,14 @@ describe('<Title> on Android past the default size (SCRUM-1109)', () => {
     expect(style('t')).toMatchObject({ fontSize: dp, lineHeight: lineAt(dp) })
   })
 
+  it('in the heading role too, once: the line is the role’s proportion of the phone’s dp', async () => {
+    os('android', 34)
+    await atScale(2)
+    await render(<Title testID="t" variant="heading">Any day</Title>)
+    const dp = androidSpToDp(TYPE.heading.fontSize, 2)
+    expect(style('t')).toMatchObject({ fontSize: dp, lineHeight: Math.round((TYPE.heading.lineHeight * dp) / TYPE.heading.fontSize) })
+  })
+
   it('a word fitted at 2.0 never draws bigger than the phone draws the title', async () => {
     os('android', 34)
     await atScale(2)

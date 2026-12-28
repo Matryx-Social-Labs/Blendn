@@ -2,7 +2,7 @@
  * SCRUM-1109: Android 14+ draws `sp` along its own curves (AOSP FontScaleConverterFactory), so a 30 sp line grows less than
  * a 24 sp title in it. The port must give Android's own numbers: the table points exactly, linear between them.
  */
-import { androidSpToDp } from '../lib/design/androidFontScale'
+import { androidDpToSp, androidSpToDp } from '../lib/design/androidFontScale'
 
 describe('androidSpToDp: Android 14+ sp → dp, as FontScaleConverterFactory draws it', () => {
   it('reads the table at its own points (1.3 and 2.0)', () => {
@@ -33,5 +33,11 @@ describe('androidSpToDp: Android 14+ sp → dp, as FontScaleConverterFactory dra
 
   it('a reported 1.2999999 reads as the 1.3 table', () => {
     expect(androidSpToDp(24, 1.2999999)).toBeCloseTo(26.4, 3)
+  })
+})
+
+describe('androidDpToSp: the size to ask for, for a height wanted on the screen', () => {
+  it.each([1, 1.03, 1.3, 1.4, 1.75, 2, 2.5])('undoes androidSpToDp at %s', (scale) => {
+    for (const sp of [6, 20, 28, 40, 120]) expect(androidDpToSp(androidSpToDp(sp, scale), scale)).toBeCloseTo(sp)
   })
 })

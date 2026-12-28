@@ -22,7 +22,7 @@ tags:
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: ".*(Continue with email|The Pulse).*"
+    visible: ".*(Continue with email|Pulse).*"
     timeout: 60000
 # A fresh launch draws the entry screen before it takes taps; under host load the
 # first tap otherwise lands on nothing.
@@ -38,7 +38,7 @@ tags:
     text: "Not Now"
     optional: true
 - extendedWaitUntil:
-    visible: "The Pulse"
+    visible: "Pulse"
     timeout: 60000
 - runFlow: ../subflows/dismiss-tip.yaml
 # The drawer and its two segments.
@@ -59,11 +59,11 @@ tags:
           notVisible: "Loading places"
           timeout: 30000
       - tapOn: "Events"
-      - assertVisible: "The Pulse"
+      - assertVisible: "Pulse"
 # Up to full and back down: the handle steps it.
 - tapOn: "Events and places.*"
 - tapOn: "Events and places.*"
-- assertVisible: "The Pulse"
+- assertVisible: "Pulse"
 - tapOn: "Events and places.*"
 # The keyboard never covers the search: typing opens the drawer fully (the
 # screenshot is the evidence; Maestro cannot see what the keyboard covers).

@@ -19,17 +19,15 @@ const shown = (n: number, floor = false) => `${compactCount(n)}${floor ? '+' : '
 
 /**
  * How every section inside a screen starts (guidelines/components/SectionHeader.html):
- * the heading at 20, an optional "· N" count in Geist Mono at textSecondary,
- * and at the right a text action in 500 14 white ("See all", "Edit") or a
+ * the heading at 20, an optional count (the number alone, Satoshi 14 at textTertiary, 8 after the title),
+ * and at the right a text action in 500 14 at textSecondary ("See all", "Edit") or a
  * built slot (`right`, a small control that carries its own haptic). An
  * optional caption in meta under it.
  *
- * The action is white for every row-scale text action (the R3 ruling, which
- * folds Flow 6's textSecondary and Flows 3–4's 16 pt "See all" into this). It
+ * The count and the action are as mock-ups 05, 28, 35 and 36 draw them (D-070), for every caller. The action
  * is silent (a push). A long title truncates before the action wraps.
  *
  * Screen reader: a heading "{title}, {N}", then the action as its own button.
- * The page's count is 18 pt, between roles: it is drawn at the heading's 20.
  *
  * `countStyle="lit"` (a screen's own list, in its world): the count is a 22 pt capsule in the hue's fill with its 1 pt edge, the
  * number white in Geist Mono 700 12/16, `Badge`'s geometry. The reader still hears "{title}, {N}".
@@ -55,7 +53,7 @@ export function SectionHeader({
   count?: number
   /** The count is a floor (a full page was counted): it prints "N+" and is spoken the same (BAR-10). */
   more?: boolean
-  /** `plain`: "· N" in textSecondary. `lit`: a capsule in the screen's hue (`HueProvider`). */
+  /** `plain`: the number in textTertiary. `lit`: a capsule in the screen's hue (`HueProvider`). */
   countStyle?: 'plain' | 'lit'
   action?: SectionAction
   /** The live dot before the title ("Live now"). */
@@ -73,7 +71,6 @@ export function SectionHeader({
   const label = variant === 'label'
   const role = label ? 'sectionLabel' : 'heading'
   const cap = MAX_FONT_SCALE[role]
-  const quiet = label ? styles.labelInk : styles.muted
 
   return (
     <View testID={testID && `${testID}-block`} style={[styles.block, label && styles.labelBlock]}>
@@ -94,11 +91,13 @@ export function SectionHeader({
                 {shown(count, more)}
               </Text>
             </View>
-          ) : count != null ? (
+          ) : count != null && label ? (
             <>
-              <Text maxFontSizeMultiplier={cap} style={[font(role, bold), quiet]}>·</Text>
-              <Text maxFontSizeMultiplier={cap} style={[label ? font(role, bold) : font('heading', bold, FONT_FAMILY.mono[700]), quiet, styles.tabular]}>{shown(count, more)}</Text>
+              <Text maxFontSizeMultiplier={cap} style={[font(role, bold), styles.labelInk]}>·</Text>
+              <Text maxFontSizeMultiplier={cap} style={[font(role, bold), styles.labelInk, styles.tabular]}>{shown(count, more)}</Text>
             </>
+          ) : count != null ? (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.labelInk, styles.tabular, styles.count]}>{shown(count, more)}</Text>
           ) : null}
         </View>
         {action || right ? (
@@ -148,6 +147,8 @@ const styles = StyleSheet.create({
   title: { color: COLOR.textPrimary, flexShrink: 0 },
   muted: { color: COLOR.textSecondary },
   tabular: { fontVariant: ['tabular-nums'] },
+  // With the row's 4 this is the mock-ups' 8 after the title.
+  count: { marginLeft: SPACE.xs },
   /**
    * `Badge`'s 22: a pill that grows with a large count, a 1 pt edge inside it. 6 a side, so one digit (Geist Mono 12, ~7.5 wide)
    * plus the padding and the edge stays inside the 22 and draws a circle; at 8 a side a single digit made a lozenge.
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
   },
   capsuleText: { color: COLOR.textPrimary },
   right: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, flexShrink: 1, minWidth: 0, marginLeft: 'auto' },
-  action: { color: COLOR.textPrimary },
+  action: { color: COLOR.textSecondary },
   /** A short action ("Edit") still reaches the 44 / 48 width; the label sits at the right edge. */
   actionBox: { alignItems: 'flex-end' },
   busy: { opacity: OPACITY.disabled },

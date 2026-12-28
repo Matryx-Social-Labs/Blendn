@@ -4,9 +4,9 @@
  * busy, error (a rollback, #39) and destructive; one element per row for a
  * screen reader; the grouped card with hairlines from the text edge.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
-import { AccessibilityInfo, Dimensions, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, Text } from 'react-native'
 
 import { RowsCard } from '../components/crews/RowsCard'
 import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
@@ -182,6 +182,47 @@ describe('<SettingsRow>', () => {
     await render(push({ previewState: 'focused' }))
     expect(flat('r-focus').borderColor).toBe(COLOR.focusRing)
   })
+
+  describe('a touch', () => {
+    const was = Platform.OS
+    const on = (os: string) => Object.defineProperty(Platform, 'OS', { value: os, configurable: true })
+    afterEach(() => on(was))
+    const touch = () => fireEvent(screen.getByTestId('r'), 'responderGrant', { nativeEvent: { timestamp: 0 }, persist: () => {}, currentTarget: { measure: () => {} } })
+    const plain = <SettingsRow title="App" accessory={<Text>1.0.0 (118)</Text>} testID="r" />
+    const opens = <SettingsRow title="Tips" trail="chevron" onPress={jest.fn()} testID="r" />
+
+    it.each([
+      ['a row that opens something washes (control)', opens, PRESSED_WASH.ios],
+      ['a plain row, which does nothing, does not', plain, undefined],
+    ])('iOS: %s', async (_, row, wash) => {
+      on('ios')
+      await render(row)
+      await act(async () => touch())
+      expect(flat('r').backgroundColor).toBe(wash)
+    })
+
+    it.each([
+      ['a row that opens something ripples (control)', opens, true],
+      ['a plain row, which does nothing, does not', plain, false],
+    ])('Android: %s', async (_, row, ripples) => {
+      on('android')
+      await render(row)
+      expect(!!screen.getByTestId('r').props.nativeBackgroundAndroid).toBe(ripples)
+    })
+
+    // A real touch: `fireEvent.press` finds the handler on <SettingsRow> itself, and passed while the row dropped it.
+    it('a row with an action and no trailing glyph is a button, and a touch runs it', async () => {
+      const onPress = jest.fn()
+      await render(<SettingsRow icon="bell" title="Push notifications" hint="Tap to try again." onPress={onPress} testID="r" />)
+      await userEvent.press(screen.getByRole('button', { name: /^Push notifications/ }))
+      expect(onPress).toHaveBeenCalledTimes(1)
+    })
+
+    it('a plain row is no button (control)', async () => {
+      await render(plain)
+      expect(screen.queryByRole('button')).toBeNull()
+    })
+  })
 })
 
 describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label, a 0.08 divider under each)', () => {
@@ -303,7 +344,7 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(line()).toMatchObject({ height: 1, marginTop: -1 })
     })
 
-    it.each(['flat', 'list', 'card'] as const)('%s: the hint sits straight under the title', async (look) => {
+    it.each(['flat', 'card'] as const)('%s: the hint sits straight under the title', async (look) => {
       await render(row(look))
       await act(async () => {})
       expect(textBox().gap).toBe(0)
@@ -313,8 +354,8 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       atScale(1)
       await render(row('flat', true))
       await act(async () => {})
-      const { minHeight, paddingVertical } = flat('r')
-      expect({ minHeight, paddingVertical }).toEqual({ minHeight: 72, paddingVertical: 4 })
+      const { minHeight, paddingVertical, paddingBottom } = flat('r')
+      expect({ minHeight, paddingVertical, paddingBottom }).toEqual({ minHeight: 72, paddingVertical: 4, paddingBottom: 4 })
       expect(2 * paddingVertical + TYPE.bodyStrong.lineHeight + 2 * TYPE.meta.lineHeight).toBe(72)
     })
 
@@ -345,11 +386,12 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       expect(drawn(content).tall).toBe(72)
     })
 
-    it.each([['list', 56], ['card', 48]] as const)('%s: keeps %d, with the same above and below (control)', async (look, tall) => {
+    // A list row with a hint takes 16 (mock-up 19's Grievances); a card row keeps its 8.
+    it.each([['list', 56, 16], ['card', 48, 8]] as const)('%s: keeps %d, with the same above and below (control)', async (look, tall, paddingVertical) => {
       atScale(1)
       await render(row(look))
       await act(async () => {})
-      expect(flat('r')).toMatchObject({ minHeight: tall, paddingVertical: 8 })
+      expect(flat('r')).toMatchObject({ minHeight: tall, paddingVertical })
       expect(flat('r').paddingBottom).toBeUndefined()
     })
 
@@ -383,7 +425,8 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       atScale(3)
       await render(row('flat', true))
       await act(async () => {})
-      expect(flat('r')).toMatchObject({ minHeight: 72, paddingVertical: 8 })
+      // 9 under: the flat row's 8 and its line.
+      expect(flat('r')).toMatchObject({ minHeight: 72, paddingVertical: 8, paddingBottom: 9 })
       expect(flat('r').height).toBeUndefined()
     })
 
@@ -459,6 +502,86 @@ describe('<SettingsGroup> (D-070, mock-up 07: flat rows under the section label,
       const lines = screen.getAllByTestId('g-divider', { includeHiddenElements: true })
       expect(lines).toHaveLength(1)
       expect(StyleSheet.flatten(lines[0].props.style)).toMatchObject({ height: 1, backgroundColor: COLOR.hairline })
+    })
+  })
+
+  // 01b item 23: the two looks as mock-ups 19 and 20 draw them, and the lone row under 20's button.
+  describe('rows as mock-ups 19 and 20 draw them', () => {
+    const LOOKS = ['flat', 'list', 'card', 'single'] as const
+    const row = (look: (typeof LOOKS)[number], hint?: string) => (
+      <SettingsGroup look={look} testID="g">
+        <SettingsRow icon="scale" title="Grievances" hint={hint} trail="external" onPress={jest.fn()} testID="r" />
+      </SettingsGroup>
+    )
+    const strokes = (size: number) => screen.root!.queryAll((n) => n.props.width === size && !!n.props.stroke).map((n) => n.props.stroke)
+    const draw = async (el: React.ReactElement) => {
+      await render(el)
+      await act(async () => {})
+    }
+
+    it.each([
+      ['list', 400, COLOR.textSecondary, ICON.inline, COLOR.textTertiary],
+      ['card', 400, COLOR.textTertiary, ICON.control, COLOR.textSecondary],
+      ['single', 500, COLOR.textTertiary, ICON.inline, COLOR.textTertiary],
+      ['flat', 500, COLOR.textSecondary, ICON.control, COLOR.textSecondary],
+    ] as const)('%s: the title at %i, its glyph and its arrow (flat is the control)', async (look, weight, glyph, arrow, arrowInk) => {
+      await draw(row(look))
+      expect(StyleSheet.flatten(screen.getByText('Grievances').props.style)).toMatchObject({ fontFamily: FONT_FAMILY.brand[weight], fontSize: 16, lineHeight: 24 })
+      expect(strokes(ICON.control)[0]).toBe(glyph)
+      expect(strokes(arrow).at(-1)).toBe(arrowInk)
+    })
+
+    it('list: a row with a hint has 16 above and below and 4 between its lines, its glyph and arrow level with the title', async () => {
+      await draw(row('list', 'Grievance officer'))
+      expect(flat('r')).toMatchObject({ paddingVertical: 16, alignItems: 'flex-start', gap: 16 })
+      expect(flat('r-text').gap).toBe(4)
+      for (const id of ['r-glyph', 'r-arrow']) expect(StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style)).toMatchObject({ justifyContent: 'center' })
+    })
+
+    describe('at text size 2.0 the glyph and arrow keep the height of the title’s first line', () => {
+      const was = { OS: Platform.OS, Version: Platform.Version }
+      const window = Dimensions.get('window')
+      const os = (OS: string, Version: number | string) => {
+        Object.defineProperty(Platform, 'OS', { value: OS, configurable: true })
+        Object.defineProperty(Platform, 'Version', { value: Version, configurable: true })
+      }
+      afterEach(async () => {
+        os(was.OS, was.Version)
+        await act(async () => Dimensions.set({ window, screen: window }))
+      })
+      it.each([
+        ['ios', 26, 48],
+        // Android 14+ grows a 24 line to 36, not to 48.
+        ['android', 34, 36],
+      ])('%s %i: %i', async (OS, version, height) => {
+        os(OS, version)
+        await act(async () => Dimensions.set({ window: { ...window, fontScale: 2 }, screen: { ...window, fontScale: 2 } }))
+        await draw(row('list', 'Grievance officer'))
+        for (const id of ['r-glyph', 'r-arrow']) expect(StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style).height).toBe(height)
+      })
+    })
+
+    it('list: a row without one stays 56, centred (control)', async () => {
+      await draw(row('list'))
+      expect(flat('r')).toMatchObject({ minHeight: 56, paddingVertical: 8, alignItems: 'center' })
+    })
+
+    it('single: 78 with its two lines, no side padding, 12 to the text', async () => {
+      await draw(row('single', 'Answers'))
+      expect(flat('g-card')).toMatchObject({ borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLOR.hairline })
+      expect(flat('r')).toMatchObject({ paddingVertical: 16, paddingHorizontal: 0, gap: 12, alignItems: 'center' })
+      expect(flat('r-text').gap).toBe(0)
+      expect(screen.queryByTestId('g-divider', { includeHiddenElements: true })).toBeNull()
+    })
+
+    it.each([
+      ['on its own', (r: React.ReactElement) => r],
+      ['in a flat group', (r: React.ReactElement) => <SettingsGroup>{r}</SettingsGroup>],
+    ])('a row %s with a hint does not change: centred, the title at 500 (control)', async (_, wrap) => {
+      await draw(wrap(<SettingsRow icon="scale" title="Grievances" hint="Grievance officer" trail="external" onPress={jest.fn()} testID="r" />))
+      expect(flat('r').alignItems).toBe('center')
+      expect(StyleSheet.flatten(screen.getByText('Grievances').props.style).fontFamily).toBe(FONT_FAMILY.brand[500])
+      expect(strokes(ICON.control)).toEqual(expect.arrayContaining([COLOR.textSecondary]))
     })
   })
 

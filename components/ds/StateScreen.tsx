@@ -93,6 +93,12 @@ export type StateScreenProps = {
   /** `inline` in a list or card; `screen` fills it, with the actions docked at the bottom. */
   variant?: 'inline' | 'screen'
   /**
+   * `screen` only, as a list's `ListEmptyComponent` (01b item 27; mock-ups 13, 17, 18): the same column and dock in a plain View
+   * that fills the list, so the list scrolls and its pull to refresh still works. The sides are the list's own padding. The list
+   * grows its content to the page (`flexGrow: 1`) and drops its bottom padding while it is empty: the foot is this one's.
+   */
+  inList?: boolean
+  /**
    * Inline, in a screen with no gutter of its own (Going's empty state): the frame's `left: 24; right: 24`, so the body and the
    * action stop at the page's margins instead of running edge to edge. Off by default: a card or a padded list already has them.
    */
@@ -127,13 +133,14 @@ export function useSaidOnArrival(said: string | null, screen = false) {
  * Text scales freely; the well never does. Increase Contrast: the well's
  * hairline, a white glyph, secondary text lifted to white.
  */
-export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead, note, noteMono = false, actions = [], fitActions = false, foot, busy = false, variant = 'inline', gutter = false, announce, testID }: StateScreenProps) {
+export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead, note, noteMono = false, actions = [], fitActions = false, foot, busy = false, variant = 'inline', inList = false, gutter = false, announce, testID }: StateScreenProps) {
   const bold = useBoldText()
   const contrast = useIncreaseContrast()
   const insets = useSafeAreaInsets()
   const screen = variant === 'screen'
 
-  useSaidOnArrival(announce === false ? null : (announce ?? (body ? `${title}. ${body}` : title)), screen)
+  // In a list it is said as a list's state is: queued, and quiet while another screen is in front.
+  useSaidOnArrival(announce === false ? null : (announce ?? (body ? `${title}. ${body}` : title)), screen && !inList)
 
   const content = screen ? (
     // D-070 (mock-ups 13, 17): a whole screen's state sits at the foot, left-aligned, the glyph bare.
@@ -213,16 +220,29 @@ export function StateScreen({ icon, litWell = false, title, body, bodyLink, lead
       </View>
     )
   }
+  const footRoom = { paddingBottom: Math.max(SCREEN_FOOT, insets.bottom + SPACE.lg) }
+  const page = (
+    <>
+      {content}
+      {buttons.length || foot ? (
+        <View testID={testID && `${testID}-dock`} style={styles.dock}>
+          {buttons}
+          {foot ? <View style={styles.foot}>{foot}</View> : null}
+        </View>
+      ) : null}
+    </>
+  )
+  if (inList) {
+    return (
+      <View testID={testID} style={[styles.atFoot, footRoom]}>
+        {page}
+      </View>
+    )
+  }
   return (
     <View testID={testID} style={styles.fill}>
-      <ScrollView testID={testID && `${testID}-scroll`} contentContainerStyle={[styles.screen, { paddingBottom: Math.max(SCREEN_FOOT, insets.bottom + SPACE.lg) }]}>
-        {content}
-        {buttons.length || foot ? (
-          <View testID={testID && `${testID}-dock`} style={styles.dock}>
-            {buttons}
-            {foot ? <View style={styles.foot}>{foot}</View> : null}
-          </View>
-        ) : null}
+      <ScrollView testID={testID && `${testID}-scroll`} contentContainerStyle={[styles.atFoot, styles.gutter, footRoom]}>
+        {page}
       </ScrollView>
     </View>
   )
@@ -254,7 +274,7 @@ const styles = StyleSheet.create({
   gutter: { paddingHorizontal: SPACE.gutter },
   fill: { flex: 1 },
   foot: { alignItems: 'center', gap: SPACE.sm },
-  screen: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: SPACE.gutter },
+  atFoot: { flexGrow: 1, justifyContent: 'flex-end' },
   screenColumn: { gap: SPACE.md },
   // 24 to the title: the column's 12 and 12 more (mock-ups 13, 17).
   glyph: { marginBottom: SPACE.md },

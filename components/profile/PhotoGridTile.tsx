@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 
-import { COLOR, DURATION, ICON, RADIUS, SPACE } from '../../lib/design/tokens'
+import { COLOR, DURATION, FONT_FAMILY, ICON, RADIUS, SPACE } from '../../lib/design/tokens'
 import { OPACITY, tint } from '../../lib/theme'
 import { Spinner } from '../ds/Loader'
 import { CONTROL_FONT_CAP, font, IC_HAIRLINE, minTarget, PRESSED_WASH, ROOMY_FONT_SCALE, useBoldText, useIncreaseContrast } from '../ds/shared'
@@ -10,7 +10,7 @@ import { Icon } from '../ui/Icon'
 /*
  * The faces a tile in Edit profile's photo grid wears (Flow 6 edit 01 · 03 · 04 · 05 · 06): a photo, one on its way up with its
  * progress, one that did not get there with Retry, one moderation took down, and the empty slot that adds. Each fills the tile it is
- * given (radius 16 on `surfaceSunken`); where a tile sits and how it moves is the grid's (`PhotoManager`).
+ * given (radius 16 on `surface`, mock-up 09); where a tile sits and how it moves is the grid's (`PhotoManager`).
  */
 
 /** Flow 6 edit: the × is a 28 pt disc; its target is reached by slop. */
@@ -24,12 +24,11 @@ const BLUR = 14
 
 const tile = StyleSheet.create({
   pressed: { opacity: OPACITY.pressed },
-  base: { ...StyleSheet.absoluteFill, borderRadius: RADIUS.rowInCard, overflow: 'hidden', backgroundColor: COLOR.surfaceSunken },
+  base: { ...StyleSheet.absoluteFill, borderRadius: RADIUS.rowInCard, overflow: 'hidden', backgroundColor: COLOR.surface },
   centre: { alignItems: 'center', justifyContent: 'center', gap: SPACE.xs, padding: SPACE.sm },
   fail: { borderWidth: 1, borderColor: tint(COLOR.destructive, FAIL_EDGE_ALPHA) },
   // The frame's hairline round an empty tile: nothing of the photo is left, and nothing red either (a removal, not an error).
   pulled: { borderWidth: 1, borderColor: COLOR.hairlineStrong },
-  dashed: { borderWidth: 1, borderStyle: 'dashed', borderColor: COLOR.hairlineStrong },
   ink: { color: COLOR.textPrimary, textAlign: 'center' },
   fill: { width: '100%', height: '100%' },
 })
@@ -88,7 +87,7 @@ export function PhotoFace({
       />
       {main ? (
         <View testID="tile-main" pointerEvents="none" style={[styles.main, low ? (blurred ? styles.mainAboveNote : styles.mainLow) : styles.mainTop]}>
-          <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('caption', bold), styles.mainText]}>
+          <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('caption', bold, FONT_FAMILY.brand[500]), styles.mainText]}>
             Main
           </Text>
         </View>
@@ -96,7 +95,7 @@ export function PhotoFace({
       {blurred ? (
         <View testID="tile-blur-note" pointerEvents="none" style={styles.blurNote}>
           <Icon name="eye-off" size={ICON.inline} color={COLOR.textPrimary} />
-          <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('caption', bold), tile.ink]}>
+          <Text maxFontSizeMultiplier={CONTROL_FONT_CAP} style={[font('caption', bold, FONT_FAMILY.brand[500]), tile.ink]}>
             Blurred for others
           </Text>
         </View>
@@ -175,6 +174,7 @@ export function PulledFace({
 }) {
   const slop = Math.max(0, (minTarget() - REMOVE) / 2)
   const why = 'Removed. This photo didn’t meet the photo rules'
+  const contrast = useIncreaseContrast()
   return (
     <View testID="tile-pulled" style={[tile.base, tile.pulled]}>
       <Pressable
@@ -190,15 +190,16 @@ export function PulledFace({
       >
         <Icon name="shield" size={ICON.nav} color={COLOR.textSecondary} />
       </Pressable>
-      <Pressable onPress={onRemove} disabled={removeDisabled} hitSlop={slop} accessibilityRole="button" accessibilityLabel={removeLabel} style={({ pressed }) => [styles.remove, pressed && tile.pressed]}>
+      <Pressable onPress={onRemove} disabled={removeDisabled} hitSlop={slop} accessibilityRole="button" accessibilityLabel={removeLabel} style={({ pressed }) => [styles.remove, contrast && IC_HAIRLINE, pressed && tile.pressed]}>
         <Icon name="x" size={ICON.inline} color={COLOR.textPrimary} active />
       </Pressable>
     </View>
   )
 }
 
-/** The empty slot: a dashed outline and a plus. Tapping any of them adds the next photo. */
+/** The empty slot: a solid tile and a plus (its edge under Increase Contrast only). Tapping any of them adds the next photo. */
 export function AddFace({ onPress, disabled, busy, label, accessible = true }: { onPress: () => void; disabled: boolean; busy: boolean; label?: string; accessible?: boolean }) {
+  const contrast = useIncreaseContrast()
   return (
     <Pressable
       onPress={onPress}
@@ -211,20 +212,20 @@ export function AddFace({ onPress, disabled, busy, label, accessible = true }: {
       accessibilityLabel={accessible ? label : undefined}
       accessibilityState={{ disabled, busy }}
       android_ripple={{ color: PRESSED_WASH.android }}
-      style={({ pressed }) => [tile.base, tile.centre, tile.dashed, pressed && Platform.OS === 'ios' && tile.pressed]}
+      style={({ pressed }) => [tile.base, tile.centre, contrast && IC_HAIRLINE, pressed && Platform.OS === 'ios' && tile.pressed]}
     >
-      <Icon name="plus" size={ICON.nav} color={COLOR.textSecondary} />
+      <Icon name="plus" size={ICON.nav} color={COLOR.textTertiary} />
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
-  main: { position: 'absolute', left: SPACE.sm, height: SPACE.xl, paddingHorizontal: SPACE.sm, borderRadius: RADIUS.capsule, backgroundColor: COLOR.textPrimary, justifyContent: 'center' },
+  main: { position: 'absolute', left: SPACE.sm, height: SPACE.xl, paddingHorizontal: SPACE.sm, borderRadius: RADIUS.capsule, backgroundColor: COLOR.lightFill, justifyContent: 'center' },
   mainTop: { top: SPACE.sm },
   mainLow: { bottom: SPACE.sm },
   mainAboveNote: { bottom: SPACE.sm + SPACE.xl + SPACE.xs },
   mainText: { color: COLOR.ink },
-  blurNote: { position: 'absolute', left: SPACE.sm, bottom: SPACE.sm, flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, height: SPACE.xl, paddingHorizontal: SPACE.sm, borderRadius: RADIUS.capsule, backgroundColor: COLOR.scrim },
+  blurNote: { position: 'absolute', left: SPACE.sm, bottom: SPACE.sm, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, height: SPACE.xl, paddingHorizontal: SPACE.sm, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surface },
   remove: {
     position: 'absolute',
     top: SPACE.xs + SPACE.xxs,
@@ -233,8 +234,6 @@ const styles = StyleSheet.create({
     height: REMOVE,
     borderRadius: RADIUS.capsule,
     backgroundColor: COLOR.scrim,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLOR.hairlineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },

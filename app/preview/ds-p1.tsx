@@ -13,14 +13,14 @@ import { RadioCard } from '../../components/ds/RadioCard'
 import { SearchField } from '../../components/ds/SearchField'
 import { SegmentedControl } from '../../components/ds/SegmentedControl'
 import { SettingsGroup, SettingsRow } from '../../components/ds/SettingsRow'
-import { type Ground, GroundProvider } from '../../components/ds/shared'
+import { font, type Ground, GroundProvider } from '../../components/ds/shared'
 import { Stepper } from '../../components/ds/Stepper'
 import { TabBar, type Tab } from '../../components/ds/TabBar'
 import { TextArea, TextField } from '../../components/ds/TextField'
 import { Toggle } from '../../components/ds/Toggle'
 import { TopBar } from '../../components/ds/TopBar'
 import { Icon } from '../../components/ui/Icon'
-import { COLOR, MATERIAL, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
+import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, SIZE, SPACE, TYPE, VENUE_PLATES } from '../../lib/design/tokens'
 import type { RoomButtonTarget } from '../../lib/roomButton'
 
 /**
@@ -41,7 +41,7 @@ export default function DsP1Preview() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xl, paddingBottom: insets.bottom + SPACE.xxl }]}>
-        <Text style={styles.display}>P1 · inputs</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE.display} style={[font('display', false), styles.display]}>P1 · inputs</Text>
         <TextFields />
         <TextAreas />
         <DateFields />
@@ -64,7 +64,7 @@ export default function DsP1Preview() {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{title}</Text>
+      <Text style={[font('heading', false), styles.heading]}>{title}</Text>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <View style={styles.cells}>{children}</View>
     </View>
@@ -497,6 +497,8 @@ function TopBars() {
     ['rest', { title: 'Edit profile' }],
     ['large', { title: 'Settings', large: true }],
     ['large-condensed', { title: 'Settings', large: true, state: 'condensed' }],
+    ['large-save', { title: 'Edit profile', large: true, save: { onPress: noop } }],
+    ['large-action', { title: 'Notifications', large: true, actions: [{ icon: 'ellipsis', label: 'More', onPress: noop }] }],
     ['scrolled', { title: 'Edit profile', state: 'scrolled' }],
     ['condensed', { title: 'Edit profile', state: 'condensed' }],
     ['actions', { title: 'Friends', actions: [{ icon: 'user-plus', label: 'Add a friend', onPress: noop }] }],
@@ -515,7 +517,7 @@ function TopBars() {
     ],
   ] as const
   return (
-    <Section title="TopBar" note="A: 24 in, the hairline circle, the title 20 beside it · B (large): the bare chevron, the title 28 under it · the bar glass once scrolled · back is silent, Save plays H.primary">
+    <Section title="TopBar" note="A: 24 in, the hairline circle, the title 20 beside it · B (large): a 40 row, the bare chevron and actions, Save 72 × 40, the title 28 under it · the bar glass once scrolled · back is silent, Save plays H.primary">
       {states.map(([state, props]) => (
         <Cell key={state} label={state} testID={`ds-topbar-${state}`} style={[styles.topStage, state === 'scrolled' || state === 'condensed' ? styles.plate : null]}>
           <SafeAreaInsetsContext.Provider value={NO_INSETS}>
@@ -577,9 +579,9 @@ const TOP_STAGE = 96
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLOR.ink },
   scroll: { paddingHorizontal: SPACE.gutter, gap: SPACE.xxl },
-  display: { ...TYPE.display, color: COLOR.textPrimary },
+  display: { color: COLOR.textPrimary },
   section: { gap: SPACE.md },
-  heading: { ...TYPE.heading, color: COLOR.textPrimary },
+  heading: { color: COLOR.textPrimary },
   note: { ...TYPE.meta, color: COLOR.textSecondary },
   body: { ...TYPE.bodyStrong, color: COLOR.textPrimary },
   counter: { ...TYPE.label, color: COLOR.textSecondary, textAlign: 'center' },

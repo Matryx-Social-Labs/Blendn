@@ -4,7 +4,7 @@
  * `photoDrag.test.tsx`.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'))
 jest.mock('../lib/photoUtils', () => ({
@@ -28,6 +28,7 @@ import * as photoUtils from '../lib/photoUtils'
 import { H } from '../lib/haptics'
 import PhotoManager from '../components/PhotoManager'
 import { PulledFace } from '../components/profile/PhotoGridTile'
+import { MATERIAL } from '../lib/design/tokens'
 import { pulledPhotos } from '../lib/photoStates'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 /* eslint-enable import/first */
@@ -52,7 +53,9 @@ describe('the grid at rest (edit 01)', () => {
     await screen.findByLabelText('Photo 3 of 3')
     expect(screen.queryByText(/saved as you go/)).toBeNull()
     expect(screen.getByText('Main')).toBeTruthy()
-    expect(screen.getByText(/Hold and drag to reorder. Shown once you reveal./)).toBeTruthy()
+    expect(screen.getByText('Hold and drag to reorder. Shown once you reveal')).toBeTruthy()
+    // It says who sees them, so it grows with the reader's text, up to twice.
+    expect(screen.getByText('Hold and drag to reorder. Shown once you reveal').props.maxFontSizeMultiplier).toBe(2)
     // One Add in the reading order; the other empty slots are for a finger.
     expect(screen.getAllByLabelText('Add photo')).toHaveLength(1)
   })
@@ -148,6 +151,13 @@ describe('a photo moderation took down (edit 05)', () => {
     expect(onRemove).toHaveBeenCalled()
   })
 
+  it('its × has an edge under Increase Contrast, as the other controls do', async () => {
+    const asked = jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true)
+    await render(<PulledFace onRemove={jest.fn()} removeLabel="Remove photo 2" removeDisabled={false} />)
+    await waitFor(() => expect(StyleSheet.flatten(screen.getByLabelText('Remove photo 2').props.style)).toMatchObject({ borderWidth: 1, borderColor: MATERIAL.hairlineIncreaseContrast }))
+    asked.mockResolvedValue(false)
+  })
+
   // `photo_states` as the server sends it for your own profile (blendn-admin __tests__/integration/profile-friends-push-gaps.itest.ts):
   // the live photo, then the pulled one with no URL.
   const photoStates = (wasMain: boolean) => [
@@ -174,7 +184,7 @@ describe('a photo moderation took down (edit 05)', () => {
     await render(<PhotoManager userId="u" />)
     await screen.findByLabelText('Photo 3 of 3')
     expect(screen.queryByTestId('tile-pulled')).toBeNull()
-    expect(screen.getByText(/Hold and drag to reorder. Shown once you reveal./)).toBeTruthy()
+    expect(screen.getByText('Hold and drag to reorder. Shown once you reveal')).toBeTruthy()
   })
 
   it('lets the person replace it: the tile adds a different photo, and its notice goes once that photo is on the profile', async () => {
@@ -300,8 +310,8 @@ describe('a photo moderation took down (edit 05)', () => {
   })
 })
 
-/* Board A 03 (owner approved 2026-11-18): the main 2fr over two rows, two slots beside it; the row of three only from three photos. */
-describe('the board’s layout', () => {
+/* Mock-up 09 (D-070): the main 2fr over two rows, two slots beside it; the row of three only from three photos. */
+describe('the mock-up’s layout', () => {
   const rect = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
 
   it('one photo: the main and two slots beside it, nothing under them', async () => {
@@ -319,9 +329,11 @@ describe('the board’s layout', () => {
     expect(main.height).toBe(240)
   })
 
-  it('control: three photos open the row under them, up to six slots', async () => {
+  it('control: three photos open the row under them, up to six slots, all one size and 96 tall', async () => {
     await render(<PhotoManager userId="u" />)
     await screen.findByLabelText('Photo 3 of 3')
-    expect(screen.getByTestId('photo-slot-5')).toBeTruthy()
+    const [a, b, c] = [3, 4, 5].map((slot) => rect(`photo-slot-${slot}`))
+    expect([a.width, b.width]).toEqual([c.width, c.width])
+    expect(c.height).toBe(96)
   })
 })

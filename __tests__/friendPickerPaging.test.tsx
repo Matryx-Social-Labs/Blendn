@@ -4,6 +4,7 @@
  * and 1,000 friends.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 
 jest.mock('expo-router', () => ({
   // A router modal holds the screen while focused (components/system/RouteModal): here it is focused while mounted.
@@ -72,6 +73,9 @@ it('101 friends: the 101st comes by cursor when the end is reached, and Try agai
   await reachEnd()
   expect(api.getFriends).toHaveBeenLastCalledWith('c1', null)
   expect(screen.getByText('Couldn’t load more.')).toBeTruthy()
+  // The foot's own change of height reads as the end reached again: it asks for nothing until Try again (it asked for ever).
+  await reachEnd()
+  expect(api.getFriends).toHaveBeenCalledTimes(2)
   expect(list().props.data).toHaveLength(100)
   api.getFriends.mockResolvedValueOnce(page(friends(1, 100), 101))
   await act(async () => {
@@ -143,6 +147,16 @@ describe('search in the picker', () => {
     api.getFriends.mockResolvedValueOnce(page(friends(20), 20))
     await type('')
     expect(screen.getByRole('checkbox', { name: 'Ask Friend 3' }).props.accessibilityState).toMatchObject({ checked: true })
+  })
+
+  it('only a picked friend shows a check: an empty ring with a dark one in it read as picked', async () => {
+    api.getFriends.mockResolvedValueOnce(page(friends(20), 20))
+    await toFriends()
+    await waitFor(() => screen.getByRole('checkbox', { name: 'Ask Friend 3' }))
+    const check = () => StyleSheet.flatten(screen.getByTestId('crew-pick-check-u3', { includeHiddenElements: true }).props.style)?.opacity
+    expect(check()).toBe(0)
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Ask Friend 3' }))
+    expect(check()).not.toBe(0)
   })
 
   it('no match says so, not "Add friends first"', async () => {

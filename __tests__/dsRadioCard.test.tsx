@@ -4,7 +4,7 @@
  * ring in the screen's hue, the card's fill stepping to the hue's, and the check disc; H.select on a change, never on the selected
  * card or a disabled one; Android has no ripple (the ring is the feedback).
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import React from 'react'
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
@@ -12,7 +12,7 @@ import * as Reanimated from 'react-native-reanimated'
 import { LookingForCard } from '../components/ds/LookingForCard'
 import { RadioCard } from '../components/ds/RadioCard'
 import { HueProvider, SELECTION } from '../components/ds/shared'
-import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, TYPE } from '../lib/design/tokens'
+import { COLOR, MATERIAL, MAX_FONT_SCALE, RADIUS, SPACE, TYPE } from '../lib/design/tokens'
 import { H } from '../lib/haptics'
 import { OPACITY, tint } from '../lib/theme'
 
@@ -288,6 +288,23 @@ describe('<RadioCard layout="row"> (mock-up 23, "Just here": 01b item 21)', () =
   it('its words shrink before they push each other out, so at the largest text they wrap and the row grows', async () => {
     await render(row())
     for (const word of ['Just here', 'no matching']) expect(StyleSheet.flatten(screen.getByText(word).props.style).flexShrink).toBe(1)
+  })
+
+  // jest has no layout, so both cases pin the same thing: what lets the hint take a line of its own. That the short words stay on
+  // one line, and that the long hint lands under its title and not beside it, only a frame shows (SCRUM-1723).
+  it.each([
+    ['onboarding’s words', 'Just here', 'no matching'],
+    ['Event preferences’ longer words', 'Just here for the event', 'Not looking to meet anyone'],
+  ])('%s: the row may wrap, 4 between its lines, and the title with the check’s place is one item, the hint another', async (_case, title, hint) => {
+    await render(row({ title, hint }))
+    expect(flat('r')).toMatchObject({ flexWrap: 'wrap', alignContent: 'center', columnGap: SPACE.md, rowGap: SPACE.xs })
+    // The check's empty place goes with the title: alone, it could take a line of its own.
+    const head = within(screen.getByTestId('r-head'))
+    expect(head.getByText(title)).toBeTruthy()
+    expect(head.getByTestId('r-check-place', { includeHiddenElements: true })).toBeTruthy()
+    expect(head.queryByText(hint)).toBeNull()
+    // It fills its line, which keeps a hint that fits at the right edge.
+    expect(flat('r-head')).toMatchObject({ flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexShrink: 1, gap: SPACE.md })
   })
 
   it('control: the picture card keeps its surface, its radius and no edge at rest', async () => {

@@ -220,10 +220,10 @@ function FriendsScreenContent() {
         </View>
       ) : null}
       {/* No friends to scroll: the rows that stand above them stand above the empty state too. */}
-      {list.friends.length ? null : header}
+      {list.friends.length || !header ? null : <View style={styles.above}>{header}</View>}
       {list.status === 'loading' || naming ? (
         <>
-          {naming ? header : null}
+          {naming && list.friends.length && header ? <View style={styles.above}>{header}</View> : null}
           <PersonRowSkeleton />
         </>
       ) : (
@@ -240,7 +240,10 @@ function FriendsScreenContent() {
             onContentSizeChange={land}
             onScrollBeginDrag={() => (landing.current = null)}
             onEndReachedThreshold={1.5}
-            onEndReached={() => void shown.loadMore()}
+            // A page that failed is asked again by Try again, never by the scroll: the foot's own change of height reads as reaching the end.
+            onEndReached={() => {
+              if (!shown.moreFailed) void shown.loadMore()
+            }}
             initialNumToRender={12}
             windowSize={7}
             removeClippedSubviews
@@ -341,6 +344,8 @@ const styles = StyleSheet.create({
   emptyTop: { flexGrow: 1, paddingHorizontal: SPACE.gutter },
   // The frame's column: the request card and Make a crew stand 8 apart, and the first friend 8 under them.
   rows: { gap: SPACE.sm, paddingBottom: SPACE.sm, paddingHorizontal: 0 },
+  // Outside the list (no friends yet, or its A–Z on the way) the header has not the list's own padding, so it brings the same.
+  above: { paddingHorizontal: SPACE.gutter, paddingTop: SPACE.sm },
   search: { paddingHorizontal: SPACE.gutter, paddingBottom: SPACE.sm },
   head: { justifyContent: 'center', backgroundColor: COLOR.ink },
   headFixed: { height: SECTION_HEAD },

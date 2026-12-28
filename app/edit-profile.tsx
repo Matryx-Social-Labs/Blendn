@@ -1,20 +1,22 @@
 import { router, useNavigation } from 'expo-router'
 import { usePreventRemove, type NavigationAction } from 'expo-router/react-navigation'
-import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
+import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { font, HueProvider, useBoldText } from '../components/ds/shared'
 import { FieldLabelCase, TextArea, TextField } from '../components/ds/TextField'
 import { TopBar } from '../components/ds/TopBar'
 import PhotoManager from '../components/PhotoManager'
+import { BioSkeleton, ChipsSkeleton, FieldsSkeleton, FormSection } from '../components/profile/EditFormParts'
 import { WhoSees } from '../components/profile/WhoSees'
 import { INTENTS, listLine, MatchingFields, type Intent } from '../components/profile/MatchingFields'
 import { Sheet } from '../components/ds/Sheet'
 import { RepositionHost } from '../components/profile/Reposition'
 import { OfflineStrip, useOffline } from '../components/profile/OfflineStrip'
 import { TagsField } from '../components/profile/TagsField'
-import { SkeletonBlock, SkeletonLine } from '../components/Skeleton'
+import { hintRoomFor } from '../components/onboarding/KeyboardPage'
 import { useSkeletonCrossfade } from '../components/motion/useSkeletonCrossfade'
 import { InterestPicker, MAX_INTERESTS } from '../components/InterestPicker'
 import { MIN_INTERESTS } from '../lib/meProfile'
@@ -23,14 +25,13 @@ import { Logger } from '../lib/logger'
 import { useToast } from '../components/Toast'
 import { queryCache } from '../lib/queryCache'
 import { showSheet } from '../lib/sheet'
-import { useTopBarState } from '../lib/useTopBarState'
-import { COLOR, FONT_FAMILY, RADIUS, SIZE, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
+import { useTopBarOverlay } from '../lib/useTopBarState'
+import { COLOR, SPACE, MAX_FONT_SCALE } from '../lib/design/tokens'
 import { useAuth, refreshAuthUser } from '../lib/useAuth'
-import { KEYBOARD_BEHAVIOR } from '../lib/keyboard'
 import { profileFormErrors } from '../lib/onboarding'
 import { counterLimit, limitErrors, PROFILE_LIMITS, serverLength } from '../lib/profileLimits'
 import { normaliseIntents, toggleIntent } from '../lib/intents'
-import { SettingsRow } from '../components/ds/SettingsRow'
+import { SettingsGroup, SettingsRow } from '../components/ds/SettingsRow'
 import { useReducedMotion } from '../lib/motion'
 
 interface UserProfile {
@@ -159,7 +160,7 @@ function EditProfileContent() {
   const onToggleIntent = (value: Intent) => setIntents((prev) => toggleIntent(prev, value))
   const [nameError, setNameError] = useState<string | null>(null)
   const [ageError, setAgeError] = useState<string | null>(null)
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null)
   const basicInfoY = useRef(0)
   const nameInputRef = useRef<TextInput>(null)
   const ageInputRef = useRef<TextInput>(null)
@@ -183,7 +184,9 @@ function EditProfileContent() {
   })
   const dirty = savedSnapshot !== null && currentSnapshot !== savedSnapshot
 
-  const bar = useTopBarState()
+  const bar = useTopBarOverlay({ large: true })
+  // What hangs under the focused text input: its box's foot, and the notes under that.
+  const underField = hintRoomFor(useWindowDimensions().fontScale)
   const insets = useSafeAreaInsets()
   const offline = useOffline()
   // A photo is in the hand: the page does not scroll under it.
@@ -386,10 +389,10 @@ function EditProfileContent() {
     setNameError(errors.name)
     setAgeError(errors.age)
     if (errors.name || errors.age) {
-      // Both fields are in the Basic Information card. From anywhere lower down
-      // a refused Save looked like a dead button, so bring the card into view —
+      // Both fields are under "You". From anywhere lower down a refused Save
+      // looked like a dead button, so bring the section to just under the bar —
       // its own offset, not 0, which is the photo grid for anyone with photos.
-      scrollRef.current?.scrollTo({ y: basicInfoY.current, animated: !reduceMotion })
+      scrollRef.current?.scrollTo({ y: basicInfoY.current - bar.contentTop, animated: !reduceMotion })
       // The field says its own error to a screen reader (TextField's assertive note); put focus on the
       // field that needs fixing rather than leaving it on Save.
       ;(errors.name ? nameInputRef : ageInputRef).current?.focus()
@@ -505,130 +508,133 @@ function EditProfileContent() {
   }
 
   const isLoading = loading
-  /* Each card's skeleton gives way to its fields with the one crossfade (DS #17). */
+  /* Each section's skeleton gives way to its fields with the one crossfade (DS #17). */
   const arrive = useSkeletonCrossfade(loading)
 
   return (
     <View style={styles.container}>
       {/* The reposition step a chosen photo goes through (6.3 #08); it draws nothing until one is asked. */}
       <RepositionHost />
-      <KeyboardAvoidingView
-        style={styles.container}
-        // 'padding' on both platforms (lib/keyboard.ts): an edge-to-edge Android window ignores adjustResize, so the
-        // content has to move itself out from under the keyboard.
-        behavior={KEYBOARD_BEHAVIOR}
-      >
+      {/* First in the tree and over the page by zIndex, so a screen reader starts at Back (U-M15). */}
+      <View testID="edit-profile-bar" style={[bar.barPin, styles.pin]} onLayout={bar.onBarLayout} pointerEvents="box-none">
         <TopBar
+          large
           title="Edit profile"
           state={bar.state}
           onBack={() => router.back()}
           save={{ onPress: handleSave, saving, disabled: saving || offline || overCapped || loadFailed }}
           testID="edit-profile-top"
         />
+      </View>
+      <KeyboardAwareScrollView
+        ref={scrollRef}
+        testID="edit-profile-scroll"
+        style={styles.content}
+        // The foot clears the home indicator, or Android's navigation bar; the keyboard is the scroll's own.
+        contentContainerStyle={[styles.column, { paddingTop: bar.contentTop + SPACE.xs, paddingBottom: insets.bottom + SPACE.xxl }]}
+        scrollEnabled={!dragging}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={underField}
+        {...bar.scrollProps}
+      >
+        <OfflineStrip offline={offline} />
 
-        <ScrollView
-          ref={scrollRef}
-          testID="edit-profile-scroll"
-          style={styles.content}
-          // The foot clears the home indicator, or Android's navigation bar; the keyboard is the KeyboardAvoidingView's.
-          contentContainerStyle={[styles.column, { paddingBottom: insets.bottom + SPACE.xxl }]}
-          scrollEnabled={!dragging}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          {...bar.scrollProps}
-        >
-          <OfflineStrip offline={offline} />
+        {/* Photos on the page, no card (board A 03): the main 2fr over two rows, two slots beside it. */}
+        {authUser ? <PhotoManager userId={authUser.id} maxPhotos={6} onDragging={setDragging} /> : null}
 
-          {/* Photos on the page, no card (board A 03): the main 2fr over two rows, two slots beside it. */}
-          {authUser ? <PhotoManager userId={authUser.id} maxPhotos={6} onDragging={setDragging} /> : null}
-
-          <EditCard title="You" onLayout={(y) => (basicInfoY.current = y)}>
-            {isLoading ? (
-              <FieldsSkeleton fields={BASIC_FIELDS} />
-            ) : (
-              <Animated.View entering={arrive} style={styles.fields}>
-                <TextField
-                  label="Name"
-                  inputRef={nameInputRef}
-                  value={name}
-                  onChangeText={(value) => {
-                    setName(value)
-                    if (nameError && value.trim()) setNameError(null)
-                  }}
-                  onBlur={() => setNameError(profileFormErrors({ name, age, storedAge: profile?.age ?? null }).name)}
-                  error={overCap.name ?? nameError ?? undefined}
-                  limit={counterLimit(name, PROFILE_LIMITS.name)}
-                  measure={serverLength}
-                  placeholder="Enter your name"
-                  autoComplete="name"
-                  textContentType="name"
-                  testID="edit-profile-name"
-                />
-                <TextField
-                  label="Age"
-                  inputRef={ageInputRef}
-                  value={age}
-                  onChangeText={(value) => {
-                    const sanitized = value.replace(/[^0-9]/g, '').slice(0, AGE_DIGITS)
-                    setAge(sanitized)
-                    if (ageError && sanitized) setAgeError(null)
-                  }}
-                  onBlur={() => setAgeError(profileFormErrors({ name, age, storedAge: profile?.age ?? null }).age)}
-                  error={ageError ?? undefined}
-                  placeholder="Enter your age"
-                  keyboardType="numeric"
-                  testID="edit-profile-age"
-                />
-                <TextField
-                  label="Where you are"
-                  value={location}
-                  onChangeText={setLocation}
-                  error={overCap.location}
-                  limit={counterLimit(location, PROFILE_LIMITS.location)}
-                  measure={serverLength}
-                  placeholder="Area, city"
-                  testID="edit-profile-location"
-                />
-                {/* D20: "What do you do?" above is the matching chip, seen before a reveal; this is the free title, seen after one. */}
-                <TextField
-                  label={JOB_TITLE_LABEL}
-                  value={occupation}
-                  onChangeText={setOccupation}
-                  error={overCap.occupation}
-                  limit={counterLimit(occupation, PROFILE_LIMITS.occupation)}
-                  measure={serverLength}
-                  placeholder="e.g. Software Engineer"
-                  testID="edit-profile-occupation"
-                />
-              </Animated.View>
-            )}
-          </EditCard>
-
-          <EditCard title="About">
-            {isLoading ? (
-              <SkeletonBlock width="100%" height={ABOUT_SKELETON} borderRadius={RADIUS.mediaInCard} />
-            ) : (
-              <Animated.View entering={arrive}>
-              <TextArea
-                label="Bio"
-                value={bio}
-                onChangeText={setBio}
-                limit={PROFILE_LIMITS.bio}
+        <FormSection title="You" testID="edit-profile-you" onLayout={(y) => (basicInfoY.current = y)}>
+          {isLoading ? (
+            <FieldsSkeleton fields={BASIC_FIELDS} />
+          ) : (
+            <Animated.View entering={arrive} style={styles.fields}>
+              <TextField
+                size="compact"
+                label="Name"
+                inputRef={nameInputRef}
+                value={name}
+                onChangeText={(value) => {
+                  setName(value)
+                  if (nameError && value.trim()) setNameError(null)
+                }}
+                onBlur={() => setNameError(profileFormErrors({ name, age, storedAge: profile?.age ?? null }).name)}
+                error={overCap.name ?? nameError ?? undefined}
+                limit={counterLimit(name, PROFILE_LIMITS.name)}
                 measure={serverLength}
-                error={overCap.bio}
-                placeholder="Tell people about yourself…"
-                testID="edit-profile-bio"
+                placeholder="Enter your name"
+                autoComplete="name"
+                textContentType="name"
+                testID="edit-profile-name"
               />
-              </Animated.View>
-            )}
-          </EditCard>
+              <TextField
+                size="compact"
+                label="Age"
+                inputRef={ageInputRef}
+                value={age}
+                onChangeText={(value) => {
+                  const sanitized = value.replace(/[^0-9]/g, '').slice(0, AGE_DIGITS)
+                  setAge(sanitized)
+                  if (ageError && sanitized) setAgeError(null)
+                }}
+                onBlur={() => setAgeError(profileFormErrors({ name, age, storedAge: profile?.age ?? null }).age)}
+                error={ageError ?? undefined}
+                placeholder="Enter your age"
+                keyboardType="numeric"
+                testID="edit-profile-age"
+              />
+              <TextField
+                size="compact"
+                label="Where you are"
+                value={location}
+                onChangeText={setLocation}
+                error={overCap.location}
+                limit={counterLimit(location, PROFILE_LIMITS.location)}
+                measure={serverLength}
+                placeholder="Area, city"
+                testID="edit-profile-location"
+              />
+              {/* D20: "What do you do?" above is the matching chip, seen before a reveal; this is the free title, seen after one. */}
+              <TextField
+                size="compact"
+                label={JOB_TITLE_LABEL}
+                value={occupation}
+                onChangeText={setOccupation}
+                error={overCap.occupation}
+                limit={counterLimit(occupation, PROFILE_LIMITS.occupation)}
+                measure={serverLength}
+                placeholder="e.g. Software Engineer"
+                testID="edit-profile-occupation"
+              />
+            </Animated.View>
+          )}
+        </FormSection>
 
-          {/*
-            Matching as three rows (Me + settings A 03, sheet 2/2): the only fields here nobody reads as text -- they feed
-            `rankMatches` and surface as a tag on a card. Each row says what it holds and opens its picker in a sheet; a pick
-            waits for Save with the rest of the form.
-          */}
-          <EditCard title="Matching · seen in rooms of 8+">
+        <FormSection title="About">
+          {isLoading ? (
+            <BioSkeleton />
+          ) : (
+            <Animated.View entering={arrive}>
+            <TextArea
+              label="Bio"
+              value={bio}
+              onChangeText={setBio}
+              limit={PROFILE_LIMITS.bio}
+              measure={serverLength}
+              error={overCap.bio}
+              placeholder="Tell people about yourself…"
+              testID="edit-profile-bio"
+            />
+            </Animated.View>
+          )}
+        </FormSection>
+
+        {/*
+          Matching as three rows (Me + settings A 03, sheet 2/2): the only fields here nobody reads as text -- they feed
+          `rankMatches` and surface as a tag on a card. Each row says what it holds and opens its picker in a sheet; a pick
+          waits for Save with the rest of the form.
+        */}
+        <FormSection title="Matching · seen in rooms of 8+">
+          <SettingsGroup tall>
             {MATCHING_ROWS.map((row) => (
               <SettingsRow
                 key={row.kind}
@@ -641,85 +647,91 @@ function EditProfileContent() {
                 testID={`edit-profile-matching-${row.kind}`}
               />
             ))}
-          </EditCard>
+          </SettingsGroup>
+        </FormSection>
 
-          {/*
-            One sheet per row, each with its own content and height: a single sheet whose content and detents swapped between
-            opens kept the last one's measured height, and on Android drew the next one off screen (drive 2026-11-18).
-          */}
-          {MATCHING_ROWS.map((row) => (
-            <Sheet
-              key={row.kind}
-              visible={matchingSheet.open && matchingSheet.kind === row.kind}
-              onClose={closeMatchingSheet}
-              title={row.title}
-              headerNote={row.kind === 'into' ? { text: `${interestIds.length} of ${MAX_INTERESTS}` } : undefined}
-              // The interests list is long and scrolls; the other two are as tall as their chips.
-              detents={row.kind === 'into' ? ['tall'] : undefined}
-              actions={[{ label: 'Done', kind: 'secondary', onPress: closeMatchingSheet, testID: `edit-profile-matching-${row.kind}-done` }]}
-              testID={`edit-profile-matching-${row.kind}-sheet`}
-            >
-            {row.kind === 'into' ? (
-              <View style={styles.cardBody}>
-                {/* Under two, matching can't rank you and the board refuses a post (SCRUM-519): said, never refused. */}
-                {interestIds.length < MIN_INTERESTS ? (
-                  <Text testID="edit-profile-interests-floor" maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.floor]}>
-                    {INTERESTS_FLOOR}
-                  </Text>
-                ) : null}
-                <InterestPicker
-                  selected={interestIds}
-                  onChange={setInterestIds}
-                  showCount={false}
-                  onNames={(names) => setInterestNames((prev) => ({ ...prev, ...names }))}
-                />
-                <WhoSees field="interests" />
-              </View>
-            ) : (
-              <MatchingFields
-                part={row.kind === 'open' ? 'open' : 'work'}
-                intents={intents}
-                onToggleIntent={onToggleIntent}
-                workField={workField}
-                onChangeWorkField={changeWorkField}
-                expertiseOptions={workField ? expertiseByField[workField] : undefined}
-                expertise={expertise}
-                maxExpertise={maxExpertise}
-                onChangeExpertise={setExpertise}
-                workFields={workFields}
-                workFieldsFailed={workFieldsFailed}
-                onRetryWorkFields={() => {
-                  setWorkFieldsRetrying(true)
-                  void loadWorkFields().finally(() => setWorkFieldsRetrying(false))
-                }}
-                workFieldsRetrying={workFieldsRetrying}
+        {/*
+          One sheet per row, each with its own content and height: a single sheet whose content and detents swapped between
+          opens kept the last one's measured height, and on Android drew the next one off screen (drive 2026-11-18).
+        */}
+        {MATCHING_ROWS.map((row) => (
+          <Sheet
+            key={row.kind}
+            visible={matchingSheet.open && matchingSheet.kind === row.kind}
+            onClose={closeMatchingSheet}
+            title={row.title}
+            headerNote={row.kind === 'into' ? { text: `${interestIds.length} of ${MAX_INTERESTS}` } : undefined}
+            // The interests list is long and scrolls; the other two are as tall as their chips.
+            detents={row.kind === 'into' ? ['tall'] : undefined}
+            actions={[{ label: 'Done', kind: 'secondary', onPress: closeMatchingSheet, testID: `edit-profile-matching-${row.kind}-done` }]}
+            testID={`edit-profile-matching-${row.kind}-sheet`}
+          >
+          {row.kind === 'into' ? (
+            <View style={styles.sheetBody}>
+              {/* Under two, matching can't rank you and the board refuses a post (SCRUM-519): said, never refused. */}
+              {interestIds.length < MIN_INTERESTS ? (
+                <Text testID="edit-profile-interests-floor" maxFontSizeMultiplier={MAX_FONT_SCALE.meta} style={[font('meta', bold), styles.floor]}>
+                  {INTERESTS_FLOOR}
+                </Text>
+              ) : null}
+              <InterestPicker
+                selected={interestIds}
+                onChange={setInterestIds}
+                showCount={false}
+                onNames={(names) => setInterestNames((prev) => ({ ...prev, ...names }))}
               />
-            )}
-            </Sheet>
-          ))}
+              <WhoSees field="interests" />
+            </View>
+          ) : (
+            <MatchingFields
+              part={row.kind === 'open' ? 'open' : 'work'}
+              intents={intents}
+              onToggleIntent={onToggleIntent}
+              workField={workField}
+              onChangeWorkField={changeWorkField}
+              expertiseOptions={workField ? expertiseByField[workField] : undefined}
+              expertise={expertise}
+              maxExpertise={maxExpertise}
+              onChangeExpertise={setExpertise}
+              workFields={workFields}
+              workFieldsFailed={workFieldsFailed}
+              onRetryWorkFields={() => {
+                setWorkFieldsRetrying(true)
+                void loadWorkFields().finally(() => setWorkFieldsRetrying(false))
+              }}
+              workFieldsRetrying={workFieldsRetrying}
+            />
+          )}
+          </Sheet>
+        ))}
 
-          {/* One name for the about-you screen (A 04): what it holds is shown on cards only when you share one. */}
-          <EditCard title="Shown when you share one">
-            {/*
-              Languages, home state, sign and this-or-that: display only, saved on their own screen so this form's save stays what
-              it was.
-            */}
+        {/* One name for the about-you screen (A 04): what it holds is shown on cards only when you share one. */}
+        <FormSection title="Shown when you share one">
+          {/*
+            Languages, home state, sign and this-or-that: display only, saved on their own screen so this form's save stays what
+            it was.
+          */}
+          <SettingsGroup tall>
             <SettingsRow
               icon="sparkles"
               title="Languages, home & more"
               label="Languages, home region, sign and this or that. Shown on cards only when you share one with someone. Never used to rank."
               trail="chevron"
               onPress={() => router.push('/edit-about-you')}
+              testID="edit-profile-about-you"
             />
-          </EditCard>
+          </SettingsGroup>
+        </FormSection>
 
-          {/* Details last (A 03): education, shown once you reveal; your phone, which nobody else ever sees. */}
-          <EditCard title="Details">
-            {isLoading ? (
-              <FieldsSkeleton fields={DETAIL_FIELDS} />
-            ) : (
-              <Animated.View entering={arrive} style={styles.fields}>
+        {/* Details last (A 03): education, shown once you reveal; your phone, which nobody else ever sees. */}
+        <FormSection title="Details">
+          {isLoading ? (
+            <FieldsSkeleton fields={DETAIL_FIELDS} />
+          ) : (
+            <Animated.View entering={arrive} style={styles.fields}>
+              <View style={styles.withNote}>
                 <TextField
+                  size="compact"
                   label="Education"
                   value={education}
                   onChangeText={setEducation}
@@ -730,61 +742,54 @@ function EditProfileContent() {
                   testID="edit-profile-education"
                 />
                 <WhoSees field="college" />
-                <TextField
-                  label="Phone"
-                  value={phone}
-                  onChangeText={setPhone}
-                  error={overCap.phone}
-                  limit={counterLimit(phone, PROFILE_LIMITS.phone)}
-                  measure={serverLength}
-                  placeholder="Phone number"
-                  hint={PHONE_PRIVATE}
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
-                  testID="edit-profile-phone"
-                />
-              </Animated.View>
-            )}
-          </EditCard>
-
-          {/* Goals and Looking for are not drawn by Flow 6 `edit`; they stay (an owner question), restyled on the DS (audit §3 item 4). */}
-          <EditCard title="Goals">
-            {isLoading ? (
-              <View style={styles.chipsSkeleton}>
-                {[...Array(3)].map((_, i) => (
-                  <SkeletonBlock key={`sk-g-${i}`} width={CHIP_SKELETON} height={SIZE.tag} borderRadius={RADIUS.capsule} />
-                ))}
               </View>
-            ) : (
-              <Animated.View entering={arrive}>
-                <TagsField items={goals} onChange={setGoals} addLabel="Add goal" sheetTitle="Add goal" placeholder="What are you looking for?" testID="edit-profile-goals" />
-              </Animated.View>
-            )}
-          </EditCard>
-
-          <EditCard title="Looking for">
-            {isLoading ? (
-              <View style={styles.chipsSkeleton}>
-                {[...Array(3)].map((_, i) => (
-                  <SkeletonBlock key={`sk-l-${i}`} width={CHIP_SKELETON} height={SIZE.tag} borderRadius={RADIUS.capsule} />
-                ))}
-              </View>
-            ) : (
-              <Animated.View entering={arrive}>
-              <TagsField
-                items={lookingFor}
-                onChange={setLookingFor}
-                addLabel="Add preference"
-                sheetTitle="Add preference"
-                placeholder="What type of person are you looking for?"
-                testID="edit-profile-looking-for"
+              <TextField
+                size="compact"
+                label="Phone"
+                value={phone}
+                onChangeText={setPhone}
+                error={overCap.phone}
+                limit={counterLimit(phone, PROFILE_LIMITS.phone)}
+                measure={serverLength}
+                placeholder="Phone number"
+                hint={PHONE_PRIVATE}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                testID="edit-profile-phone"
               />
-              </Animated.View>
-            )}
-          </EditCard>
-        </ScrollView>
-      </KeyboardAvoidingView>
+            </Animated.View>
+          )}
+        </FormSection>
+
+        {/* Goals and Looking for are not drawn by Flow 6 `edit`; they stay (an owner question), restyled on the DS (audit §3 item 4). */}
+        <FormSection title="Goals">
+          {isLoading ? (
+            <ChipsSkeleton />
+          ) : (
+            <Animated.View entering={arrive}>
+              <TagsField items={goals} onChange={setGoals} addLabel="Add goal" sheetTitle="Add goal" placeholder="What are you looking for?" testID="edit-profile-goals" />
+            </Animated.View>
+          )}
+        </FormSection>
+
+        <FormSection title="Looking for">
+          {isLoading ? (
+            <ChipsSkeleton />
+          ) : (
+            <Animated.View entering={arrive}>
+            <TagsField
+              items={lookingFor}
+              onChange={setLookingFor}
+              addLabel="Add preference"
+              sheetTitle="Add preference"
+              placeholder="What type of person are you looking for?"
+              testID="edit-profile-looking-for"
+            />
+            </Animated.View>
+          )}
+        </FormSection>
+      </KeyboardAwareScrollView>
     </View>
   )
 }
@@ -800,64 +805,22 @@ const MATCHING_ROWS: { kind: MatchingRow; title: string; icon: 'sparkles' | 'bri
 const MATCHING_UNSET = 'Not set'
 const INTERESTS_FLOOR = `Pick at least ${MIN_INTERESTS} so we can match you.`
 
-/** The You and Details cards while the profile loads: their fields at the final geometry (Flow 6 edit 11). */
+/** How many fields You and Details hold, for their shape while the profile loads. */
 const BASIC_FIELDS = 4
 const DETAIL_FIELDS = 2
 /** Phone is never shown to anyone (A 03): said in the field, since it sits among fields others can see. */
 export const PHONE_PRIVATE = 'Only for sign-in. Never shown.'
-const ABOUT_SKELETON = 160
-const CHIP_SKELETON = 96
-
-function FieldsSkeleton({ fields }: { fields: number }) {
-  return (
-    <View accessible testID="fields-skeleton" accessibilityLabel="Loading your details" accessibilityState={{ busy: true }} style={styles.fields}>
-      {Array.from({ length: fields }, (_, i) => (
-        <View key={i} style={styles.skeletonField}>
-          <SkeletonLine width="25%" />
-          <SkeletonBlock width="100%" height={SIZE.input} borderRadius={RADIUS.capsule} />
-        </View>
-      ))}
-    </View>
-  )
-}
-
-/** A card of the form (Flow 6 `edit`): `surface` at radius 32, 20 pt in, a mono label and its note above what it holds. */
-function EditCard({ title, sub, children, onLayout }: { title?: string; sub?: string; children: ReactNode; onLayout?: (y: number) => void }) {
-  const bold = useBoldText()
-  return (
-    <View style={styles.card} onLayout={onLayout ? (e) => onLayout(e.nativeEvent.layout.y) : undefined}>
-      {title ? (
-        <View style={styles.cardHeader}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.note} accessibilityRole="header" style={[font('note', bold), styles.cardTitle]}>
-            {title}
-          </Text>
-          {sub ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE.caption} style={[font('caption', bold, FONT_FAMILY.mono[500]), styles.cardSub]}>{sub}</Text> : null}
-        </View>
-      ) : null}
-      {children}
-    </View>
-  )
-}
-
-// design-exception: the frame's card pads 20 and gaps 14, between the 16 and 24 steps
-const CARD_PAD = 20
-const CARD_GAP = 14
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLOR.ink },
+  pin: { zIndex: 1 },
   content: { flex: 1 },
-  column: { paddingHorizontal: SPACE.gutter, paddingTop: SPACE.sm, gap: SPACE.lg },
-  card: { backgroundColor: COLOR.surface, borderRadius: RADIUS.card, padding: CARD_PAD, gap: CARD_GAP },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  // FieldLabel's inset, so the card's label and the set labels inside it start on one edge (r7 L8).
-  cardTitle: { color: COLOR.textSecondary, paddingLeft: SPACE.xs },
-  cardSub: { color: COLOR.textTertiary },
-  floor: { color: COLOR.textSecondary, paddingLeft: SPACE.xs },
-  // Form fields: the design system's TextField / TextArea, one gap between them.
-  fields: { gap: SPACE.lg },
-  cardBody: { gap: CARD_GAP },
-  skeletonField: { gap: SPACE.sm },
-  chipsSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  column: { paddingHorizontal: SPACE.gutter, gap: SPACE.lg },
+  floor: { color: COLOR.textSecondary },
+  // Mock-up 09: 8 between fields.
+  fields: { gap: SPACE.sm },
+  withNote: { gap: SPACE.xs },
+  sheetBody: { gap: SPACE.md },
 })
 
 /** Violet world: one hue on this screen (`HueProvider`). Labels in sentence case, as board A 03 draws them. */

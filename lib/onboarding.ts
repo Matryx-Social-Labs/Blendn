@@ -378,7 +378,6 @@ export function accountAgeError(
   opts: { required?: boolean; stored?: number | null } = {}
 ): string | null {
   const typed = age.trim()
-  // Not the rule too: read before an age is typed, it tells a child what to type (D-027).
   if (!typed) return opts.required ? 'Enter your age.' : null
   const years = Number(typed)
   if (years === opts.stored) return null

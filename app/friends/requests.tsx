@@ -85,7 +85,10 @@ function FriendRequestsScreenContent() {
           // An answered request fades (the row's own exit) and the rest close the gap (DS #16).
           itemLayoutAnimation={reduceMotion ? undefined : rowReflow}
           onEndReachedThreshold={1.5}
-          onEndReached={() => void loadMore('incoming')}
+          // A page that failed is asked again by Try again, never by the scroll: the foot's own change of height reads as reaching the end.
+          onEndReached={() => {
+            if (!incomingPage.moreFailed) void loadMore('incoming')
+          }}
           initialNumToRender={6}
           windowSize={7}
           // No removeClippedSubviews: on iOS it takes a leaving row's view out from under its exit and the reflow, a one-frame cut (SCRUM-1001).

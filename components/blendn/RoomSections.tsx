@@ -131,7 +131,7 @@ export const RoomYouCard = memo(function RoomYouCard({
           </TimeRing>
         </View>
         <View style={styles.youText}>
-          <Text numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('heading', bold), styles.ink]}>
+          <Text numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE.rowTitle} style={[font('heading', bold, undefined, MAX_FONT_SCALE.rowTitle), styles.ink]}>
             {self.name}
           </Text>
           <View style={styles.youHere} accessible accessibilityLabel={here.spoken}>

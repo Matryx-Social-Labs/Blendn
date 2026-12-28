@@ -6,6 +6,7 @@ import {
   answersUpdate,
   answersWithin,
   NO_ABOUT_YOU,
+  tierBRefusals,
   toggleLanguage,
   withinOptions,
   type AboutYou,
@@ -78,6 +79,30 @@ describe('the about-you editor (MV-CU01)', () => {
       metro_or_auto: null,
     })
     expect(answersUpdate({ coffee_or_chai: 'a' }, { coffee_or_chai: 'a' })).toEqual({})
+  })
+})
+
+describe('what a refused fact says (D-110)', () => {
+  // Copied from blendn-admin lib/tier-b.ts, TIER_B_REFUSAL (at d765047d).
+  const SENT = 'You can change your languages, home state, sign or field of work three times a day. Try again tomorrow.'
+  const LIMITED = 'RATE_LIMITED'
+
+  it('the day’s limit: the server’s sentence as sent, under each fact the save carried', () => {
+    expect(tierBRefusals({ languages: ['tulu'], sun_sign: 'leo', sign_system: 'western' }, { errorCode: LIMITED, error: SENT })).toEqual({ languages: SENT, sign: SENT })
+    // Not our words for it: the three are counted across all four facts, so "you’ve changed this three times" could be untrue.
+    expect(tierBRefusals({ home_state: null }, { errorCode: LIMITED, error: 'Another sentence.' })).toEqual({ homeState: 'Another sentence.' })
+  })
+
+  it.each([undefined, '', '  ', 'HTTP 429 (/profiles/me)', 'HTTP 429 Too Many Requests (/profiles/me)'])('the limit with no sentence from the server (%j): a neutral line, never the request’s own text', (error) => {
+    expect(tierBRefusals({ languages: [] }, { errorCode: LIMITED, error })).toEqual({ languages: 'Not saved. Try again tomorrow.' })
+  })
+
+  it.each([[{ message: SENT }], [[SENT]], [429]])('the limit with something that is not text (%j): the same neutral line, never drawn', (error) => {
+    expect(tierBRefusals({ languages: [] }, { errorCode: LIMITED, error: error as never })).toEqual({ languages: 'Not saved. Try again tomorrow.' })
+  })
+
+  it.each([undefined, 'SERVER_ERROR'])('told by the code, never by the words: the same sentence with code %j is an ordinary failure', (errorCode) => {
+    expect(tierBRefusals({ languages: [] }, { errorCode, error: SENT })).toEqual({ languages: 'Not saved. Try again.' })
   })
 })
 

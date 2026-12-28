@@ -18,7 +18,7 @@ tags:
     longitude: ${LNG}
 - launchApp
 - extendedWaitUntil:
-    visible: "The Pulse"
+    visible: "Pulse"
     timeout: 60000
 - runFlow: ../subflows/dismiss-tip.yaml
 - tapOn: "Places"

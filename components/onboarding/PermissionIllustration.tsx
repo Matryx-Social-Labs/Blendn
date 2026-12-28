@@ -14,7 +14,7 @@ import { LiveCityMap } from './LiveCityMap'
  * The picture on the location step (mock-up 26): the app's lit map, live (`LiveCityMap`), over a still of it, with a pin on
  * its middle. The still is what shows under Reduce Motion, offline, and until the live map has fully drawn, so the step never
  * shows a broken map. Decorative, hidden from a screen reader (the question and its sentence say what the step is for), and it
- * names no city (SCRUM-997).
+ * names no city (SCRUM-997). Its credit is not: one, over the still and the live map alike, for as long as either shows.
  *
  * It takes the page down to the dock, and never less than `MAP_MIN`: under that the page scrolls.
  */
@@ -37,13 +37,17 @@ export function LocationIllustration({
 }) {
   const reduceMotion = useReducedMotion()
   return (
-    <View testID="location-map" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.card}>
-      <Image source={MAP_STILL} contentFit="cover" style={StyleSheet.absoluteFill} />
-      <MapCredit text={mapCreditLine(false)} top={SPACE.sm} gestures={0} />
-      {/* Over the still's credit: the live map shows its own, in the same place, once it has drawn. */}
-      {reduceMotion || !mapOn ? null : <LiveCityMap you={you} onShown={onShown} onLive={onLive} />}
-      <View testID="location-pin" style={styles.pin}>
-        <Icon name="map-pin" size={ICON.control} color={COLOR.ink} />
+    <View testID="location-map" style={styles.card}>
+      <View testID="location-picture" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.picture}>
+        <Image source={MAP_STILL} contentFit="cover" style={StyleSheet.absoluteFill} />
+        {reduceMotion || !mapOn ? null : <LiveCityMap you={you} onShown={onShown} onLive={onLive} />}
+        <View testID="location-pin" style={styles.pin}>
+          <Icon name="map-pin" size={ICON.control} color={COLOR.ink} />
+        </View>
+      </View>
+      <View pointerEvents="box-none" style={styles.credit}>
+        {/* Made anew once the next step covers this one, so its sheet does not stay open over that step. */}
+        <MapCredit text={mapCreditLine(false)} stays key={mapOn ? 'on' : 'covered'} />
       </View>
     </View>
   )
@@ -53,14 +57,14 @@ const styles = StyleSheet.create({
   card: {
     flexGrow: 1,
     minHeight: MAP_MIN,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderRadius: RADIUS.card,
     borderWidth: 1,
     borderColor: COLOR.hairline,
     overflow: 'hidden',
     backgroundColor: COLOR.surfaceSunken,
   },
+  picture: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  credit: { position: 'absolute', top: 0, left: SPACE.sm, right: SPACE.sm },
   pin: {
     width: SIZE.control,
     height: SIZE.control,

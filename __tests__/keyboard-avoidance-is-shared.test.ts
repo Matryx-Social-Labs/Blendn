@@ -20,9 +20,9 @@ const files = execSync("grep -rl 'KeyboardAvoidingView' app components --include
 
 describe('KeyboardAvoidingView behaviour', () => {
   it('found the screens, so the loop below is not empty', () => {
-    // Three since the entry screens and onboarding moved to `KeyboardPage` (keyboard-controller, motion #34) and
-    // forgot-password into the email sheet (Flow 1c), which rides the same controller.
-    expect(files.length).toBeGreaterThanOrEqual(3)
+    // Two, the sheet and the chat's frame: the entry screens, onboarding, forgot-password and Edit profile (it left a
+    // field's foot under the keyboard) ride react-native-keyboard-controller instead.
+    expect(files.length).toBeGreaterThanOrEqual(2)
   })
 
   it.each(files)('%s uses KEYBOARD_BEHAVIOR and no per-platform guess', (file) => {

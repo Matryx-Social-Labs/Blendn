@@ -9,7 +9,7 @@ import { act, render, screen } from '@testing-library/react-native'
 import React from 'react'
 import { Dimensions, StyleSheet, View } from 'react-native'
 
-import { EventCard } from '../components/ds/EventCard'
+import { EventCard, leadTitleLines } from '../components/ds/EventCard'
 import { PHOTO_SCRIM } from '../components/ui/GradientFill'
 import { COLOR } from '../lib/design/tokens'
 
@@ -114,4 +114,27 @@ it('the lead’s title takes three lines (pulse-media 07, the long-title case); 
   // The control: a hero elsewhere.
   await render(<EventCard kind="hero" title={LONG} time="9 PM" venue="V" testID="h" />)
   expect(screen.getByText(LONG, { includeHiddenElements: true }).props.numberOfLines).toBe(2)
+})
+
+// Pulse's rest gives a short phone a shorter lead card: the title's lines follow the card, so it never runs under the time badge.
+it.each([
+  ['the board\u2019s card', 256, 1, 3],
+  ['the board\u2019s card, text up a step', 256, 1.2, 2],
+  ['the board\u2019s card, the largest text', 256, 3, 2],
+  ['a 667 pt phone', 205, 1, 2],
+  ['a 667 pt phone, the largest text', 205, 3, 1],
+  ['the shortest card', 180, 1, 1],
+])('%s holds as many title lines as clear the time badge', (_name, height, scale, lines) => {
+  expect(leadTitleLines(height, scale, { overline: true, people: true })).toBe(lines)
+})
+
+it('a short lead card draws the shorter title', async () => {
+  const LONG = 'Thiruvananthapuram Indie Makers Night Market and Late Supper Club Takeover'
+  const window = Dimensions.get('window')
+  await act(async () => Dimensions.set({ window: { ...window, fontScale: 1 }, screen: { ...window, fontScale: 1 } }))
+  await render(
+    <EventCard kind="hero" layout="lead" title={LONG} time="Sat · 7:30 PM" venue="V" overline="Featured · Market" going={86} style={{ width: 345, height: 205 }} testID="l" />
+  )
+  expect(screen.getByText(LONG, { includeHiddenElements: true }).props.numberOfLines).toBe(2)
+  await act(async () => Dimensions.set({ window, screen: window }))
 })

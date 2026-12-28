@@ -217,7 +217,7 @@ describe('the neutral reads as a button on every ground', () => {
   ]
 
   for (const [name, ground, kind] of GROUNDS) {
-    for (const size of ['lg', 'sm'] as const) {
+    for (const size of ['lg', 'md', 'sm'] as const) {
       it(`${size} on ${name}: the rim is 3:1 against the ground, the white label AA on the fill`, () => {
         const fill = over(neutralFill(size, kind), ground)
         expect(ratio(over(NEUTRAL_RIM, fill), ground)).toBeGreaterThanOrEqual(3)

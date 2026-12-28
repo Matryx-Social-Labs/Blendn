@@ -56,7 +56,7 @@ export function EventHold({ reach, onConfirm, busy, confirmed, switching = false
           <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE.caption} style={[font('caption', bold), styles.left]}>
             {under.left ?? ''}
           </Text>
-          <Button kind="tertiary" size="sm" label={under.link} onPress={under.onPress} testID="scene-hold-leave" />
+          <Button kind="tertiary" size="sm" label={under.link} onPress={under.onPress} testID="scene-hold-leave" style={styles.centred} />
         </View>
       ) : null}
     </View>
@@ -68,6 +68,8 @@ const noop = () => {}
 const styles = StyleSheet.create({
   wrap: { gap: SPACE.sm },
   line: { color: COLOR.textSecondary, textAlign: 'center' },
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   under: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm, paddingLeft: SPACE.sm },
   left: { color: COLOR.textSecondary, flex: 1, minWidth: 0 },
   error: { color: COLOR.destructive },

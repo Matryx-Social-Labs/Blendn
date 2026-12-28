@@ -17,10 +17,10 @@ it('the still the app draws has its notice beside it', () => {
   expect(notice()).toMatch(/^# map-still\.webp$/m)
 })
 
-it('the credit over it on both screens names every source the notice names, and no other', () => {
+it('the credit over it on both screens stays, and names every source the notice names, and no other', () => {
   expect(named().sort()).toEqual(mapCreditLine(false).split(' · ').sort())
   for (const screen of ['app/index.tsx', 'components/onboarding/PermissionIllustration.tsx'])
-    expect(read(screen)).toMatch(/<MapCredit text=\{mapCreditLine\(false\)\}/)
+    expect(read(screen)).toMatch(/<MapCredit text=\{mapCreditLine\(false\)\} stays /)
 })
 
 it('each source has the link and the licence About › Map data gives it', () => {

@@ -22,6 +22,8 @@ export interface PlacesState {
   orderedLive: boolean
   /** A page past the first is on its way: `onEndReached` must not ask again. */
   loadingMore: boolean
+  /** The next page did not come (not a wait it was told): the foot says so, with Try again. */
+  moreFailed: boolean
   /** A refresh failed over a list already shown: keep the list, say so inline, offer a retry. */
   refreshFailed: boolean
   /** The server's `pagination.totalCount` for these params (the stat line's "6,422 places"); null before the first page. */
@@ -48,6 +50,7 @@ export const initialPlaces = (key: string): PlacesState => ({
   hasMore: false,
   orderedLive: false,
   loadingMore: false,
+  moreFailed: false,
   refreshFailed: false,
   total: null,
   readAt: null,
@@ -79,12 +82,12 @@ export function placesReducer(state: PlacesState, action: PlacesAction): PlacesS
 
   switch (action.type) {
     case 'request':
-      if (action.page > 1) return { ...state, loadingMore: true }
+      if (action.page > 1) return { ...state, loadingMore: true, moreFailed: false }
       // A refresh over a list keeps the list; only an empty list shows the spinner.
-      return { ...state, status: state.venues.length > 0 ? 'ready' : 'loading', refreshFailed: false, rateLimit: null }
+      return { ...state, status: state.venues.length > 0 ? 'ready' : 'loading', moreFailed: false, refreshFailed: false, rateLimit: null }
     case 'loaded': {
       if (action.page <= 1) {
-        return { ...state, rateLimit: null, status: 'ready', venues: uniqueById(action.venues), page: 1, hasMore: action.hasMore, orderedLive: action.orderedLive === true, loadingMore: false, refreshFailed: false, total: action.total ?? null, readAt: action.at ?? null }
+        return { ...state, rateLimit: null, status: 'ready', venues: uniqueById(action.venues), page: 1, hasMore: action.hasMore, orderedLive: action.orderedLive === true, loadingMore: false, moreFailed: false, refreshFailed: false, total: action.total ?? null, readAt: action.at ?? null }
       }
       // A venue taken over (or back) between pages shifts the offsets; never show one twice.
       return {
@@ -98,8 +101,8 @@ export function placesReducer(state: PlacesState, action: PlacesAction): PlacesS
     }
     case 'failed': {
       const rateLimit = action.rateLimit === undefined ? null : { seconds: action.rateLimit, page: action.page }
-      // A later page failing leaves the list and `hasMore` as they were: the next scroll asks again (not while it is told to wait).
-      if (action.page > 1) return { ...state, loadingMore: false, rateLimit }
+      // A later page failing leaves the list and `hasMore` as they were, and says so at the foot (or says the wait it was told).
+      if (action.page > 1) return { ...state, loadingMore: false, moreFailed: rateLimit === null, rateLimit }
       // Asked too fast is not a failure to retry: the list stays, or stays empty, and the banner says the wait.
       if (rateLimit) return { ...state, status: state.venues.length > 0 ? 'ready' : 'idle', rateLimit }
       return state.venues.length > 0 ? { ...state, status: 'ready', refreshFailed: true } : { ...state, status: 'error' }
@@ -109,8 +112,11 @@ export function placesReducer(state: PlacesState, action: PlacesAction): PlacesS
   }
 }
 
-/** Whether the end of the list may ask for the next page now. */
-export const mayLoadMore = (s: PlacesState) => s.status === 'ready' && s.hasMore && !s.loadingMore && s.rateLimit === null
+/**
+ * Whether the next page may be asked for now. Not by the end of the list after a page failed: the foot changing height reads as
+ * reaching the end again, so it would ask for ever. Its Try again (`retry`) is the way.
+ */
+export const mayLoadMore = (s: PlacesState, retry = false) => s.status === 'ready' && s.hasMore && !s.loadingMore && s.rateLimit === null && (retry || !s.moreFailed)
 
 /** When a page was read, for "Live as of 9:41 PM". Here and not in the list, which never reasons about time (HM-CU04). */
 export const readStamp = () => Date.now()

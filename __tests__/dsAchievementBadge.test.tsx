@@ -26,15 +26,16 @@ describe('<AchievementBadge>', () => {
     expect(screen.getByText(label, { includeHiddenElements: true })).toBeTruthy()
   })
 
-  it('is a 28 pt capsule of 8% white with the 0.5 pt hairline, its words capped at 1.3×', async () => {
+  it('is at least a 28 pt capsule of 8% white with the 0.5 pt hairline; it grows with its words, which are capped at 1.3× (Android cut them at the largest text)', async () => {
     await render(<AchievementBadge kind="shows_up" testID="b" />)
     expect(flat('b')).toMatchObject({
-      height: 28,
+      minHeight: 28,
       borderRadius: RADIUS.capsule,
       backgroundColor: MATERIAL.fillOnGlass,
       borderWidth: 0.5,
       borderColor: COLOR.hairlineStrong,
     })
+    expect(flat('b').height).toBeUndefined()
     expect(screen.getByText('Shows up', { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(1.3)
   })
 

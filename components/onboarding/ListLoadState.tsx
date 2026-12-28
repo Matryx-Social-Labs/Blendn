@@ -38,12 +38,14 @@ export function ListLoadState({
   return (
     <View style={styles.row}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE.meta} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[font('meta', bold), styles.message]}>{`Couldn’t load the ${what}.`}</Text>
-      <Button label="Try again" kind="tertiary" size="sm" onPress={onRetry} />
+      <Button label="Try again" kind="tertiary" size="sm" onPress={onRetry} style={styles.centred} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  // A small button hugs its label from the start of its parent, whatever the parent says, unless it is told where to stand.
+  centred: { alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md },
   muted: { color: COLOR.textSecondary, flex: 1 },
   message: { color: COLOR.textPrimary, flex: 1 },

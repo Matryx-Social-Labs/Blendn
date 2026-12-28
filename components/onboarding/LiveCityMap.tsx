@@ -8,13 +8,11 @@ import { boxAround, cameraMove, LIGHT_MIN_ZOOM, loadPins, tiltedZoom, type Bound
 import { Logger } from '../../lib/logger'
 import { locationSharingOn } from '../../lib/shareLocation'
 import type { LngLat } from '../../lib/mapLit'
-import { BUILDING_LAYER_ID, homeMapStyle, mapCreditLine } from '../../lib/mapStyleEmber'
+import { BUILDING_LAYER_ID, homeMapStyle } from '../../lib/mapStyleEmber'
 import { MAP_THEME } from '../../lib/mapTheme'
 import { phoneRegion, phoneTimeZone } from '../../lib/time'
-import { SPACE } from '../../lib/design/tokens'
 import { CAMERA_MS, FLAT_VIEW, FLY_MS, LIGHT_STEP_MS, LIT_HOLD_MS, litUpTo, OPENING_VIEW, openingCentre, unnamedStyle } from '../../lib/onboardingMap'
 import { pinApiFor } from '../home/HomeMap'
-import { MapCredit } from '../home/MapCredit'
 import { CityBuildings, GroundGlow, LitBuildings } from '../home/MapLitLayers'
 import { useMapLighting, type MapView } from '../home/useMapLighting'
 
@@ -234,8 +232,6 @@ export function LiveCityMap({ you, onShown, onLive }: { you: LngLat | null; onSh
         <GroundGlow data={shown.glow} under={BUILDING_LAYER_ID} latitude={(you ?? centre)[1]} />
         <LitBuildings data={shown.bands} onPress={() => {}} over={BUILDING_LAYER_ID} />
       </Map>
-      {/* The credit is ours to show (attribution off on the map), as on the home map. */}
-      {drawn ? <MapCredit text={mapCreditLine(false)} top={SPACE.sm} gestures={0} /> : null}
     </View>
   )
 }

@@ -112,7 +112,8 @@ describe('location', () => {
   it('the still carries the map’s own credit, pins the middle, and grows to the dock from a height it never goes under (mock-up 26)', async () => {
     mockPerm.mockResolvedValue({ granted: false, canAskAgain: true })
     await render(<LocationScreen />)
-    expect(screen.getByText(mapCreditLine(false), HIDDEN)).toBeTruthy()
+    expect(screen.getAllByText(mapCreditLine(false), HIDDEN)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: `Map data, ${mapCreditLine(false)}` })).toBeTruthy()
     expect(screen.getByTestId('location-pin', HIDDEN)).toBeTruthy()
     expect(StyleSheet.flatten(screen.getByTestId('location-map', HIDDEN).props.style)).toMatchObject({ flexGrow: 1, minHeight: 232, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLOR.hairline })
     expect(StyleSheet.flatten(screen.getByTestId('onboarding-body').props.style).flexGrow).toBe(1)
@@ -122,8 +123,8 @@ describe('location', () => {
     mockPerm.mockResolvedValue({ granted: false, canAskAgain: true })
     await render(<LocationScreen />)
     expect(lastLive().you).toBeNull()
-    expect(screen.getByTestId('location-map', { includeHiddenElements: true })).toBeTruthy()
-    expect(screen.queryByTestId('location-map')).toBeNull()
+    expect(screen.getByTestId('location-picture', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.queryByTestId('location-picture')).toBeNull()
   })
 
   it('covered by the next step (still mounted under it), the live map is let go', async () => {
@@ -131,6 +132,18 @@ describe('location', () => {
     mockFocused = false
     await render(<LocationScreen />)
     expect(mockLive).not.toHaveBeenCalled()
+  })
+
+  it('the credit’s sources, open as the step moves on, do not stay over the next step; the credit does', async () => {
+    mockPerm.mockResolvedValue({ granted: false, canAskAgain: true })
+    const view = await render(<LocationScreen />)
+    const credit = { name: `Map data, ${mapCreditLine(false)}` }
+    await userEvent.press(screen.getByRole('button', credit))
+    expect(screen.getAllByRole('link').length).toBeGreaterThan(0)
+    mockFocused = false
+    await view.rerender(<LocationScreen />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByRole('button', credit)).toBeTruthy()
   })
 
   it('Back during the wait: the step has gone, and nothing commits after it', async () => {

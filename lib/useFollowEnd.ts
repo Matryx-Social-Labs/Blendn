@@ -142,6 +142,7 @@ export function scrollListToEnd(list: Pick<FlatList, 'getScrollResponder'> | nul
   scroller?.scrollToEnd({ animated })
 }
 
+/* eslint-disable react-hooks/refs -- one instance for the screen's life, made on the first render; it draws nothing */
 /** `followEnd` for the life of a screen. `scrollToEnd` is read at call time. */
 export function useFollowEnd(scrollToEnd: () => void): FollowEnd {
   const latest = useRef(scrollToEnd)

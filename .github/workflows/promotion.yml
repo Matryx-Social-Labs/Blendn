@@ -21,6 +21,7 @@ jobs:
   source:
     name: promotion source
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Head is dev (or stage, into prod), from this repository
         env:

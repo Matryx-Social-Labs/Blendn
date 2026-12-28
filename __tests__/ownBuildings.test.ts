@@ -218,7 +218,7 @@ describe('the credits (review H2; the owner, 2026-10-15: no (i) on the map)', ()
   })
 
   it('stay findable after the corner credit fades: About lists every one, from the same list', () => {
-    expect(code('app/about.tsx')).toMatch(/Object\.values\(MAP_CREDITS\)\.map/)
+    expect(code('app/about.tsx')).toMatch(/import \{ MAP_DATA \} from '\.\.\/lib\/mapStyleEmber'/)
     expect(code('app/settings.tsx')).toMatch(/router\.push\('\/about'\)/)
   })
 })

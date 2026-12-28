@@ -29,6 +29,9 @@ const SHRINK = { ms: DURATION.medium, easing: Easing.bezier(...EASING.exit) }
 /** Sign-up's two fields open, and the sheet follows, over `base`. */
 const STACK_MS = DURATION.base
 
+/** The sheet's own error, among the stack's pieces. */
+const ERROR = 'error'
+
 type Box = { top: number; bottom: number }
 const goBack = () => router.back()
 const Items = createContext<((name: string, piece: View | null) => void) | null>(null)
@@ -39,11 +42,13 @@ export function SheetItem({ name, children }: { name: string; children: ReactNod
   return <View ref={(piece) => report?.(name, piece)}>{children}</View>
 }
 
-export function EmailSheet({ title, children, dock, reveal, drivesLanding = false, testID }: {
+export function EmailSheet({ title, children, error, dock, reveal, drivesLanding = false, testID }: {
   /** The heading, stepped aside while the keyboard is up. Null for a sheet whose heading is in its stack. */
   title: ReactNode
-  /** The stack under the title: the switch, the fields, a card. */
+  /** The stack under the title: the switch, the fields. */
   children: ReactNode
+  /** The card for the whole form (the server's refusal), the last of the stack: scrolled over the dock as it comes. */
+  error?: ReactNode
   /** The sheet's foot: the primary and what goes with it. */
   dock: ReactNode
   /** The `SheetItem` to keep in view while the keyboard is up (the focused field). */
@@ -132,11 +137,11 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
     if (stack.current) pieces.current.get(name)?.measureLayout(stack.current, (_x, top, _w, h) => (box = { top, bottom: top + h }))
     return box
   }
-  const show = (name?: string | null) => {
+  const show = (name?: string | null, keysUp = Keyboard.isVisible()) => {
     const box = name ? boxOf(name) : undefined
     if (!box) return
     // With the keys up the title has stepped aside (its block is 0); at rest it is there.
-    const titleBlock = Keyboard.isVisible() ? 0 : titleH.get() + (titleH.get() > 0 ? SHEET.titleGap : 0)
+    const titleBlock = keysUp ? 0 : titleH.get() + (titleH.get() > 0 ? SHEET.titleGap : 0)
     const field = inContent(box, titleBlock)
     const floor = inContent(boxOf('switch') ?? { top: 0, bottom: 0 }, titleBlock).bottom + SHEET.gap
     scroll.current?.scrollTo({ y: revealOffset(field, view.current.visible, view.current.content, floor), animated: !reduceMotion })
@@ -144,19 +149,34 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
   // On a new focus, and once the keyboard has landed (the sheet's room is known then); when it goes, back to the top,
   // so the title that steps back in is never left scrolled away (a drive: sign-up opened 54 pt down, its title gone).
   useEffect(() => {
-    revealed.current = reveal
-    show(reveal)
-    const shown = KeyboardEvents.addListener('keyboardDidShow', () => show(reveal))
-    const hidden = KeyboardEvents.addListener('keyboardDidHide', () => scroll.current?.scrollTo({ y: 0, animated: !reduceMotion }))
+    const showField = () => {
+      revealed.current = reveal
+      show(reveal)
+    }
+    showField()
+    const shown = KeyboardEvents.addListener('keyboardDidShow', showField)
+    const hidden = KeyboardEvents.addListener('keyboardDidHide', () => {
+      if (revealed.current === ERROR) show(ERROR, false)
+      else scroll.current?.scrollTo({ y: 0, animated: !reduceMotion })
+    })
     return () => {
       shown.remove()
       hidden.remove()
     }
   }, [reveal]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** A line that arrived under the focused field (a refusal) is kept over the button too, once the sheet has its new size. */
+  // The latest to ask is kept in view: the sheet's own error as it comes, then the next field to take the focus.
+  const hasError = Boolean(error)
+  useEffect(() => {
+    revealed.current = hasError ? ERROR : reveal
+  }, [hasError]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /**
+   * A line that arrived under the focused field (a refusal) is kept over the button too, once the sheet has its new size.
+   * The sheet's own error is shown with the keys away as well: "go" puts them away before the server answers.
+   */
   const showGrown = () => {
-    if (Keyboard.isVisible()) show(revealed.current)
+    if (Keyboard.isVisible() || revealed.current === ERROR) show(revealed.current)
   }
 
   // Under a sheet over it (forgot-password over sign-in) this one steps out of sight, and comes back with Back.
@@ -221,6 +241,7 @@ export function EmailSheet({ title, children, dock, reveal, drivesLanding = fals
                   style={styles.rest}
                 >
                   <FieldLabelCase.Provider value="sentence">{children}</FieldLabelCase.Provider>
+                  {error ? <SheetItem name={ERROR}>{error}</SheetItem> : null}
                 </View>
               </Items.Provider>
             </ScrollView>

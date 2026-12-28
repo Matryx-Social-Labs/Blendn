@@ -50,6 +50,8 @@ const DOCK_HEIGHT = SIZE.primary
 const DOCK_PAD = 22
 /** The dock button's glyph, 18 pt (`.dock4`): anything drawn in its place keeps this size. */
 export const DOCK_GLYPH = 18
+/** `md`'s glyph: mock-up 05, the only one that draws a 48 button with an icon (01b item 16). */
+const MD_GLYPH = ICON.inline
 const HEIGHT: Record<ButtonSize, number> = { lg: SIZE.primary, md: SIZE.control, sm: ROW_ACTION_HEIGHT, raised: RAISED_HEIGHT, dock: DOCK_HEIGHT, pill: PILL_HEIGHT }
 /** The mock-ups (D-070): 16 at 44 pt and up, 12 below; never the capsule. */
 const corner = (size: ButtonSize) => (size === 'sm' || size === 'pill' ? RADIUS.control : RADIUS.button)
@@ -68,12 +70,12 @@ let warnedLitLg = false
 
 /**
  * The neutral's fill, one tier up from the ground it sits on (the boards' `.b.neutral` / `.n9neu`): `surface` on the page
- * (`surfaceRaised` at 36 and 44), `surfaceRaised` on a surface card or the solid sheet (D-075), 8% white on glass. On the
+ * (`surfaceRaised` at 36, 44 and 48: every neutral control the mock-ups draw there, 05, 33, 34, 37), `surfaceRaised` on a surface card or the solid sheet (D-075), 8% white on glass. On the
  * solid sheet it was `surface`, the sheet's own colour, and Sign out read as plain text (Me + settings A drive, 2026-11-18).
  */
 export function neutralFill(size: ButtonSize, ground: Ground) {
   if (ground === 'glass') return MATERIAL.fillOnGlass
-  if (ground === 'surface' || ground === 'sheet' || size === 'sm' || size === 'raised') return COLOR.surfaceRaised
+  if (ground === 'surface' || ground === 'sheet' || size === 'sm' || size === 'raised' || size === 'md') return COLOR.surfaceRaised
   return COLOR.surface
 }
 
@@ -146,7 +148,7 @@ export type ButtonProps = {
    * Geist Mono (grouped, "6,422"), then the words after. Read as the whole sentence, once the number has settled.
    */
   count?: number
-  /** A leading glyph: 20 pt, 16 at `sm` and `raised`. */
+  /** A leading glyph: 20 pt at `lg`, 18 at `dock`, 16 at the rest. */
   icon?: IconName
   /** A leading mark that is not a glyph, in its place: a crew's emblem on "Wave for Nebula" (R2-D1). Decorative. */
   leading?: ReactNode
@@ -332,7 +334,7 @@ export function Button({
           * the label could not be added to its new parent: Android died in addViewAt ("already has a parent").
           */}
         <View collapsable={false} style={[styles.content, spinner && styles.hidden]}>
-          {leading ?? (icon ? <Icon name={icon} size={compact ? ICON.inline : size === 'dock' ? DOCK_GLYPH : ICON.control} color={ink} /> : null)}
+          {leading ?? (icon ? <Icon name={icon} size={compact ? ICON.inline : size === 'md' ? MD_GLYPH : size === 'dock' ? DOCK_GLYPH : ICON.control} color={ink} /> : null)}
           {count !== undefined ? (
             // A rolling number is a row of columns, not a run of text: the sentence is a row, a word space apart.
             // It keeps the widest it has been, so a count losing a digit (10 → 9, "Resend in 9s") moves only the digits.

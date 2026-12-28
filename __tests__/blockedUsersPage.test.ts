@@ -46,6 +46,9 @@ describe('fetchBlockedPage', () => {
   it('a failed read is a failure, not an empty list', async () => {
     mockQueued.mockResolvedValue({ success: false, error: 'offline' })
     expect(await fetchBlockedPage()).toEqual({ ok: false, error: 'offline' })
+    // The code says whether the server's words are for the person (`userMessage`).
+    mockQueued.mockResolvedValue({ success: false, error: 'Slow down.', errorCode: 'RATE_LIMITED' })
+    expect(await fetchBlockedPage()).toEqual({ ok: false, error: 'Slow down.', errorCode: 'RATE_LIMITED' })
   })
   it('an answer with no list is a failure too', async () => {
     mockQueued.mockResolvedValue({ success: true, data: {} })

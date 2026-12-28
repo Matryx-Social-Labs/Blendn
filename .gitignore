@@ -45,6 +45,7 @@ app-example
 assets/figma/
 
 # Dev tool config
+.idea/
 .claude/
 .env.local
 

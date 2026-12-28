@@ -718,6 +718,21 @@ describe('thousands of venues', () => {
     expect(listCalls().map(([q]) => q.page)).toEqual([1, 2, 3, 4])
   })
 
+  it('a page that did not come says so at the foot and waits for Try again; the end of the list does not ask for it again', async () => {
+    let down = true
+    getVenues.mockImplementation(({ page: n, limit }: { page: number; limit: number }) =>
+      Promise.resolve(limit === 5 ? page([]) : n === 2 && down ? { success: false, error: 'boom' } : page(full(n * 100), true, n))
+    )
+    await mount()
+    for (let i = 0; i < 4; i++) await act(async () => fireEvent(screen.getByTestId('places-list'), 'endReached'))
+    // Negative control: every one of the four asked for page 2 before.
+    expect(listCalls().map(([q]) => q.page)).toEqual([1, 2])
+    down = false
+    await act(async () => fireEvent.press(screen.getByTestId('places-more-failed')))
+    expect(listCalls().map(([q]) => q.page)).toEqual([1, 2, 2])
+    expect(screen.queryByTestId('places-more-failed')).toBeNull()
+  })
+
   it('no row fetches anything: the list asks once, Near you once, and no other API call of any kind is made — not a venue, not a request, not a prefs read', async () => {
     serve(Array.from({ length: 25 }, (_, i) => venue(`t${i}`, { liveNow: i % 3 ? '5-9' : 'quiet', nextEvent: i % 2 ? tonight() : null })), [venue('n1'), venue('n2')])
     await mount()
