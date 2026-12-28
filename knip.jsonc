@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": [
+    "app/**/*.{ts,tsx}!", // every file under app/ is a route: Expo Router opens it by its path
+    "!app/preview/**!" // the fixture screens of dev builds: a part only they show reaches no user (as in __tests__/noOrphanComponents.test.ts)
+  ],
+  // What ships. Tests, .maestro/, scripts/, design/ and the config files at the root are not judged, and a use there does not count.
+  "project": ["{app,components,lib}/**/*.{ts,tsx}!", "!app/preview/**!"],
+  "expo-router": false, // the plugin makes all of app/ an entry, app/preview/ too, and has no setting against it
+  "metro": false, // it would run metro.config.js, which builds Sentry's and Expo's Metro setup, only to add src/, a folder we do not have
+  "maestro": false, // the flows start no file of the app
+  "ignoreDependencies": [
+    "expo-brightness", // read as globalThis.expo.modules.ExpoBrightness (lib/brightness.ts), never imported
+    "expo-localization", // read as globalThis.expo.modules.ExpoLocalization (lib/time.ts), never imported
+    "expo-dev-client" // the launcher of a dev build: linked natively, never imported
+  ],
+  // An export its own file uses is live code with one word too many.
+  "ignoreExportsUsedInFile": true
+}

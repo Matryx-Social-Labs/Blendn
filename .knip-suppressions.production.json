@@ -1,0 +1,391 @@
+{
+  "version": 1,
+  "suppressions": {
+    "components/Skeleton.tsx": {
+      "duplicates": {
+        "Skeleton|SkeletonBlock": {"reason":"one component under two names, and screens draw both"}
+      }
+    },
+    "components/Toast.tsx": {
+      "exports": {
+        "useToastDock": {"reason":"the app takes it from components/toastDock; only a test takes it from here"},
+        "useToastInset": {"reason":"the app takes it from components/toastDock; only a test takes it from here"}
+      }
+    },
+    "components/VirtualizedList.tsx": {
+      "duplicates": {
+        "VirtualizedList|default": {"reason":"the default export is the named one again; goes with it"}
+      },
+      "exports": {
+        "default": {"reason":"nobody takes the default; everyone takes the named export"}
+      }
+    },
+    "components/cityArt/CityScene.tsx": {
+      "types": {
+        "ScenePalette": {"reason":"the app takes it from lib/cityArt; nobody takes it from here"}
+      }
+    },
+    "components/ds/Avatar.tsx": {
+      "types": {
+        "AvatarSize": {"reason":"only app/preview/ uses it"}
+      }
+    },
+    "components/ds/Banner.tsx": {
+      "exports": {
+        "VisibilityBanner": {"reason":"only app/preview/ and tests use it"}
+      }
+    },
+    "components/ds/CrewEmblem.tsx": {
+      "exports": {
+        "CREW_SCENES": {"reason":"only app/preview/ takes it from here; it lives in components/ds/crewHuddle.ts"},
+        "huddleKey": {"reason":"only app/preview/ takes it from here; it lives in components/ds/crewHuddle.ts"},
+        "movingEmblems": {"reason":"only tests use it"},
+        "tierOf": {"reason":"nobody takes it from here; it lives in components/ds/crewHuddle.ts"}
+      }
+    },
+    "components/ds/DiscMark.tsx": {
+      "exports": {
+        "MONOGRAM_ASPECT": {"reason":"nobody uses it"}
+      }
+    },
+    "components/ds/ExpiryPrompt.tsx": {
+      "exports": {
+        "NotLiveNotice": {"reason":"only app/preview/ and tests use it"}
+      }
+    },
+    "components/ds/Loader.tsx": {
+      "exports": {
+        "Loader": {"reason":"only app/preview/ and a test use it here; the branch feat/ticketing-app uses it too"}
+      }
+    },
+    "components/ds/MonoFamily.tsx": {
+      "exports": {
+        "Price": {"reason":"only app/preview/ and tests use it"}
+      }
+    },
+    "components/ds/OfferCard.tsx": {
+      "files": {
+        "components/ds/OfferCard.tsx": {"reason":"only app/preview/ and tests use it; __tests__/noOrphanComponents.test.ts lists it too, and both lines go together"}
+      }
+    },
+    "components/ds/ProgressBar.tsx": {
+      "files": {
+        "components/ds/ProgressBar.tsx": {"reason":"only app/preview/ and tests use it; __tests__/noOrphanComponents.test.ts lists it too, and both lines go together"}
+      }
+    },
+    "components/ds/Title.tsx": {
+      "duplicates": {
+        "Title|FitText": {"reason":"one component under two names, and screens draw both"}
+      }
+    },
+    "components/ds/crewHuddle.ts": {
+      "exports": {
+        "CREW_SCENES": {"reason":"a test uses it, and app/preview/ through CrewEmblem.tsx"},
+        "hueOf": {"reason":"nobody uses it"},
+        "mixHex": {"reason":"a second name for a helper of this file; nobody uses it"},
+        "round2": {"reason":"a second name for a helper of this file; nobody uses it"}
+      }
+    },
+    "components/ds/shared.ts": {
+      "exports": {
+        "LIGHT": {"reason":"nobody uses it"}
+      }
+    },
+    "components/motion/presence.ts": {
+      "exports": {
+        "popIn": {"reason":"nobody uses it"}
+      }
+    },
+    "components/onboarding/KeyboardPage.tsx": {
+      "duplicates": {
+        "HINT_ROOM|EXTRA_SCROLL_ROOM": {"reason":"one number under two names on purpose: the comment above the second says what it is for"}
+      }
+    },
+    "components/pulse/CityPicker.tsx": {
+      "exports": {
+        "matchingCities": {"reason":"only tests use it"}
+      }
+    },
+    "components/scene/SceneHeroMedia.tsx": {
+      "exports": {
+        "HERO_CAPTION_FOOT": {"reason":"only tests use it"}
+      }
+    },
+    "components/scene/SceneSections.tsx": {
+      "exports": {
+        "rsvpCtaState": {"reason":"it lives in lib/attendanceState.ts, which uses it; only a test takes it from here"}
+      }
+    },
+    "components/ui/GradientFill.tsx": {
+      "exports": {
+        "PageWash": {"reason":"nobody uses it"}
+      }
+    },
+    "lib/apiClient.ts": {
+      "exports": {
+        "CHAT_REACTIONS": {"reason":"the app takes it from lib/chatReactions; nobody takes it from here"}
+      },
+      "types": {
+        "AuthTokens": {"reason":"nobody uses it"}
+      }
+    },
+    "lib/board.ts": {
+      "exports": {
+        "BOARD_MAX_POST_LENGTH": {"reason":"only tests use it"},
+        "spacesLabel": {"reason":"only tests use it"}
+      }
+    },
+    "lib/chatGone.ts": {
+      "exports": {
+        "isRemovedFromCrew": {"reason":"nobody uses it"}
+      }
+    },
+    "lib/chatOutbox.ts": {
+      "exports": {
+        "readOutbox": {"reason":"only tests use it"}
+      }
+    },
+    "lib/chatPoll.ts": {
+      "exports": {
+        "forgetPolls": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/city.ts": {
+      "exports": {
+        "browseCountry": {"reason":"only tests use it"}
+      }
+    },
+    "lib/conversationReveal.ts": {
+      "exports": {
+        "ANON_LINE_MAX": {"reason":"only tests use it"},
+        "REVEAL_LINE_MAX": {"reason":"only tests use it"}
+      }
+    },
+    "lib/crews.ts": {
+      "exports": {
+        "OPEN_TO_CREWS_HELPER": {"reason":"only tests use it"},
+        "OPEN_TO_CREWS_LABEL": {"reason":"only tests use it"},
+        "hereNowLine": {"reason":"only tests use it"}
+      }
+    },
+    "lib/crewsScreens.ts": {
+      "exports": {
+        "stepLine": {"reason":"only tests use it"}
+      }
+    },
+    "lib/design/tokens.ts": {
+      "exports": {
+        "CREATURE_PALETTES": {"reason":"nobody uses it; scripts/generate-design-tokens.js writes it, so it goes by changing that script"},
+        "TYPE_FLOOR": {"reason":"nobody uses it; scripts/generate-design-tokens.js writes it, so it goes by changing that script"}
+      }
+    },
+    "lib/galaxySim.ts": {
+      "exports": {
+        "coreEnergy": {"reason":"only tests use it"},
+        "filmRemnant": {"reason":"scripts/galaxy-remnant.mjs and a test use it"},
+        "separation": {"reason":"only tests use it"}
+      }
+    },
+    "lib/liveSyncState.ts": {
+      "exports": {
+        "isDomainDirty": {"reason":"only tests use it"}
+      }
+    },
+    "lib/lobby.ts": {
+      "exports": {
+        "doorsAt": {"reason":"only tests use it"}
+      }
+    },
+    "lib/locationFix.ts": {
+      "exports": {
+        "isAbortedFix": {"reason":"nobody uses it"}
+      }
+    },
+    "lib/mapPresence.ts": {
+      "exports": {
+        "placeLine": {"reason":"only tests use it"}
+      }
+    },
+    "lib/mapTheme.ts": {
+      "types": {
+        "MapTheme": {"reason":"nobody uses it"}
+      }
+    },
+    "lib/meProfile.ts": {
+      "exports": {
+        "agoLabel": {"reason":"only tests use it"},
+        "identityMeta": {"reason":"only tests use it"},
+        "nightsGrid": {"reason":"only tests use it"}
+      }
+    },
+    "lib/modalTurn.ts": {
+      "exports": {
+        "resetModalTurns": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/motion.ts": {
+      "exports": {
+        "STAGGER": {"reason":"the app takes it from lib/design/tokens; nobody takes it from here"}
+      }
+    },
+    "lib/mutedRooms.ts": {
+      "exports": {
+        "resetMutedRooms": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/notificationFormat.ts": {
+      "exports": {
+        "notificationAge": {"reason":"only tests use it"},
+        "notificationLabel": {"reason":"only tests use it"}
+      }
+    },
+    "lib/notifications.ts": {
+      "exports": {
+        "setActiveThread": {"reason":"only tests use it"}
+      }
+    },
+    "lib/offers.ts": {
+      "exports": {
+        "codeLife": {"reason":"only tests use it"},
+        "spacedCode": {"reason":"only tests use it"}
+      }
+    },
+    "lib/onboarding.ts": {
+      "exports": {
+        "progressPercent": {"reason":"only tests use it"},
+        "stepLabel": {"reason":"only tests use it"}
+      }
+    },
+    "lib/pagedList.ts": {
+      "exports": {
+        "remainingOf": {"reason":"only tests use it"}
+      }
+    },
+    "lib/pendingRoute.ts": {
+      "exports": {
+        "resetPendingRoute": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/perf.tsx": {
+      "exports": {
+        "dumpPerf": {"reason":"a developer's tool: the profiler page app/preview/perf.tsx uses it"},
+        "resetPerf": {"reason":"a developer's tool: the profiler page app/preview/perf.tsx uses it"}
+      }
+    },
+    "lib/photoOrder.ts": {
+      "exports": {
+        "slotXY": {"reason":"only tests use it"}
+      }
+    },
+    "lib/photoUtils.ts": {
+      "exports": {
+        "getUserPhotos": {"reason":"nobody uses it"}
+      }
+    },
+    "lib/pulse.ts": {
+      "exports": {
+        "peopleLabel": {"reason":"only tests use it"}
+      }
+    },
+    "lib/pulseSections.ts": {
+      "exports": {
+        "sectionCountLabel": {"reason":"only tests use it"}
+      }
+    },
+    "lib/roomButton.ts": {
+      "exports": {
+        "pickInsideEvent": {"reason":"only tests use it"},
+        "roomButtonGlow": {"reason":"only tests use it"}
+      }
+    },
+    "lib/roomMembership.ts": {
+      "exports": {
+        "hasLeftRoom": {"reason":"only tests use it"},
+        "roomMuteFor": {"reason":"only tests use it"}
+      }
+    },
+    "lib/roomMoments.ts": {
+      "exports": {
+        "reasonLines": {"reason":"only tests use it"}
+      }
+    },
+    "lib/roomWaves.ts": {
+      "exports": {
+        "wavedAtYouLabel": {"reason":"only tests use it"}
+      }
+    },
+    "lib/safetyUtils.ts": {
+      "exports": {
+        "getReportTypeLabel": {"reason":"nobody uses it"},
+        "showReportOptions": {"reason":"nobody uses it"}
+      }
+    },
+    "lib/sceneSeed.ts": {
+      "exports": {
+        "resetSceneSeeds": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/sessionEvents.ts": {
+      "exports": {
+        "SESSION_ENDED_NOTICE": {"reason":"nobody uses it"},
+        "consumeSessionEndedNotice": {"reason":"only tests use it"}
+      }
+    },
+    "lib/shareTray.ts": {
+      "exports": {
+        "resetShareTray": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/support.ts": {
+      "exports": {
+        "appVersionNumber": {"reason":"the app takes it from lib/appVersion; nobody takes it from here"}
+      }
+    },
+    "lib/swipeReply.ts": {
+      "files": {
+        "lib/swipeReply.ts": {"reason":"only its own tests use it; SCRUM-1219 deletes it"}
+      }
+    },
+    "lib/switchCopy.ts": {
+      "exports": {
+        "OPEN_ROOM_LABEL": {"reason":"only tests use it"}
+      }
+    },
+    "lib/updateRequired.ts": {
+      "exports": {
+        "resetUpdateRequired": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/useAfterSheet.ts": {
+      "files": {
+        "lib/useAfterSheet.ts": {"reason":"only its own tests use it; SCRUM-1219 deletes it"}
+      }
+    },
+    "lib/useAuth.ts": {
+      "exports": {
+        "cleanupAuth": {"reason":"only tests use it"},
+        "reinitializeAuth": {"reason":"only tests use it"}
+      }
+    },
+    "lib/usePushPreference.ts": {
+      "exports": {
+        "resetPushPreferenceStore": {"reason":"clears what is kept between tests"}
+      }
+    },
+    "lib/useRoomSignalSource.ts": {
+      "exports": {
+        "stopRoomSignalSource": {"reason":"the app takes it from lib/roomSignal; only a test takes it from here"}
+      }
+    },
+    "lib/useSingleFlight.ts": {
+      "files": {
+        "lib/useSingleFlight.ts": {"reason":"only its own tests use it; SCRUM-1219 deletes it"}
+      }
+    },
+    "lib/venuePage.ts": {
+      "exports": {
+        "timeRange": {"reason":"only tests use it"}
+      }
+    }
+  }
+}

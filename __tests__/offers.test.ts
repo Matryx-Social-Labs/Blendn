@@ -99,6 +99,14 @@ describe('an offer from a place', () => {
     await offersApi.setOffersFromPlaces(true)
     expect(request).toHaveBeenLastCalledWith('/api/mobile/me/offers', { method: 'PUT', body: '{"enabled":true,"pushes":true}' }, true, 2)
   })
+
+  // No screen calls it yet. The dead-code step sees offersApi as one thing and not its members, so this test is what keeps it.
+  it('asks for every offer at the address the server has', async () => {
+    const request = apiClient.queuedRequest as jest.Mock
+    request.mockResolvedValue({ success: true, data: { offers: [] } })
+    await offersApi.myOffers()
+    expect(request).toHaveBeenLastCalledWith('/api/mobile/offers')
+  })
 })
 
 describe('the pass’s face (passView)', () => {
