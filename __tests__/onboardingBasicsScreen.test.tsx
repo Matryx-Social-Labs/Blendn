@@ -163,11 +163,13 @@ it('asks no gender, and a resumed draft that holds one does not send it (D-002: 
   expect(mockCommit).toHaveBeenCalledWith({ name: 'Sam Mehta', dateOfBirth: '1998-03-14' })
 })
 
-it('under 18 says so under the date and offers Sign out beside it, and Continue stays off', async () => {
+it('under 18, once Continue is pressed, says so under the date and offers Sign out beside it, and Continue goes off', async () => {
   await render(<BasicsScreen />)
   await toBirthday()
   await dob('01', '01', String(year - 15))
-  expect(screen.getByText("Blend’n is for people 18 and over.")).toBeTruthy()
+  expect(screen.queryByText('Blend’n is for people 18 and over.')).toBeNull()
+  await userEvent.press(primary())
+  expect(screen.getByText('Blend’n is for people 18 and over.')).toBeTruthy()
   expect(screen.getByTestId('onboarding-under-age-sign-out')).toBeTruthy()
   expect(primary().props.accessibilityState).toMatchObject({ disabled: true })
 })
@@ -355,6 +357,7 @@ describe('a refusal’s sentence is brought clear of the dock (AX5 on iOS: it sc
     await toBirthday()
     toEnd.mockClear()
     await dob('01', '01', String(year - 15))
+    await userEvent.press(primary())
     await grow(780)
     expect(toEnd).toHaveBeenCalledTimes(1)
   })

@@ -93,6 +93,7 @@ function TextFields() {
     ['focused', { value: 'sam@blendn.a', previewState: 'focused' }],
     ['error', { value: 'sam@blendn', error: 'That doesn’t look like an email.' }],
     ['disabled', { value: 'sam@blendn.app', disabled: true }],
+    ['disabled-error', { label: 'Age', disabled: true, error: 'Blend’n is for people 18 and over.' }],
     ['hint', { label: 'Age', placeholder: '18 or over', hint: 'Blend’n is for people 18 and over.' }],
     ['counter', { label: 'Crew name', value: 'Nebula', limit: 32 }],
   ] as const
@@ -161,6 +162,7 @@ function DateFields() {
     ['invalid', { value: ['31', '02', '1998'], invalid: true }],
     ['under-18', { value: ['14', '03', '2012'], error: 'Blend’n is for people 18 and over.' }],
     ['disabled', { value: ['14', '03', '1998'], disabled: true }],
+    ['disabled-error', { value: ['', '', ''], disabled: true, error: 'Blend’n is for people 18 and over.' }],
   ] as const
   return (
     <Section title="DateField" note="DD · MM · YYYY at 1 : 1 : 1.5 · focus moves on when a box is full">

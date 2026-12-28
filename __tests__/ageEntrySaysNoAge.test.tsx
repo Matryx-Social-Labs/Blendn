@@ -1,8 +1,9 @@
 /*
  * The two places that ask how old someone is, sign-up's Age and the birthday page, do not say which age is looked for
- * until an under-18 one has been given (SCRUM-1462). After it the refusal keeps its full sentence.
+ * until an under-18 one has been submitted (SCRUM-1462). After it the refusal keeps its full sentence.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import React from 'react'
 
 import { H } from '../lib/haptics'
@@ -48,7 +49,9 @@ const eighteens = () => {
   ]
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  // The refusal of one test must not hold the next one's boxes.
+  await AsyncStorage.clear()
   jest.useFakeTimers()
   for (const play of ['error', 'success', 'primary', 'select'] as const) jest.spyOn(H, play).mockImplementation(() => {})
 })
@@ -64,6 +67,7 @@ it('sign-up: no 18 beside Age, nor when it is left empty; under 18 gets the full
   expect(eighteens()).toEqual([])
 
   await fireEvent.changeText(screen.getByTestId('sign-in-age-input'), '17')
+  expect(eighteens()).toEqual([])
   await fireEvent.press(screen.getByTestId('sign-in-primary'))
   expect(screen.getByText(REFUSAL)).toBeTruthy()
   expect(mockSignUp).not.toHaveBeenCalled()
@@ -78,5 +82,7 @@ it('the birthday page: no 18 under its question; under 18 gets the full sentence
   await fireEvent.changeText(screen.getByLabelText('Date of birth, day'), '01')
   await fireEvent.changeText(screen.getByLabelText('Date of birth, month'), '01')
   await fireEvent.changeText(screen.getByLabelText('Date of birth, year'), String(new Date().getFullYear() - 15))
+  expect(eighteens()).toEqual([])
+  await userEvent.press(screen.getByTestId('onboarding-primary'))
   expect(screen.getByText(REFUSAL)).toBeTruthy()
 })

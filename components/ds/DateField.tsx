@@ -19,7 +19,7 @@ const BOXES = [
 const DIGIT_TRACKING = 1
 
 /**
- * The date of birth (guidelines/components/DateField.html): three capsules,
+ * The date of birth (guidelines/components/DateField.html): three boxes,
  * DD · MM · YYYY at 1 : 1 : 1.5, Geist Mono tabular so the digits never jump.
  * Focus moves to the next box when one is full, and back from an empty box on
  * backspace. No wheel picker: typing a birth date is faster than scrolling 30
@@ -65,13 +65,14 @@ export function DateField({
   }
 
   return (
-    <View testID={testID} style={[styles.field, disabled && { opacity: OPACITY.disabled }]}>
-      <View style={styles.labelRow}>
+    // Off because of what it was given: the boxes are dimmed, the sentence that says so is not.
+    <View testID={testID} style={[styles.field, disabled && !error && { opacity: OPACITY.disabled }]}>
+      <View testID={testID && `${testID}-label-row`} style={styles.labelRow}>
         <FieldLabel text={label} bold={bold} contrast={contrast} />
       </View>
       <View style={styles.row}>
         {BOXES.map((box, i) => (
-          <View key={box.name} testID={testID && `${testID}-${i}`} style={[styles.box, { flex: box.flex }]}>
+          <View key={box.name} testID={testID && `${testID}-${i}`} style={[styles.box, { flex: box.flex }, disabled && error ? { opacity: OPACITY.disabled } : null]}>
             <TextInput
               ref={(r) => {
                 refs.current[i] = r
@@ -102,7 +103,7 @@ export function DateField({
               focused={focused === i || previewFocus === i}
               error={bad}
               contrast={contrast}
-              radius={RADIUS.capsule}
+              radius={RADIUS.button}
             />
           </View>
         ))}
@@ -114,9 +115,9 @@ export function DateField({
 
 const styles = StyleSheet.create({
   field: { gap: SPACE.sm },
-  labelRow: { paddingHorizontal: SPACE.xs },
+  labelRow: { paddingRight: SPACE.xs },
   row: { flexDirection: 'row', gap: SPACE.sm },
-  box: { height: SIZE.input, borderRadius: RADIUS.capsule, backgroundColor: COLOR.surface, justifyContent: 'center' },
+  box: { height: SIZE.input, borderRadius: RADIUS.button, backgroundColor: COLOR.surface, justifyContent: 'center' },
   // Fills its 56 pt box, so a tap anywhere in it lands on the text.
   digits: {
     flex: 1,

@@ -554,9 +554,11 @@ export function parseStoredOnboarding(raw: string | null): StoredOnboarding | nu
  * A draft written before 1.0, made what this build would have written (register D-002). Cleaned where it is read because
  * `finish` sends the whole draft: gender, orientation, its consent and interested-in went with dating and are dropped, and
  * `dating` leaves the intents. A draft holding only dating keeps an empty list, so finishing leaves what the step showed.
+ * A date of birth under 18 is dropped too, and nothing else with it.
  */
 function cleanDraft(raw: Record<string, unknown>): OnboardingDraft {
   const { gender: _gender, orientations: _orientations, show_orientation: _consent, interested_in: _interestedIn, ...draft } = raw
+  if (isUnderAccountAge(draft.dateOfBirth as string | undefined)) delete draft.dateOfBirth
   return (Array.isArray(draft.intent_default) ? { ...draft, intent_default: normaliseIntents(draft.intent_default) } : draft) as OnboardingDraft
 }
 
